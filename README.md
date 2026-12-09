@@ -4,17 +4,16 @@
 
 # FusionStatusBar
 
-[下载正式版](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.38) · [LSPosed 下载](https://github.com/Xposed-Modules-Repo/io.github.yudigaga.fusionstatusbar/releases/tag/252-0.5.38) · [本版说明](docs/release-notes-v0.5.38.md) · [文档目录](docs/README.md)
+[下载正式版](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.39) · [LSPosed 下载](https://github.com/Xposed-Modules-Repo/io.github.yudigaga.fusionstatusbar/releases/tag/253-0.5.39) · [本版说明](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.39) · [文档目录](docs/README.md)
 
 面向 MIUI / HyperOS 的 LibXposed 模块，提供融合状态栏、控制中心布局与材质编辑，以及桌面手势和系统界面扩展。
 
 ## 当前版本
 
-**0.5.38（构建号 252）· R8**
+**0.5.39（构建号 253）· R8**
 
-- 「设置 → 模块维护」新增模块日志开关，默认开启。
-- 自定义状态栏时钟只在可见时刷新，按格式对齐到整秒或整分钟；关闭后恢复原生文本与字号。
-- 调整通知高光玻璃的文字对比度和控制中心玻璃反光。本版未新增作用域。
+- 「杂项 → 手势导航」新增「隐藏小白条」，默认关闭。
+- 开启后隐藏全面屏手势提示条，并在适用条件下释放应用底部的导航占位，保留手势触控区域。
 
 ## 主要功能
 
@@ -46,7 +45,7 @@
 
 ## 文档与开发
 
-- [本版更新与验证](docs/release-notes-v0.5.38.md)
+- [本版更新与验证](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.39)
 - [构建、签名与发布](docs/building.md)
 - [模块关系与维护](docs/development.md)
 - [历史版本、功能说明与技术报告](docs/README.md)

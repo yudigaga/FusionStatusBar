@@ -4,6 +4,7 @@
 
 ## 使用与版本
 
+- [0.5.39：隐藏全面屏手势提示条](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.39)
 - [0.5.38：模块日志、状态栏时钟与高光玻璃](release-notes-v0.5.38.md)
 - [0.5.36：闹钟图标淡出与隐私提示退出后的网速布局](release-notes-v0.5.36.md)
 - [0.5.34：状态栏图标、通知呈现与玻璃兼容](release-notes-v0.5.34.md)
