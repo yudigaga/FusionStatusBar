@@ -135,6 +135,7 @@ public final class SystemUiHooks {
     private static Field notificationExpandContextField;
     private static Field notificationExpandProgressField;
     private static volatile FusionConfig currentConfig = FusionConfig.defaults();
+    private static final GestureLineHooks GESTURE_LINE = new GestureLineHooks();
     private static boolean configApplied;
     private static final Map<String, RuntimeApplicationPolicy.Result> FEATURE_STATES =
             new java.util.HashMap<>();
@@ -228,9 +229,12 @@ public final class SystemUiHooks {
                 SystemUiHooks::ensureConfigObserver);
         int surfaceHooks = NotificationSurfaceHooks.install(classLoader, SystemUiHooks::hookMethod,
                 () -> currentConfig, SystemUiHooks::ensureConfigObserver);
+        int gestureLineHooks = GESTURE_LINE.install(classLoader, SystemUiHooks::hookMethod,
+                () -> currentConfig.hideGestureLine);
         SystemMenuHooks.setReporter(SystemUiHooks::reportSystemSurfaceApplication);
         NotificationSurfaceHooks.setReporter(SystemUiHooks::reportSystemSurfaceApplication);
-        log(Log.INFO, "system surface hooks menus=" + menuHooks + " notifications=" + surfaceHooks, null);
+        log(Log.INFO, "system surface hooks menus=" + menuHooks + " notifications=" + surfaceHooks
+                + " gestureLine=" + gestureLineHooks, null);
         if (statusBarTargets.battery == null) {
             log(Log.ERROR, "battery view missing; original icons kept", null);
         }
@@ -3128,6 +3132,7 @@ public final class SystemUiHooks {
 
     private static void applyLoadedConfig(FusionConfig loaded) {
         RuntimeConfigDiff changes = RuntimeConfigDiff.between(configApplied ? currentConfig : null, loaded);
+        boolean gestureLineChanged = currentConfig.hideGestureLine != loaded.hideGestureLine;
         boolean systemIconVisibilityChanged = !configApplied
                 || currentConfig.systemIconVisibilityMask != loaded.systemIconVisibilityMask;
         int spacingSlots = FusionConfig.ICON_VOLUME | FusionConfig.ICON_ZEN
@@ -3166,6 +3171,7 @@ public final class SystemUiHooks {
         }
         currentConfig = loaded;
         configApplied = true;
+        if (gestureLineChanged) GESTURE_LINE.refresh();
         if (systemIconVisibilityChanged) {
             refreshSystemIconVisibility();
             SOUND_DIAGNOSTICS.iconMaskChanged(

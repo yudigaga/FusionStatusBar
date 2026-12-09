@@ -107,7 +107,7 @@ final class ConfigurationBackupCodec {
             // New optional fusion settings retain the original behavior in earlier complete backups.
             for (String key : new String[] {FusionContentConfig.KEY_WIFI_OFFSET_Y_PERCENT,
                     FusionContentConfig.KEY_MOBILE_OFFSET_Y_PERCENT,
-                    FusionContentConfig.KEY_CHARGING_ICON}) {
+                    FusionContentConfig.KEY_CHARGING_ICON, FusionConfig.KEY_HIDE_GESTURE_LINE}) {
                 if (!object.has(key)) expectedFields--;
             }
         }

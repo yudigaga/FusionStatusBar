@@ -32,6 +32,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private android.widget.TextView activationTitle;
     private android.widget.Switch hideLauncherIconSwitch;
     private android.widget.Switch floatingNavigationSwitch;
+    private android.widget.Switch hideGestureLineSwitch;
     private android.widget.Switch chainStartSwitch;
     private android.widget.Switch screenshotClipboardSwitch;
     private android.widget.Switch moduleLoggingSwitch;
@@ -627,6 +628,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         android.widget.LinearLayout controlCenterPage = newPage(root, 3, getString(R.string.ui_control_card_control_center));
         installControlCenterPage(controlCenterPage);
         android.widget.LinearLayout miscellaneousPage = newPage(root, 4, getString(R.string.ui_main_1f251c8a07));
+        miscellaneousPage.addView(sectionTitle(getString(R.string.gesture_navigation)));
+        android.widget.LinearLayout gestureNavigationCard = card();
+        miscellaneousPage.addView(gestureNavigationCard, matchWrap());
+        hideGestureLineSwitch = addSwitch(gestureNavigationCard, getString(R.string.hide_gesture_line),
+                getString(R.string.hide_gesture_line_summary), config.hideGestureLine,
+                value -> update(config.withHideGestureLine(value)));
         miscellaneousPage.addView(sectionTitle(getString(R.string.ui_main_3771dd6baa)));
         android.widget.LinearLayout miscellaneousCard = card();
         miscellaneousPage.addView(miscellaneousCard, matchWrap());
@@ -3743,6 +3750,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         setScale(com.xtjm.fusionstatusbar.R.id.stroke_size_seek, com.xtjm.fusionstatusbar.R.id.stroke_size_value, this.config.strokeScale);
         ((android.widget.Switch) findViewById(com.xtjm.fusionstatusbar.R.id.custom_clock_switch)).setChecked(this.config.customClock);
         ((android.widget.Switch) findViewById(com.xtjm.fusionstatusbar.R.id.show_weather_switch)).setChecked(this.config.showWeather);
+        hideGestureLineSwitch.setChecked(config.hideGestureLine);
         android.widget.EditText clockFormatInput = (android.widget.EditText) findViewById(com.xtjm.fusionstatusbar.R.id.clock_format_input);
         if (!clockFormatInput.getText().toString().equals(this.config.clockPattern)) {
             clockFormatInput.setText(this.config.clockPattern);

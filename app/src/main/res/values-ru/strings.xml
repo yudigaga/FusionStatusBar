@@ -188,4 +188,7 @@
     <string name="about_project_version">Версия %1$s (%2$d)</string>
     <string name="about_link_unavailable">Не удалось открыть ссылку</string>
     <string name="module_logging">Журнал модуля</string>
+    <string name="gesture_navigation">Навигация жестами</string>
+    <string name="hide_gesture_line">Скрыть индикатор жестов</string>
+    <string name="hide_gesture_line_summary">Скрывает индикатор полноэкранных жестов и убирает отступ для навигации в нижней части приложений.</string>
 </resources>

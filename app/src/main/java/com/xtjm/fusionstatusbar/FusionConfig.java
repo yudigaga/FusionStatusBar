@@ -77,6 +77,7 @@ public final class FusionConfig {
     static final String KEY_SYSTEM_ICON_SCALE = "system_icon_scale";
     static final String KEY_NOTIFICATION_ICON_SCALE = "notification_icon_scale";
     static final String KEY_SYSTEM_ICON_MASK = "system_icon_visibility_mask";
+    static final String KEY_HIDE_GESTURE_LINE = "hide_gesture_line";
 
     public final int iconScale;
     public final long revision;
@@ -107,6 +108,7 @@ public final class FusionConfig {
     public final int systemIconScale;
     public final int notificationIconScale;
     public final int systemIconVisibilityMask;
+    final boolean hideGestureLine;
 
     public FusionConfig(int iconScale, int strokeScale, boolean doubleRow, int doubleRowSide,
             boolean spanRows, boolean wifiIcon, int statusBarHeight, int clockSide, int clockRow,
@@ -161,7 +163,7 @@ public final class FusionConfig {
                 systemSide, systemRow, fusionSide, fusionRow, systemIconScale,
                 notificationIconScale, spanOffsetX, spanOffsetY, customClock, clockPattern,
                 showWeather, telemetry, notificationClock, controlCenter, statusClockSizeSp,
-                revision, fusionContent, DEFAULT_SYSTEM_ICON_MASK);
+                revision, fusionContent, DEFAULT_SYSTEM_ICON_MASK, false);
     }
 
     private FusionConfig(int iconScale, int strokeScale, boolean doubleRow, int doubleRowSide,
@@ -172,7 +174,7 @@ public final class FusionConfig {
             boolean showWeather, TelemetryConfig telemetry,
             NotificationClockConfig notificationClock, ControlCenterConfig controlCenter,
             int statusClockSizeSp, long revision, FusionContentConfig fusionContent,
-            int systemIconVisibilityMask) {
+            int systemIconVisibilityMask, boolean hideGestureLine) {
         this.revision = Math.max(0L, revision);
         this.iconScale = clampScale(iconScale);
         this.strokeScale = clampScale(strokeScale);
@@ -206,6 +208,7 @@ public final class FusionConfig {
         this.systemIconScale = clampScale(systemIconScale);
         this.notificationIconScale = clampScale(notificationIconScale);
         this.systemIconVisibilityMask = systemIconVisibilityMask & SYSTEM_ICON_ALL;
+        this.hideGestureLine = hideGestureLine;
     }
 
     FusionConfig(int iconScale, int strokeScale, boolean doubleRow, int doubleRowSide,
@@ -400,8 +403,9 @@ public final class FusionConfig {
                 .withStatusClockSizeSp(values.getInt(KEY_STATUS_CLOCK_SIZE,
                         fallback.statusClockSizeSp))
                 .withSystemIconVisibilityMask(values.getInt(KEY_SYSTEM_ICON_MASK,
-                        fallback.systemIconVisibilityMask)).withRevision(
-                        values.getLong(KEY_REVISION, 0L));
+                        fallback.systemIconVisibilityMask))
+                .withHideGestureLine(values.getBoolean(KEY_HIDE_GESTURE_LINE, false))
+                .withRevision(values.getLong(KEY_REVISION, 0L));
     }
 
     public Bundle toBundle() {
@@ -436,6 +440,7 @@ public final class FusionConfig {
         values.putInt(KEY_SYSTEM_ICON_SCALE, systemIconScale);
         values.putInt(KEY_NOTIFICATION_ICON_SCALE, notificationIconScale);
         values.putInt(KEY_SYSTEM_ICON_MASK, systemIconVisibilityMask);
+        values.putBoolean(KEY_HIDE_GESTURE_LINE, hideGestureLine);
         return values;
     }
 
@@ -448,7 +453,7 @@ public final class FusionConfig {
                 source.spanOffsetY, source.customClock, source.clockPattern, source.showWeather,
                 source.telemetry, source.notificationClock, source.controlCenter,
                 source.statusClockSizeSp, revision, source.fusionContent,
-                source.systemIconVisibilityMask);
+                source.systemIconVisibilityMask, source.hideGestureLine);
     }
 
     private FusionConfig(FusionConfig source, int statusClockSizeSp) {
@@ -460,10 +465,11 @@ public final class FusionConfig {
                 source.spanOffsetY, source.customClock, source.clockPattern, source.showWeather,
                 source.telemetry, source.notificationClock, source.controlCenter,
                 statusClockSizeSp, source.revision, source.fusionContent,
-                source.systemIconVisibilityMask);
+                source.systemIconVisibilityMask, source.hideGestureLine);
     }
 
-    private FusionConfig(FusionConfig source, int statusClockSizeSp, int systemIconVisibilityMask) {
+    private FusionConfig(FusionConfig source, int statusClockSizeSp, int systemIconVisibilityMask,
+            boolean hideGestureLine) {
         this(source.iconScale, source.strokeScale, source.doubleRow, source.doubleRowSide,
                 source.spanRows, source.wifiIcon, source.statusBarHeight, source.clockSide,
                 source.clockRow, source.notificationSide, source.notificationRow,
@@ -471,13 +477,16 @@ public final class FusionConfig {
                 source.systemIconScale, source.notificationIconScale, source.spanOffsetX,
                 source.spanOffsetY, source.customClock, source.clockPattern, source.showWeather,
                 source.telemetry, source.notificationClock, source.controlCenter,
-                statusClockSizeSp, source.revision, source.fusionContent, systemIconVisibilityMask);
+                statusClockSizeSp, source.revision, source.fusionContent, systemIconVisibilityMask,
+                hideGestureLine);
     }
 
     private FusionConfig preserveStatusClockSize(FusionConfig changed) {
         FusionConfig result = changed.statusClockSizeSp == statusClockSizeSp
-                && changed.systemIconVisibilityMask == systemIconVisibilityMask ? changed
-                : new FusionConfig(changed, statusClockSizeSp, systemIconVisibilityMask);
+                && changed.systemIconVisibilityMask == systemIconVisibilityMask
+                && changed.hideGestureLine == hideGestureLine ? changed
+                : new FusionConfig(changed, statusClockSizeSp, systemIconVisibilityMask,
+                        hideGestureLine);
         return result.fusionContent.sameAs(fusionContent)
                 ? result : result.withFusionContent(fusionContent);
     }
@@ -491,7 +500,12 @@ public final class FusionConfig {
                 source.spanOffsetY, source.customClock, source.clockPattern, source.showWeather,
                 source.telemetry, source.notificationClock, source.controlCenter,
                 source.statusClockSizeSp, source.revision, fusionContent,
-                source.systemIconVisibilityMask);
+                source.systemIconVisibilityMask, source.hideGestureLine);
+    }
+
+    FusionConfig withHideGestureLine(boolean enabled) {
+        return hideGestureLine == enabled ? this
+                : new FusionConfig(this, statusClockSizeSp, systemIconVisibilityMask, enabled);
     }
 
     FusionConfig withFusionContent(FusionContentConfig value) {
@@ -717,11 +731,12 @@ public final class FusionConfig {
     }
 
     public FusionConfig withStatusClockSizeSp(int value) {
-        return new FusionConfig(this, clampStatusClockSize(value), systemIconVisibilityMask);
+        return new FusionConfig(this, clampStatusClockSize(value), systemIconVisibilityMask,
+                hideGestureLine);
     }
 
     public FusionConfig withSystemIconVisibilityMask(int value) {
-        return new FusionConfig(this, statusClockSizeSp, value & SYSTEM_ICON_ALL);
+        return new FusionConfig(this, statusClockSizeSp, value & SYSTEM_ICON_ALL, hideGestureLine);
     }
 
     public FusionConfig withSystemIconEnabled(int icon, boolean enabled) {
@@ -730,7 +745,7 @@ public final class FusionConfig {
             throw new IllegalArgumentException("invalid_system_icon");
         }
         int next = enabled ? systemIconVisibilityMask | icon : systemIconVisibilityMask & ~icon;
-        return new FusionConfig(this, statusClockSizeSp, next);
+        return new FusionConfig(this, statusClockSizeSp, next, hideGestureLine);
     }
 
     public static int clampStatusClockSize(int value) {

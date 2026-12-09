@@ -188,4 +188,7 @@
     <string name="about_project_version">版本 %1$s (%2$d)</string>
     <string name="about_link_unavailable">無法開啟連結</string>
     <string name="module_logging">模組日誌</string>
+    <string name="gesture_navigation">手勢導覽</string>
+    <string name="hide_gesture_line">隱藏手勢提示列</string>
+    <string name="hide_gesture_line_summary">隱藏全螢幕手勢提示列，並移除應用程式底部的導覽留白。</string>
 </resources>

@@ -188,5 +188,8 @@
     <string name="about_project_version">버전 %1$s (%2$d)</string>
     <string name="about_link_unavailable">링크를 열 수 없습니다</string>
     <string name="module_logging">모듈 로그</string>
+    <string name="gesture_navigation">제스처 내비게이션</string>
+    <string name="hide_gesture_line">제스처 표시줄 숨기기</string>
+    <string name="hide_gesture_line_summary">전체 화면 제스처 표시줄을 숨기고 앱 하단의 내비게이션 여백을 없앱니다.</string>
 </resources>
 
