@@ -117,6 +117,41 @@ public class ControlCenterLandscapeRuntimeTest {
         assertEquals(0, items(right).stream().filter(i -> i.id.equals("wifi")).findFirst().orElseThrow().y);
     }
 
+    @Test public void independentHorizontalModeRetainsPositionsAndSupportsExplicitPanelAssignment() {
+        var portrait = screenshotConfig();
+        var mode = new ControlCenterLayoutPlan.Mode(5, List.of(
+                ControlCenterLayoutPlan.Item.tile("wifi", 4, 0, 1, 1).withLocked(true),
+                ControlCenterLayoutPlan.Item.tile("bt", 0, 1, 1, 1),
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.VOLUME, 1, 0, 1, 2),
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.BRIGHTNESS, 2, 0, 1, 2)));
+        var independent = ControlCenterLayoutPlan.of(ControlCenterLayoutPlan.decode(portrait.layoutPlan).regular, mode).forPublication(true);
+        var settings = portrait.withLandscapePlan(independent.encode())
+                .withLandscapeSide(true, "wifi", "left").withLandscapeSide(true, "bt", "right")
+                .withLandscapeSide(true, ControlCenterComponentSpec.BRIGHTNESS, "left");
+        assertTrue(apply(right, settings));
+        assertTrue(apply(left, settings));
+        assertEquals(Set.of("wifi", ControlCenterComponentSpec.BRIGHTNESS), ids(items(left)));
+        assertEquals(Set.of("bt", ControlCenterComponentSpec.VOLUME), ids(items(right)));
+        var wifi = items(left).stream().filter(i -> i.id.equals("wifi")).findFirst().orElseThrow();
+        assertEquals(4, wifi.x);
+        assertTrue(wifi.locked);
+        cleanup();
+        controller.style = "VERTICAL";
+        right.contentMap.clear();
+        for (Object owner : List.of(cards, media, brightness, volume, devices, qs)) {
+            right.contentMap.put(owner, inventory(owner));
+        }
+        assertTrue(apply(right, settings));
+        assertEquals(4, items(right).stream().filter(i -> i.id.equals("bt")).findFirst().orElseThrow().y);
+        controller.style = "HORIZONTAL";
+        distribute();
+        var projected = settings.withLandscapePlan("");
+        assertEquals("", projected.landscapeSides);
+        assertEquals(portrait.layoutPlan, projected.layoutPlan);
+        assertTrue(apply(right, projected));
+        assertTrue(ids(items(right)).contains("wifi"));
+    }
+
     @Test public void disablingAfterLandscapeRestoresBothCurrentNativeMaps() {
         var settings = screenshotConfig();
         assertTrue(apply(left, settings));
@@ -179,6 +214,48 @@ public class ControlCenterLandscapeRuntimeTest {
         assertEquals(unbinds, media.item.unbinds);
         assertFalse(((QSListController.Holder) newHolder).recycled);
         assertTrue(((QSListController.Holder) oldHolder).recycled);
+    }
+
+    @Test public void unrelatedRevisionAcknowledgesTheGridWithoutInvalidatingTileMaterials() throws Exception {
+        qs.bindViews = true;
+        qs.qsCardsController = cards;
+        var original = screenshotConfig();
+        assertTrue(apply(right, original));
+        var grid = bind(right);
+        Object slot = ((List<?>) ControlCenterRuntimeGrid.readField(grid, "slots")).get(0);
+        var dirty = slot.getClass().getDeclaredField("materialDirty");
+        dirty.setAccessible(true);
+        dirty.setBoolean(slot, false);
+        var editorOnly = original.withSnapGuides(true);
+        ControlCenterRuntimeGrid.refreshApplication(editorOnly);
+        assertEquals(FusionActivationStatus.APPLIED, ControlCenterRuntimeGrid.applicationState(editorOnly));
+        assertFalse(dirty.getBoolean(slot));
+        var recolored = editorOnly.withSurface(ControlCenterSurface.ICE);
+        ControlCenterRuntimeGrid.refreshApplication(recolored);
+        assertTrue(dirty.getBoolean(slot));
+        assertSame(grid, ControlCenterRuntimeGrid.readField(ControlCenterRuntimeGrid.retain(right), "grid"));
+    }
+
+    @Test public void unavailableLandscapeHolderRestoresOnlyItsOwnPanel() throws Exception {
+        qs.bindViews = true;
+        qs.qsCardsController = cards;
+        var settings = screenshotConfig();
+        assertTrue(apply(left, settings));
+        assertTrue(apply(right, settings));
+        var good = bind(left);
+        Object state = ControlCenterRuntimeGrid.retain(right);
+        var field = state.getClass().getDeclaredField("outerHolder");
+        field.setAccessible(true);
+        field.set(state, new Object());
+        var bind = state.getClass().getDeclaredMethod("bind");
+        bind.setAccessible(true);
+        bind.invoke(state);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(ControlCenterRuntimeGrid.isActive(right));
+        assertTrue(ControlCenterRuntimeGrid.isActive(left));
+        assertSame(good, ControlCenterRuntimeGrid.readField(ControlCenterRuntimeGrid.retain(left), "grid"));
+        assertEquals(cards.cards, right.contentMap.get(cards));
+        assertEquals(List.of(media.item), right.contentMap.get(media));
     }
 
     private ControlCenterGroupView findGroup(ViewGroup grid) {

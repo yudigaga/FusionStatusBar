@@ -157,6 +157,18 @@ final class SettingsPageController {
 
     void showTelemetry() {
         show(tr(R.string.ui_control_settings_telemetry), content -> {
+            TelemetryConfig.Adaptive rules = model.current().telemetry.adaptive;
+            LinearLayout[] budgets = new LinearLayout[TelemetryConfig.COUNT];
+            section(content, tr(R.string.status_adaptive_controls));
+            toggle(content, tr(R.string.status_adaptive_stable), tr(R.string.status_adaptive_stable_hint),
+                    rules.stable(), checked -> adaptive(a -> a.withOptions(checked, a.dynamic(), a.prioritize(), a.contrast(), a.fold())));
+            toggle(content, tr(R.string.status_adaptive_dynamic), tr(R.string.status_adaptive_dynamic_hint),
+                    rules.dynamic(), checked -> adaptive(a -> a.withOptions(a.stable(), checked, a.prioritize(), a.contrast(), a.fold())));
+            toggle(content, tr(R.string.status_adaptive_priority), tr(R.string.status_adaptive_priority_hint),
+                    rules.prioritize(), checked -> {
+                        adaptive(a -> a.withOptions(a.stable(), a.dynamic(), checked, a.contrast(), a.fold()));
+                        for (LinearLayout budget : budgets) budget.setVisibility(checked ? View.VISIBLE : View.GONE);
+                    });
             int[] titles = {R.string.telemetry_temperatures, R.string.telemetry_power_current, R.string.telemetry_net_speed};
             String[] summaries = {tr(R.string.ui_control_settings_temperature_summary), tr(R.string.ui_control_settings_power_summary), tr(R.string.ui_control_settings_speed_summary)};
             Switch[] options = new Switch[3];
@@ -168,6 +180,30 @@ final class SettingsPageController {
                 enabled.setContentDescription(activity.getString(titles[metric]));
                 LinearLayout details = new LinearLayout(activity); details.setOrientation(LinearLayout.VERTICAL);
                 content.addView(details, wrap());
+                if (metric == TelemetryConfig.TEMPERATURES) {
+                    slider(details, tr(R.string.status_adaptive_temperature), tr(R.string.status_adaptive_temperature_hint),
+                            0, 95, rules.temperatureC(), " °C",
+                            value -> adaptive(a -> a.withConditions(a.chargingOnly(), a.speedKb(), value)));
+                } else if (metric == TelemetryConfig.POWER_CURRENT) {
+                    toggle(details, tr(R.string.status_adaptive_charging), tr(R.string.status_adaptive_charging_hint),
+                            rules.chargingOnly(), checked -> adaptive(a -> a.withConditions(checked, a.speedKb(), a.temperatureC())));
+                } else {
+                    slider(details, tr(R.string.status_adaptive_speed), tr(R.string.status_adaptive_speed_hint),
+                            0, 2048, rules.speedKb(), " KB/s",
+                            value -> adaptive(a -> a.withConditions(a.chargingOnly(), value, a.temperatureC())));
+                }
+                LinearLayout budget = new LinearLayout(activity);
+                budget.setOrientation(LinearLayout.VERTICAL);
+                budgets[index] = budget;
+                details.addView(budget, wrap());
+                budget.setVisibility(rules.prioritize() ? View.VISIBLE : View.GONE);
+                choice(budget, tr(R.string.status_adaptive_rank), new String[]{
+                        tr(R.string.status_adaptive_low), tr(R.string.status_adaptive_normal), tr(R.string.status_adaptive_high)},
+                        rules.space(index).priority(), value -> adaptive(a -> a.withSpace(index,
+                                new TelemetryConfig.Space(value, a.space(index).minimumDp()))));
+                slider(budget, tr(R.string.status_adaptive_minimum), tr(R.string.status_adaptive_minimum_hint),
+                        8, 100, rules.space(index).minimumDp(), " dp", value -> adaptive(a -> a.withSpace(index,
+                                new TelemetryConfig.Space(a.space(index).priority(), value))));
                 choice(details, tr(R.string.ui_control_settings_telemetry_position), positions(), initial.position(metric), value -> telemetry(current -> current.withPosition(index, value)));
                 slider(details, tr(R.string.ui_control_settings_font_size), tr(R.string.ui_control_settings_telemetry_size_summary), 5, 14, initial.textSize(metric), " sp", value -> telemetry(current -> current.withGroupTextSize(index, value)));
                 choice(details, tr(R.string.ui_control_settings_horizontal_alignment), new String[]{tr(R.string.ui_control_settings_align_side), tr(R.string.ui_control_settings_align_left), tr(R.string.ui_control_settings_align_center), tr(R.string.ui_control_settings_align_right)}, initial.alignment(metric), value -> telemetry(current -> current.withAlignment(index, value)));
@@ -203,6 +239,12 @@ final class SettingsPageController {
             section(content, tr(R.string.ui_control_settings_basic_layout));
             Switch doubleRow = toggle(content, tr(R.string.ui_control_settings_double_row), tr(R.string.ui_control_settings_double_row_summary), initial.doubleRow, value -> { });
             slider(content, tr(R.string.ui_control_settings_status_height), tr(R.string.ui_control_settings_status_height_summary), 32, 96, initial.statusBarHeight, " dp", value -> edit(current -> current.withStatusBarHeight(value)));
+            toggle(content, tr(R.string.status_adaptive_fold), tr(R.string.status_adaptive_fold_hint),
+                    initial.telemetry.adaptive.fold(),
+                    checked -> adaptive(a -> a.withOptions(a.stable(), a.dynamic(), a.prioritize(), a.contrast(), checked)));
+            toggle(content, tr(R.string.status_adaptive_contrast), tr(R.string.status_adaptive_contrast_hint),
+                    initial.telemetry.adaptive.contrast(),
+                    checked -> adaptive(a -> a.withOptions(a.stable(), a.dynamic(), a.prioritize(), checked, a.fold())));
             section(content, tr(R.string.ui_control_settings_element_position));
             LinearLayout placements = new LinearLayout(activity); placements.setOrientation(LinearLayout.VERTICAL); content.addView(placements, wrap());
             choice(placements, tr(R.string.ui_control_settings_time), positions(), initial.clockSide * 2 + initial.clockRow, value -> edit(current -> current.withElementPosition(0, value / 2, value % 2)));
@@ -379,14 +421,15 @@ final class SettingsPageController {
         labels.addView(text(title, 16, false), wrap());
         TextView hint = text(summary, 12, false); hint.setTextColor(secondary()); labels.addView(hint, wrap());
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView reading = text(value + suffix, 14, false); reading.setTextColor(accent());
+        TextView reading = text(activity.getString(R.string.format_value_unit, value, suffix), 14, false); reading.setTextColor(accent());
         reading.setGravity(Gravity.END); row.addView(reading, new LinearLayout.LayoutParams(dp(72), -2));
         block.addView(row, wrap());
         SeekBar bar = new SeekBar(activity); bar.setContentDescription(title); bar.setMax(maximum - minimum); bar.setProgress(value - minimum);
         bar.setMinimumHeight(dp(48)); block.addView(bar, wrap());
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar source, int progress, boolean fromUser) {
-                int selected = minimum + progress; reading.setText(selected + suffix);
+                int selected = minimum + progress;
+                reading.setText(activity.getString(R.string.format_value_unit, selected, suffix));
                 if (fromUser) update.accept(selected);
             }
             public void onStartTrackingTouch(SeekBar source) { }
@@ -406,6 +449,9 @@ final class SettingsPageController {
     private void edit(UnaryOperator<FusionConfig> change) { model.update(change.apply(model.current())); }
     private void notification(UnaryOperator<NotificationClockConfig> change) { edit(current -> current.withNotificationClock(change.apply(current.notificationClock))); }
     private void telemetry(UnaryOperator<TelemetryConfig> change) { edit(current -> current.withTelemetry(change.apply(current.telemetry))); }
+    private void adaptive(UnaryOperator<TelemetryConfig.Adaptive> change) {
+        telemetry(current -> current.withAdaptive(change.apply(current.adaptive)));
+    }
     private TextView text(String value, float size, boolean bold) {
         TextView view = new TextView(activity); view.setText(value); view.setTextSize(size); view.setTextColor(primary());
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return view;

@@ -64,6 +64,7 @@ final class DesktopSystemActionReceiver {
                     }
                 }
             }, new IntentFilter(DesktopActionQueue.ACTION_DISPATCH), Context.RECEIVER_EXPORTED);
+            ShortcutTileBridge.registerSystemUi(context);
             ModuleLog.i(TAG, "desktop action broadcast bridge registered");
         } catch (Throwable error) {
             REGISTERED.set(false);
@@ -107,7 +108,14 @@ final class DesktopSystemActionReceiver {
 
     private static void execute(Context context, int action, String target, int toggle) {
         try {
-            switch (action) {
+            executeChecked(context, action, target, toggle);
+        } catch (Throwable error) {
+            ModuleLog.w(TAG, "desktop action failed action=" + action, error);
+        }
+    }
+
+    static void executeChecked(Context context, int action, String target, int toggle) throws Exception {
+        switch (action) {
                 case DesktopConfig.ACTION_NONE:
                     return;
                 case DesktopConfig.ACTION_NOTIFICATIONS:
@@ -166,9 +174,6 @@ final class DesktopSystemActionReceiver {
                     return;
                 default:
                     ModuleLog.w(TAG, "unsupported desktop action=" + action);
-            }
-        } catch (Throwable error) {
-            ModuleLog.w(TAG, "desktop action failed action=" + action, error);
         }
     }
 
@@ -182,7 +187,7 @@ final class DesktopSystemActionReceiver {
                 SystemClock.uptimeMillis(), reason, 0);
     }
 
-    private static void callStatusBar(Context context, String method, Object... args)
+    static void callStatusBar(Context context, String method, Object... args)
             throws Exception {
         Object service = context.getSystemService(android.app.StatusBarManager.class);
         Class<?>[] parameterTypes = args.length == 0 ? new Class<?>[0]

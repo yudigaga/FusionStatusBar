@@ -1,0 +1,37 @@
+<resources>
+    <string name="shortcut_tile_title">Плитка ярлыка</string>
+    <string name="shortcut_tile_add">Добавить плитку ярлыка</string>
+    <string name="shortcut_tile_actions">Действия плитки</string>
+    <string name="shortcut_tile_copy">Дублировать плитку</string>
+    <string name="shortcut_tile_single">Касание</string>
+    <string name="shortcut_tile_double">Двойное касание</string>
+    <string name="shortcut_tile_hold">Удержание</string>
+    <string name="shortcut_tile_name">Название плитки</string>
+    <string name="shortcut_tile_icon">Значок плитки</string>
+    <string name="shortcut_tile_color">Цвет фона</string>
+    <string name="shortcut_tile_auto">Значок действия</string>
+    <string name="shortcut_tile_link">Ссылка Intent или SEVO</string>
+    <string name="shortcut_tile_preset">Системное действие</string>
+    <string name="shortcut_tile_brightness">Переключить автояркость</string>
+    <string name="shortcut_tile_rotation">Переключить автоповорот</string>
+    <string name="shortcut_tile_busy">Выполняется…</string>
+    <string name="shortcut_tile_completed">Готово</string>
+    <string name="shortcut_tile_submitted">Запрос отправлен</string>
+    <string name="shortcut_tile_failed">Ошибка. Проверьте приложение и разрешения.</string>
+    <string name="shortcut_tile_timeout">Время ожидания истекло. Повторите попытку.</string>
+    <string name="shortcut_tile_unavailable">Действие недоступно. Разблокируйте устройство и проверьте ярлык.</string>
+    <string name="shortcut_tile_size_error">Недостаточно места. Сократите ссылки или замените значки.</string>
+    <string name="shortcut_tile_required">Выберите действие касания</string>
+    <string name="shortcut_tile_search">Найти приложение или ярлык</string>
+    <string name="shortcut_tile_test">Проверить</string>
+    <string name="shortcut_tile_none">Не задано</string>
+    <string name="shortcut_tile_loading">Загрузка…</string>
+    <string name="shortcut_tile_link_help">Вставьте ссылку и выберите приложение</string>
+    <string name="shortcut_tile_label_status">%1$s, %2$s</string>
+    <string name="shortcut_tile_star">Звезда</string>
+    <string name="shortcut_tile_scan">Сканер</string>
+    <string name="shortcut_tile_camera">Камера</string>
+    <string name="shortcut_tile_search_icon">Поиск</string>
+    <string name="shortcut_tile_location">Геопозиция</string>
+    <string name="shortcut_tile_calendar">Календарь</string>
+</resources>

@@ -35,13 +35,22 @@ class ValidateBuildTests(unittest.TestCase):
             root = Path(directory)
             (root / "app").mkdir()
             (root / "app/build.gradle").write_text(
-                'namespace "com.example"\ncompileSdk 35\ndefaultConfig {\n'
+                'namespace = "com.example"\ncompileSdk 35\ndefaultConfig {\n'
                 'applicationId "io.example"\nminSdk 33\ntargetSdk 35\n'
                 'versionCode 9\nversionName "1.2.3"\n}\n', encoding="utf-8")
             self.assertEqual(validate_build.source_identity(root), {
                 "namespace": "com.example", "applicationId": "io.example", "versionName": "1.2.3",
                 "versionCode": 9, "compileSdk": 35, "targetSdk": 35,
             })
+
+    def test_source_identity_rejects_two_namespace_declarations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "app").mkdir()
+            (root / "app/build.gradle").write_text(
+                'namespace "com.example"\nnamespace = "com.other"\n', encoding="utf-8")
+            with self.assertRaisesRegex(validate_build.ValidationError, "Expected one literal namespace"):
+                validate_build.source_identity(root)
 
     def test_test_totals_rejects_skipped_tests(self):
         with tempfile.TemporaryDirectory() as directory:

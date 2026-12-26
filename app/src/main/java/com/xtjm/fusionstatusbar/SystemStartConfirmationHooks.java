@@ -74,8 +74,7 @@ final class SystemStartConfirmationHooks {
 
     private static void installContextCapture(XposedModule module, ClassLoader loader) {
         try {
-            Class<?> server = Class.forName("com.android.server.SystemServer", false, loader);
-            Method createContext = server.getDeclaredMethod("createSystemContext");
+            Method createContext = FusionModule.systemContextCreation(loader);
             createContext.setAccessible(true);
             module.hook(createContext).setId("fusion-statusbar:system-start:system-context")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {
@@ -110,14 +109,8 @@ final class SystemStartConfirmationHooks {
 
     private static void attachSystemContext(ClassLoader loader) {
         try {
-            Class<?> thread = Class.forName("android.app.ActivityThread", false, loader);
-            Method current = thread.getDeclaredMethod("currentActivityThread");
-            current.setAccessible(true);
-            Object instance = current.invoke(null);
-            if (instance == null) return;
-            Method context = thread.getDeclaredMethod("getSystemContext");
-            context.setAccessible(true);
-            MiscSystemConfigExchange.attach((Context) context.invoke(instance));
+            Context context = FusionModule.systemContext(loader, true);
+            if (context != null) MiscSystemConfigExchange.attach(context);
         } catch (ReflectiveOperationException | RuntimeException error) {
             MiscSystemConfigExchange.report("system start confirmation context not ready");
         }

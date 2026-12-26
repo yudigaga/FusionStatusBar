@@ -1,0 +1,37 @@
+<resources>
+    <string name="shortcut_tile_title">바로가기 타일</string>
+    <string name="shortcut_tile_add">바로가기 타일 추가</string>
+    <string name="shortcut_tile_actions">타일 동작</string>
+    <string name="shortcut_tile_copy">타일 복제</string>
+    <string name="shortcut_tile_single">한 번 탭</string>
+    <string name="shortcut_tile_double">두 번 탭</string>
+    <string name="shortcut_tile_hold">길게 누르기</string>
+    <string name="shortcut_tile_name">타일 이름</string>
+    <string name="shortcut_tile_icon">타일 아이콘</string>
+    <string name="shortcut_tile_color">배경색</string>
+    <string name="shortcut_tile_auto">동작 아이콘 사용</string>
+    <string name="shortcut_tile_link">Intent 또는 SEVO 링크</string>
+    <string name="shortcut_tile_preset">시스템 동작</string>
+    <string name="shortcut_tile_brightness">자동 밝기 전환</string>
+    <string name="shortcut_tile_rotation">자동 회전 전환</string>
+    <string name="shortcut_tile_busy">실행 중…</string>
+    <string name="shortcut_tile_completed">완료</string>
+    <string name="shortcut_tile_submitted">요청 전송됨</string>
+    <string name="shortcut_tile_failed">실행 실패. 앱 및 권한을 확인하세요.</string>
+    <string name="shortcut_tile_timeout">시간 초과. 다시 시도하세요.</string>
+    <string name="shortcut_tile_unavailable">사용할 수 없는 동작입니다. 잠금을 해제하고 바로가기를 확인하세요.</string>
+    <string name="shortcut_tile_size_error">저장 공간이 가득 찼습니다. 링크를 줄이거나 아이콘을 바꾸세요.</string>
+    <string name="shortcut_tile_required">탭 동작을 선택하세요</string>
+    <string name="shortcut_tile_search">앱 또는 바로가기 검색</string>
+    <string name="shortcut_tile_test">테스트</string>
+    <string name="shortcut_tile_none">설정 안 됨</string>
+    <string name="shortcut_tile_loading">불러오는 중…</string>
+    <string name="shortcut_tile_link_help">링크를 붙여넣고 앱을 선택하세요</string>
+    <string name="shortcut_tile_label_status">%1$s, %2$s</string>
+    <string name="shortcut_tile_star">별</string>
+    <string name="shortcut_tile_scan">스캔</string>
+    <string name="shortcut_tile_camera">카메라</string>
+    <string name="shortcut_tile_search_icon">검색</string>
+    <string name="shortcut_tile_location">위치</string>
+    <string name="shortcut_tile_calendar">캘린더</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">自适应显示</string>
+    <string name="status_adaptive_stable">稳定数字宽度</string>
+    <string name="status_adaptive_stable_hint">自动宽度随内容变长，变短 4 秒后再收窄</string>
+    <string name="status_adaptive_dynamic">动态刷新</string>
+    <string name="status_adaptive_dynamic_hint">按项目调整刷新间隔，数值稳定时降低频率</string>
+    <string name="status_adaptive_priority">智能避让</string>
+    <string name="status_adaptive_priority_hint">空间不足时先收起低优先级信息块</string>
+    <string name="status_adaptive_temperature">电池温度显示阈值</string>
+    <string name="status_adaptive_temperature_hint">达到设定温度时显示，低于阈值 2 °C 后隐藏。0 表示常显。</string>
+    <string name="status_adaptive_charging">仅充电时显示</string>
+    <string name="status_adaptive_charging_hint">停止充电时收起功率和电流</string>
+    <string name="status_adaptive_speed">网速显示阈值</string>
+    <string name="status_adaptive_speed_hint">上传或下载达到阈值时显示，均低于八成时隐藏。0 表示常显。</string>
+    <string name="status_adaptive_rank">显示优先级</string>
+    <string name="status_adaptive_low">低</string>
+    <string name="status_adaptive_normal">中</string>
+    <string name="status_adaptive_high">高</string>
+    <string name="status_adaptive_minimum">最小可读宽度</string>
+    <string name="status_adaptive_minimum_hint">自动宽度低于此值时收起，手动定宽按指定宽度保留</string>
+    <string name="status_adaptive_fold">通知折叠计数</string>
+    <string name="status_adaptive_fold_hint">通知图标放不下时，用 +N 显示折叠数</string>
+    <string name="status_adaptive_contrast">自动增强对比度</string>
+    <string name="status_adaptive_contrast_hint">跟随系统明暗区域，为监测数据和融合图标文字添加轻微阴影</string>
+</resources>

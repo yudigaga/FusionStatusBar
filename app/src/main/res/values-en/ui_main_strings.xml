@@ -22,7 +22,6 @@
     <string name="ui_main_1f251c8a07" formatted="false">&quot;Miscellaneous&quot;</string>
     <string name="ui_main_21060eb7c7" formatted="false">&quot;Tap for properties · Hold to edit and move · States are illustrative&quot;</string>
     <string name="ui_main_2132740e22" formatted="false">&quot;Compact layout · Wallpaper canvas&quot;</string>
-    <string name="ui_main_21559f1bdf" formatted="false">&quot;Custom format · &quot;</string>
     <string name="ui_main_21eb350372" formatted="false">&quot;Enable to edit the layout, then publish to apply it to the phone&quot;</string>
     <string name="ui_main_2226343fe1" formatted="false">&quot;Cannot publish: the layout has overlapping, out-of-bounds, or duplicate items&quot;</string>
     <string name="ui_main_23141370a4" formatted="false">&quot;Translate&quot;</string>
@@ -31,14 +30,11 @@
     <string name="ui_main_27f2e31b49" formatted="false">&quot;Night Light&quot;</string>
     <string name="ui_main_28c081a127" formatted="false">&quot;At least two available tiles are required&quot;</string>
     <string name="ui_main_2ae991695d" formatted="false">&quot;One row&quot;</string>
-    <string name="ui_main_2fae1be172" formatted="false">&quot; · System&quot;</string>
     <string name="ui_main_2fda065bcd" formatted="false">&quot;Fetching; open the phone control center once, then return&quot;</string>
     <string name="ui_main_32019b6351" formatted="false">&quot;More ···&quot;</string>
     <string name="ui_main_3285a90ceb" formatted="false">&quot;No System UI connection has been recorded since boot&quot;</string>
-    <string name="ui_main_3351f422ba" formatted="false">&quot;% · Corner radius &quot;</string>
     <string name="ui_main_34026cfe7c" formatted="false">&quot;Mobile data&quot;</string>
     <string name="ui_main_353e6b73fd" formatted="false">&quot;Large 2×2&quot;</string>
-    <string name="ui_main_3631b84ff7" formatted="false">&quot; shown&quot;</string>
     <string name="ui_main_36b147975c" formatted="false">&quot;The current grid is already empty&quot;</string>
     <string name="ui_main_3721efa12a" formatted="false">&quot;Down 0 dp&quot;</string>
     <string name="ui_main_3771dd6baa" formatted="false">&quot;App launching&quot;</string>
@@ -46,7 +42,6 @@
     <string name="ui_main_3b3dedd8c5" formatted="false">&quot;Module status&quot;</string>
     <string name="ui_main_3c4065adbc" formatted="false">&quot;Interface&quot;</string>
     <string name="ui_main_3d28ab41be" formatted="false">&quot;Import canvas&quot;</string>
-    <string name="ui_main_3de3f46c53" formatted="false">&quot; dp · Spacing &quot;</string>
     <string name="ui_main_4594a416f9" formatted="false">&quot;Component · &quot;</string>
     <string name="ui_main_4650ff1bf5" formatted="false">&quot;Imported into the draft; publish to apply&quot;</string>
     <string name="ui_main_471daad874" formatted="false">&quot;Custom format&quot;</string>
@@ -72,10 +67,8 @@
     <string name="ui_main_70870457f5" formatted="false">&quot;No changes to publish&quot;</string>
     <string name="ui_main_714b4caceb" formatted="false">&quot;Actual layout reference&quot;</string>
     <string name="ui_main_715c9f42d2" formatted="false">&quot;No layout fetched yet&quot;</string>
-    <string name="ui_main_72c625be82" formatted="false">&quot; columns · &quot;</string>
     <string name="ui_main_7390e5e477" formatted="false">&quot;Screen-on time display interval&quot;</string>
     <string name="ui_main_75c60a4d4b" formatted="false">&quot;Empty group card&quot;</string>
-    <string name="ui_main_774975835a" formatted="false">&quot;Size &quot;</string>
     <string name="ui_main_77836d3a99" formatted="false">&quot;More actions&quot;</string>
     <string name="ui_main_780ff71c8f" formatted="false">&quot;Wi-Fi&quot;</string>
     <string name="ui_main_7addf666d5" formatted="false">&quot;No tiles&quot;</string>
@@ -85,7 +78,6 @@
     <string name="ui_main_7f859d93c4" formatted="false">&quot;Global tile switches&quot;</string>
     <string name="ui_main_84c5bdd621" formatted="false">&quot;Rotation lock&quot;</string>
     <string name="ui_main_84fbaa22a0" formatted="false">&quot;Tile shape&quot;</string>
-    <string name="ui_main_851cdd6091" formatted="false">&quot;Right&quot;</string>
     <string name="ui_main_8766c4e8d4" formatted="false">&quot;Screen recording&quot;</string>
     <string name="ui_main_8872ba182f" formatted="false">&quot;Checking&quot;</string>
     <string name="ui_main_88c34452cc" formatted="false">&quot;Location&quot;</string>
@@ -105,7 +97,6 @@
     <string name="ui_main_a0fb38c3ab" formatted="false">&quot;Layout canvas&quot;</string>
     <string name="ui_main_a42059d828" formatted="false">&quot;Use system time and date&quot;</string>
     <string name="ui_main_a59a4239b0" formatted="false">&quot;Temperature, power, current, and live network speed&quot;</string>
-    <string name="ui_main_a6caf2effb" formatted="false">&quot;Down&quot;</string>
     <string name="ui_main_a773c162e2" formatted="false">&quot;The actual layout contains no items to import&quot;</string>
     <string name="ui_main_a7f814c0a4" formatted="false">&quot;Edit&quot;</string>
     <string name="ui_main_a875081e2b" formatted="false">&quot;Horizontal width&quot;</string>
@@ -117,12 +108,8 @@
     <string name="ui_main_b07eaccec9" formatted="false">&quot;Mobile network only&quot;</string>
     <string name="ui_main_b1eea7b855" formatted="false">&quot;Activated&quot;</string>
     <string name="ui_main_b35ef53715" formatted="false">&quot;Auto brightness&quot;</string>
-    <string name="ui_main_b4660eb8eb" formatted="false">&quot; · Fusion&quot;</string>
     <string name="ui_main_b6161f4bd6" formatted="false">&quot;Restore original system size&quot;</string>
     <string name="ui_main_b6f86d3938" formatted="false">&quot;Device information&quot;</string>
-    <string name="ui_main_b7703abc36" formatted="false">&quot; hidden&quot;</string>
-    <string name="ui_main_b967ce841a" formatted="false">&quot;Up&quot;</string>
-    <string name="ui_main_b98bfe0065" formatted="false">&quot;% · Stroke &quot;</string>
     <string name="ui_main_bbfbe54c91" formatted="false">&quot;Choose the second tile&quot;</string>
     <string name="ui_main_bd598c6d89" formatted="false">&quot;Show Wi-Fi&quot;</string>
     <string name="ui_main_bd69fb8241" formatted="false">&quot;System UI connected&quot;</string>
@@ -142,12 +129,10 @@
     <string name="ui_main_cb961b6c41" formatted="false">&quot;Fetch layout&quot;</string>
     <string name="ui_main_cc17a0eb41" formatted="false">&quot;Expand actual layout reference&quot;</string>
     <string name="ui_main_cd832cba04" formatted="false">&quot;Reading app quick settings tiles&quot;</string>
-    <string name="ui_main_cde09a7a38" formatted="false">&quot;Adapted for 13.8.0-261020.0.1. Enable the Security Center scope in LSPosed, then restart its processes or reboot after changes. Unlocking an entry does not guarantee hardware support.&quot;</string>
+    <string name="ui_main_cde09a7a38">&quot;Adapted for %1$s. Enable the Security Center scope in LSPosed, then restart its processes or reboot after changes. Unlocking an entry does not guarantee hardware support.&quot;</string>
     <string name="ui_main_cee01af794" formatted="false">&quot;Activation not detected&quot;</string>
-    <string name="ui_main_cf5fe0fb5d" formatted="false">&quot;Pending changes · Will apply the current &quot;</string>
     <string name="ui_main_cfa348a535" formatted="false">&quot;Flashlight&quot;</string>
     <string name="ui_main_d22d87b4bd" formatted="false">&quot;Publish changes&quot;</string>
-    <string name="ui_main_d2e556a337" formatted="false">&quot; · Total height &quot;</string>
     <string name="ui_main_d31d72e630" formatted="false">&quot;Battery saver&quot;</string>
     <string name="ui_main_d3d59c09bd" formatted="false">&quot;Notification center&quot;</string>
     <string name="ui_main_d7c3ef9a57" formatted="false">&quot;Changes only the display interval of the reference time, not measurement accuracy&quot;</string>
@@ -156,15 +141,12 @@
     <string name="ui_main_d91658def6" formatted="false">&quot;Choose the first tile&quot;</string>
     <string name="ui_main_de3798b027" formatted="false">&quot;Actual layout reference; fetch a layout first&quot;</string>
     <string name="ui_main_de61aa8e1c" formatted="false">&quot;Preview&quot;</string>
-    <string name="ui_main_df3ee66760" formatted="false">&quot;Left&quot;</string>
     <string name="ui_main_e089904118" formatted="false">&quot;Satellite communication&quot;</string>
     <string name="ui_main_e3b3386d71" formatted="false">&quot;Shapes follow the control center grid. Tap Done to redraw the preview and apply to System UI.&quot;</string>
     <string name="ui_main_e3f14303ae" formatted="false">&quot;No readable layout detected; expand the control center and fetch again&quot;</string>
     <string name="ui_main_e53f09ac90" formatted="false">&quot;Tile shape · &quot;</string>
     <string name="ui_main_e5ace70d77" formatted="false">&quot;Layout saved; fetch the actual system layout to check&quot;</string>
-    <string name="ui_main_e7291c3a69" formatted="false">&quot; enabled · Text size, alignment, and spacing can be adjusted independently&quot;</string>
     <string name="ui_main_e7a426d04e" formatted="false">&quot;Custom control center&quot;</string>
-    <string name="ui_main_e821c7b180" formatted="false">&quot;Down &quot;</string>
     <string name="ui_main_e88ab5ba61" formatted="false">&quot;Sync&quot;</string>
     <string name="ui_main_eb377415af" formatted="false">&quot;Adjust the grid width and height occupied by this component independently. Restore original size to undo its changes.&quot;</string>
     <string name="ui_main_ebe00384f0" formatted="false">&quot;Vertical height&quot;</string>
@@ -176,7 +158,6 @@
     <string name="ui_main_f90aa1fc7e" formatted="false">&quot;Status bar&quot;</string>
     <string name="ui_main_fa89314af4" formatted="false">&quot;Clear this module\'s control center layout and appearance changes while keeping the current tile selection and order.&quot;</string>
     <string name="ui_main_fa9d5ccdbf" formatted="false">&quot;Publish control center changes to the phone&quot;</string>
-    <string name="ui_main_fb17f19c53" formatted="false">&quot; columns · Content &quot;</string>
     <string name="ui_main_fbab901503" formatted="false">&quot;Allow app-to-app launches directly. Enable the System scope (system / system_server) in LSPosed and reboot the phone.&quot;</string>
     <string name="ui_main_fd69741299" formatted="false">&quot;Status bar time, lunar date, weekday, and weather&quot;</string>
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;Actual layout reference  &quot;</string>

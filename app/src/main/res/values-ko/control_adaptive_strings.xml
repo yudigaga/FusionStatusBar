@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">세로</string>
+    <string name="cc_landscape_canvas">가로</string>
+    <string name="cc_landscape_preview">가로 패널 미리보기</string>
+    <string name="cc_separate_landscape">가로 레이아웃 별도 설정</string>
+    <string name="cc_landscape_summary">현재 배치를 복사합니다. 끄면 세로 레이아웃을 따릅니다.</string>
+    <string name="cc_panel_side">가로 패널</string>
+    <string name="cc_side_auto">시스템 기본값</string>
+    <string name="cc_side_left">왼쪽</string>
+    <string name="cc_side_right">오른쪽</string>
+    <string name="cc_snap_guides">드래그 시 맞춤</string>
+    <string name="cc_snap_summary">가장자리, 중심선, 같은 간격에 맞추고 안내선을 표시합니다.</string>
+    <string name="cc_collapse_media">음악 카드 자동 접기</string>
+    <string name="cc_media_summary">재생하지 않을 때 카드를 숨기고 재생 시 원래 위치로 복원합니다.</string>
+    <string name="cc_adaptive_glass">배경화면 맞춤 유리</string>
+    <string name="cc_media_preview">재생 중지 상태 미리보기</string>
+</resources>

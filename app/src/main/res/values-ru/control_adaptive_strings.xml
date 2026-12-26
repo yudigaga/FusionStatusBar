@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">Вертикально</string>
+    <string name="cc_landscape_canvas">Горизонтально</string>
+    <string name="cc_landscape_preview">Горизонтальные панели</string>
+    <string name="cc_separate_landscape">Отдельная раскладка по горизонтали</string>
+    <string name="cc_landscape_summary">Сначала копируется текущая раскладка. При отключении используется вертикальная.</string>
+    <string name="cc_panel_side">Панель по горизонтали</string>
+    <string name="cc_side_auto">Как в системе</string>
+    <string name="cc_side_left">Слева</string>
+    <string name="cc_side_right">Справа</string>
+    <string name="cc_snap_guides">Привязка при перетаскивании</string>
+    <string name="cc_snap_summary">Направляющие помогают выровнять края, центры и интервалы.</string>
+    <string name="cc_collapse_media">Скрывать плеер при паузе</string>
+    <string name="cc_media_summary">Когда музыка не играет, карточка скрыта. При воспроизведении она вернётся на место.</string>
+    <string name="cc_adaptive_glass">Стекло под цвет обоев</string>
+    <string name="cc_media_preview">Вид без воспроизведения</string>
+</resources>

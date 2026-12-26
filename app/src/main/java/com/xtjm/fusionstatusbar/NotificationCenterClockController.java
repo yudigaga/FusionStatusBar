@@ -216,13 +216,13 @@ final class NotificationCenterClockController {
             Resources resources = view.getResources();
             int id = view.getId();
             if (id == 0 || id == View.NO_ID) return null;
-            if (id == resources.getIdentifier("big_time", "id", "com.android.systemui")) {
+            if (id == HostResourceIds.find(resources, "big_time", "id", "com.android.systemui")) {
                 return TIME;
             }
-            if (id == resources.getIdentifier("date_time", "id", "com.android.systemui")) {
+            if (id == HostResourceIds.find(resources, "date_time", "id", "com.android.systemui")) {
                 return DATE;
             }
-            if (id == resources.getIdentifier(
+            if (id == HostResourceIds.find(resources,
                     "horizontal_time", "id", "com.android.systemui")) {
                 return HORIZONTAL_TIME;
             }
@@ -379,7 +379,7 @@ final class NotificationCenterClockController {
 
     private static int dimension(Context context, String name, int fallback) {
         try {
-            int id = context.getResources().getIdentifier(name, "dimen", "com.android.systemui");
+            int id = HostResourceIds.find(context.getResources(), name, "dimen", "com.android.systemui");
             return id == 0 ? fallback : context.getResources().getDimensionPixelSize(id);
         } catch (Throwable ignored) {
             return fallback;
@@ -744,7 +744,7 @@ final class NotificationCenterClockController {
 
     private static ViewGroup findClockContainer(ViewGroup header) {
         try {
-            int id = header.getResources().getIdentifier(
+            int id = HostResourceIds.find(header.getResources(),
                     "notification_header_clock_container", "id", "com.android.systemui");
             View view = id == 0 ? null : header.findViewById(id);
             return view instanceof ViewGroup ? (ViewGroup) view : null;
@@ -823,7 +823,7 @@ final class NotificationCenterClockController {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.CENTER_HORIZONTAL;
         if (date) {
-            int id = header.getResources().getIdentifier(
+            int id = HostResourceIds.find(header.getResources(),
                     "notification_panel_time_date_space", "dimen", "com.android.systemui");
             params.topMargin = id == 0 ? Math.round(2f * density)
                     : header.getResources().getDimensionPixelSize(id);
@@ -1079,7 +1079,7 @@ final class NotificationCenterClockController {
         Object value = field(header, fieldName);
         if (value instanceof View) return (View) value;
         try {
-            int id = header.getResources().getIdentifier(idName, "id", "com.android.systemui");
+            int id = HostResourceIds.find(header.getResources(), idName, "id", "com.android.systemui");
             return id == 0 ? null : header.findViewById(id);
         } catch (Throwable ignored) {
             return null;
@@ -1090,7 +1090,7 @@ final class NotificationCenterClockController {
         Object value = field(header, fieldName);
         if (value instanceof TextView) return (TextView) value;
         try {
-            int id = header.getResources().getIdentifier(idName, "id", "com.android.systemui");
+            int id = HostResourceIds.find(header.getResources(), idName, "id", "com.android.systemui");
             View view = id == 0 ? null : header.findViewById(id);
             return view instanceof TextView ? (TextView) view : null;
         } catch (Throwable ignored) {

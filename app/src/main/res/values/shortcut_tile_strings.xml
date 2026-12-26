@@ -1,0 +1,38 @@
+<resources>
+    <item name="shortcut_tile_double_action" type="id" />
+    <string name="shortcut_tile_title">快捷磁贴</string>
+    <string name="shortcut_tile_add">添加快捷磁贴</string>
+    <string name="shortcut_tile_actions">设置磁贴动作</string>
+    <string name="shortcut_tile_copy">复制磁贴</string>
+    <string name="shortcut_tile_single">单击</string>
+    <string name="shortcut_tile_double">双击</string>
+    <string name="shortcut_tile_hold">长按</string>
+    <string name="shortcut_tile_name">磁贴名称</string>
+    <string name="shortcut_tile_icon">磁贴图标</string>
+    <string name="shortcut_tile_color">背景颜色</string>
+    <string name="shortcut_tile_auto">跟随动作</string>
+    <string name="shortcut_tile_link">Intent 或 SEVO 链接</string>
+    <string name="shortcut_tile_preset">系统操作</string>
+    <string name="shortcut_tile_brightness">切换自动亮度</string>
+    <string name="shortcut_tile_rotation">切换自动旋转</string>
+    <string name="shortcut_tile_busy">正在执行…</string>
+    <string name="shortcut_tile_completed">已完成</string>
+    <string name="shortcut_tile_submitted">已提交请求</string>
+    <string name="shortcut_tile_failed">执行失败，请检查应用与权限</string>
+    <string name="shortcut_tile_timeout">操作超时，请重试</string>
+    <string name="shortcut_tile_unavailable">操作不可用，请解锁并检查快捷项设置</string>
+    <string name="shortcut_tile_size_error">快捷项容量已满，请缩短链接或更换图标</string>
+    <string name="shortcut_tile_required">请选择单击动作</string>
+    <string name="shortcut_tile_search">搜索应用或快捷方式</string>
+    <string name="shortcut_tile_test">测试</string>
+    <string name="shortcut_tile_none">未设置</string>
+    <string name="shortcut_tile_loading">正在读取…</string>
+    <string name="shortcut_tile_link_help">粘贴快捷链接，选择打开它的应用</string>
+    <string name="shortcut_tile_label_status">%1$s，%2$s</string>
+    <string name="shortcut_tile_star">星标</string>
+    <string name="shortcut_tile_scan">扫码</string>
+    <string name="shortcut_tile_camera">相机</string>
+    <string name="shortcut_tile_search_icon">搜索</string>
+    <string name="shortcut_tile_location">定位</string>
+    <string name="shortcut_tile_calendar">日历</string>
+</resources>

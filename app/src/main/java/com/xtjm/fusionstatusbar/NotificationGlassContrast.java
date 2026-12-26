@@ -201,7 +201,7 @@ final class NotificationGlassContrast {
     }
 
     private static void addResource(Map<TextView, Role> targets, View root, String name, String owner, Role role) {
-        int id = root.getResources().getIdentifier(name, "id", owner);
+        int id = HostResourceIds.find(root.getResources(), name, "id", owner);
         if (id != 0) add(targets, root, root.findViewById(id), role);
     }
 

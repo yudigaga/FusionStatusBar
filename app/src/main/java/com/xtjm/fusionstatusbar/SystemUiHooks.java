@@ -135,7 +135,10 @@ public final class SystemUiHooks {
     private static Field notificationExpandContextField;
     private static Field notificationExpandProgressField;
     private static volatile FusionConfig currentConfig = FusionConfig.defaults();
+    static FusionConfig effectiveConfig() { return currentConfig; }
+    private static final SceneRuntime SCENES = new SceneRuntime(MAIN_HANDLER, SystemUiHooks::applyLoadedConfig);
     private static final GestureLineHooks GESTURE_LINE = new GestureLineHooks();
+    private static final FingerprintQuickOpenHooks FINGERPRINT_QUICK_OPEN = new FingerprintQuickOpenHooks();
     private static boolean configApplied;
     private static final Map<String, RuntimeApplicationPolicy.Result> FEATURE_STATES =
             new java.util.HashMap<>();
@@ -231,10 +234,12 @@ public final class SystemUiHooks {
                 () -> currentConfig, SystemUiHooks::ensureConfigObserver);
         int gestureLineHooks = GESTURE_LINE.install(classLoader, SystemUiHooks::hookMethod,
                 () -> currentConfig.hideGestureLine);
+        boolean fingerprintQuickOpen = FINGERPRINT_QUICK_OPEN.install(classLoader, SystemUiHooks::hookMethod,
+                message -> log(Log.INFO, "fingerprint quick open " + message, null));
         SystemMenuHooks.setReporter(SystemUiHooks::reportSystemSurfaceApplication);
         NotificationSurfaceHooks.setReporter(SystemUiHooks::reportSystemSurfaceApplication);
         log(Log.INFO, "system surface hooks menus=" + menuHooks + " notifications=" + surfaceHooks
-                + " gestureLine=" + gestureLineHooks, null);
+                + " gestureLine=" + gestureLineHooks + " fingerprintQuickOpen=" + fingerprintQuickOpen, null);
         if (statusBarTargets.battery == null) {
             log(Log.ERROR, "battery view missing; original icons kept", null);
         }
@@ -244,6 +249,7 @@ public final class SystemUiHooks {
         batteryClass = statusBarTargets.battery;
         batteryContainerClass = statusBarTargets.batteryContainer;
         StatusBarHookInstaller.Result statusBar = statusBarInstaller.install(statusBarTargets);
+        StatusBarGestures.install(statusBarTargets.phoneBase, SystemUiHooks::hookMethod);
         installSystemIconVisibilityHooks(classLoader);
         installSoundDiagnostics(classLoader);
         for (String missingMethod : statusBar.missingMethods) {
@@ -1309,7 +1315,7 @@ public final class SystemUiHooks {
                 Object view = itemViewField == null ? null : itemViewField.get(args[0]);
                 if (view instanceof View tile && tile.getParent() != null
                         && currentConfig.controlCenter.enabled
-                        && !currentConfig.controlCenter.hasLayoutPlanOverride()) {
+                        && !hasActivePlan(currentConfig.controlCenter)) {
                     ControlCenterRuntimeGrid.markMaterialsDirty(tile);
                     nativeControlCenterAppliedSettings = currentConfig.controlCenter;
                     reportControlCenterApplication(currentConfig.controlCenter,
@@ -1412,10 +1418,10 @@ public final class SystemUiHooks {
                 break;
         }
         try {
-            int id = view.getResources().getIdentifier(name, "dimen",
+            int id = HostResourceIds.find(view.getResources(), name, "dimen",
                     "miui.systemui.controlcenter");
             if (id == 0) {
-                id = view.getResources().getIdentifier(name, "dimen",
+                id = HostResourceIds.find(view.getResources(), name, "dimen",
                         view.getContext().getPackageName());
             }
             return id == 0 ? 0 : view.getResources().getDimensionPixelSize(id);
@@ -1510,7 +1516,7 @@ public final class SystemUiHooks {
             // Keep the OEM component split intact when the custom tile grid is active.
             // Reordering these lists independently can leave the grid with an empty
             // measured region while media/sliders remain visible.
-            if (!currentConfig.controlCenter.hasLayoutPlanOverride()) {
+            if (!hasActivePlan(currentConfig.controlCenter)) {
                 sortControlCenterComponents(target);
             }
         } catch (Throwable error) {
@@ -1526,7 +1532,7 @@ public final class SystemUiHooks {
             throws Throwable {
         controlCenterDistributorRef = new WeakReference<>(chain.getThisObject());
         Object result = chain.proceed();
-        if (!currentConfig.controlCenter.hasLayoutPlanOverride()) {
+        if (!hasActivePlan(currentConfig.controlCenter)) {
             sortControlCenterComponents(chain.getThisObject());
         }
         return result;
@@ -1536,7 +1542,7 @@ public final class SystemUiHooks {
             throws Throwable {
         if (controlCenterNativeEditing(chain.getThisObject())) return chain.proceed();
         ControlCenterConfig settings = currentConfig.controlCenter;
-        if (settings.enabled && settings.hasLayoutPlanOverride()
+        if (settings.enabled && !settings.layoutPlan.isEmpty()
                 && !controlCenterHorizontalStyle(chain.getThisObject())) {
             log(Log.INFO, "control-center custom plan forcing single panel", null);
             Object[] args = chain.getArgs().toArray();
@@ -1568,7 +1574,7 @@ public final class SystemUiHooks {
             for (Object item : all) {
                 String spec = ControlCenterComponentSpec.fromControllerName(
                         item.getClass().getName());
-                String side = settings.hasLayoutPlanOverride()
+                String side = hasActivePlan(settings)
                         && ControlCenterComponentSpec.QS_CARD.equals(spec)
                         ? (compactListRight ? "right" : "left")
                         : settings.componentSide(spec);
@@ -1604,7 +1610,7 @@ public final class SystemUiHooks {
         if (controlCenterNativeEditing(chain.getThisObject())) return result;
         ControlCenterConfig settings = currentConfig.controlCenter;
         if (!settings.enabled || (!settings.hasGridOverride() && !settings.hasShapeOverride()
-                && !settings.hasLayoutPlanOverride())) {
+                && !hasActivePlan(settings))) {
             return result;
         }
         try {
@@ -1640,7 +1646,7 @@ public final class SystemUiHooks {
         Object result = chain.proceed();
         ensureConfigForTarget(chain.getThisObject());
         ControlCenterConfig settings = currentConfig.controlCenter;
-        if (!settings.enabled || !settings.hasLayoutPlanOverride()) {
+        if (!settings.enabled || !hasActivePlan(settings)) {
             controlCenterSelectedCompactPair = null;
             return result;
         }
@@ -1836,7 +1842,7 @@ public final class SystemUiHooks {
         markMaterialsDirty(chain.getThisObject());
         if (controlCenterNativeEditing(chain.getThisObject())) return result;
         ControlCenterConfig settings = currentConfig.controlCenter;
-        if (settings.enabled && !settings.hasLayoutPlanOverride() && settings.cornerRadius > 0
+        if (settings.enabled && !hasActivePlan(settings) && settings.cornerRadius > 0
                 && chain.getArg(0) instanceof GradientDrawable drawable) {
             drawable.setCornerRadius(dp((View) chain.getThisObject(), settings.cornerRadius));
         }
@@ -1856,7 +1862,7 @@ public final class SystemUiHooks {
         Object result = chain.proceed();
         if (controlCenterNativeEditing(chain.getThisObject())) return result;
         ControlCenterConfig settings = currentConfig.controlCenter;
-        if (!settings.enabled || settings.hasLayoutPlanOverride() || settings.cornerRadius <= 0
+        if (!settings.enabled || hasActivePlan(settings) || settings.cornerRadius <= 0
                 || !(chain.getThisObject() instanceof View view)) return result;
         return Float.valueOf(dp(view, settings.cornerRadius));
     }
@@ -1872,7 +1878,7 @@ public final class SystemUiHooks {
         ControlCenterConfig settings = currentConfig.controlCenter;
         Object[] args = chain.getArgs().toArray();
         if (settings.enabled && (settings.hasGridOverride()
-                || settings.hasLayoutPlanOverride())
+                || hasActivePlan(settings))
                 && args.length == 1 && args[0] instanceof Integer && !controlCenterNativeEditing(chain.getThisObject())) {
             args[0] = controlCenterColumnsForAdapter(chain.getThisObject(),
                     (Integer) args[0]);
@@ -1916,7 +1922,7 @@ public final class SystemUiHooks {
         if (ControlCenterRuntimeGrid.isHorizontal(target) && currentConfig.controlCenter.hasLayoutPlanOverride()) return;
         ControlCenterConfig settings = currentConfig.controlCenter;
         if (!settings.enabled || (!settings.hasGridOverride() && !settings.hasShapeOverride()
-                && !settings.hasLayoutPlanOverride())) return;
+                && !hasActivePlan(settings))) return;
         try {
             int columns = controlCenterColumnsForAdapter(target, settings.columns);
             Field span = findField(target.getClass(), "span");
@@ -2054,7 +2060,7 @@ public final class SystemUiHooks {
             if (distributor == null) return 0;
             updateControlCenterPanelSeparation(controller, distributor);
             controlCenterDistributorRef = new WeakReference<>(distributor);
-            if (!currentConfig.controlCenter.hasLayoutPlanOverride()) {
+            if (!hasActivePlan(currentConfig.controlCenter)) {
                 sortControlCenterComponents(distributor);
             }
             // The OEM horizontal panel has two real adapters. A saved plan may still
@@ -2149,7 +2155,7 @@ public final class SystemUiHooks {
             Method set = findMethod(controller.getClass(), "setUseSeparatedPanels",
                     new Class<?>[] {Boolean.class});
             boolean horizontal = controlCenterHorizontalStyle(controller);
-            if (settings.enabled && settings.hasLayoutPlanOverride() && !horizontal && set != null) {
+            if (settings.enabled && !settings.layoutPlan.isEmpty() && !horizontal && set != null) {
                 Method distribute = distributor == null ? null
                         : findMethod(distributor.getClass(), "distributePanels",
                                 new Class<?>[] {boolean.class});
@@ -2167,6 +2173,14 @@ public final class SystemUiHooks {
 
     private static boolean controlCenterHorizontalStyle(Object controller) {
         return ControlCenterRuntimeGrid.isHorizontal(controller);
+    }
+
+    private static boolean hasActivePlan(ControlCenterConfig settings) {
+        if (!settings.layoutPlan.isEmpty()) return true;
+        if (settings.landscapePlan.isEmpty() || configLifecycle == null) return false;
+        Context context = configLifecycle.context();
+        return context != null && context.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
     }
 
     private static boolean isLandscapeConfiguration(View view) {
@@ -3099,13 +3113,16 @@ public final class SystemUiHooks {
 
     private static void ensureConfigObserver(Context context) {
         if (context == null) return;
+        FINGERPRINT_QUICK_OPEN.start(context);
         ModuleLoggingConfig.attachInjected(context);
         DesktopSystemActionReceiver.register(context);
         synchronized (SystemUiHooks.class) {
             if (configLifecycle == null) {
                 configLifecycle = new RuntimeConfigLifecycle(MAIN_HANDLER,
                         new RuntimeConfigLifecycle.Host() {
-                    @Override public void apply(FusionConfig loaded) { applyLoadedConfig(loaded); }
+                    @Override public void apply(FusionConfig loaded) {
+                        SCENES.configure(configLifecycle.context(), loader, loaded);
+                    }
 
                     @Override public void onApplyFailure(FusionConfig loaded, Throwable error) {
                         log(Log.ERROR, "config application failed", error);
@@ -3143,9 +3160,13 @@ public final class SystemUiHooks {
         ControlCenterConfig previousControlCenter = currentConfig.controlCenter;
         boolean controlCenterChanged = changes.controlCenter();
         boolean layoutPlanChanged = previousControlCenter == null
-                || !previousControlCenter.layoutPlan.equals(loaded.controlCenter.layoutPlan);
-        boolean restoreNativePanels = (previousControlCenter.hasLayoutPlanOverride()
-                && !loaded.controlCenter.hasLayoutPlanOverride())
+                || !previousControlCenter.layoutPlan.equals(loaded.controlCenter.layoutPlan)
+                || !previousControlCenter.landscapePlan.equals(loaded.controlCenter.landscapePlan)
+                || !previousControlCenter.landscapeSides.equals(loaded.controlCenter.landscapeSides)
+                || !previousControlCenter.shortcutActions.equals(loaded.controlCenter.shortcutActions)
+                || previousControlCenter.collapseMedia != loaded.controlCenter.collapseMedia;
+        boolean restoreNativePanels = (hasActivePlan(previousControlCenter)
+                && !hasActivePlan(loaded.controlCenter))
                 || (previousControlCenter.hasVisualOverride()
                 && !loaded.controlCenter.hasVisualOverride())
                 || (!previousControlCenter.componentPlacement.isEmpty()
@@ -3169,6 +3190,7 @@ public final class SystemUiHooks {
                     + " regular=" + controlCenterPlanSummary(loaded.controlCenter, false)
                     + " compact=" + controlCenterPlanSummary(loaded.controlCenter, true), null);
         }
+        if (currentConfig.scenes != loaded.scenes) StatusBarGestures.reset();
         currentConfig = loaded;
         configApplied = true;
         if (gestureLineChanged) GESTURE_LINE.refresh();
@@ -3253,7 +3275,7 @@ public final class SystemUiHooks {
         } else if (reportMissingControlCenterCapability()) {
             scheduleControlCenterPluginRetry();
         } else if (!changes.controlCenterLayout) {
-            if (loaded.controlCenter.hasLayoutPlanOverride()) {
+            if (hasActivePlan(loaded.controlCenter)) {
                 ControlCenterRuntimeGrid.refreshApplication(loaded.controlCenter);
             } else if (nativeControlCenterAppliedSettings == previousControlCenter) {
                 nativeControlCenterAppliedSettings = loaded.controlCenter;
@@ -3382,6 +3404,10 @@ public final class SystemUiHooks {
                 || oldSettings.hideCarrier != newSettings.hideCarrier
                 || !oldSettings.layout.equals(newSettings.layout)
                 || !oldSettings.layoutPlan.equals(newSettings.layoutPlan)
+                || !oldSettings.landscapePlan.equals(newSettings.landscapePlan)
+                || !oldSettings.landscapeSides.equals(newSettings.landscapeSides)
+                || oldSettings.collapseMedia != newSettings.collapseMedia
+                || !oldSettings.shortcutActions.equals(newSettings.shortcutActions)
                 || !oldSettings.componentOrder.equals(newSettings.componentOrder)
                 || !oldSettings.componentPlacement.equals(newSettings.componentPlacement);
     }
@@ -3810,7 +3836,7 @@ public final class SystemUiHooks {
             return false;
         }
         try {
-            int id = view.getResources().getIdentifier(name, "id", "com.android.systemui");
+            int id = HostResourceIds.find(view.getResources(), name, "id", "com.android.systemui");
             return id != 0 && view.getId() == id;
         } catch (Throwable ignored) {
             return false;
@@ -4117,7 +4143,7 @@ public final class SystemUiHooks {
             return null;
         }
         try {
-            int id = root.getResources().getIdentifier(name, "id", "com.android.systemui");
+            int id = HostResourceIds.find(root.getResources(), name, "id", "com.android.systemui");
             return id == 0 ? null : root.findViewById(id);
         } catch (Throwable ignored) {
             return null;
@@ -4508,7 +4534,7 @@ public final class SystemUiHooks {
                 || container.getWidth() <= 0 || isControlCenterFakeBatteryArea(container)
                 || !belongsToPhoneStatusBar(container)) return;
         List<?> ignored = ignoredSlots(container);
-        int stateTag = container.getResources().getIdentifier(
+        int stateTag = HostResourceIds.find(container.getResources(),
                 "status_bar_view_state_tag", "id", "com.android.systemui");
         if (stateTag == 0) return;
         for (int index = 0; index < container.getChildCount(); index++) {
@@ -5108,6 +5134,19 @@ public final class SystemUiHooks {
             return;
         }
         icon.setIconTint(resolveTint(battery));
+        DualRowStatusBarLayout.onTint(battery);
+    }
+
+    static int resolveReadoutTint(View battery, View readout, int fallback) {
+        try {
+            Object areas = field(battery, "mTintAreas");
+            if (booleanField(battery, "mUseTint") && areas instanceof ArrayList<?> list) {
+                return dispatcherTint(list, readout, intField(battery, "mTintColor"));
+            }
+            return resolveTint(battery);
+        } catch (Exception | LinkageError unavailable) {
+            return fallback;
+        }
     }
 
     private static int resolveTint(View battery) {
@@ -5276,7 +5315,7 @@ public final class SystemUiHooks {
         return findClassQuiet(name, loader);
     }
 
-    private static Class<?> findClassQuiet(String name, ClassLoader targetLoader) {
+    static Class<?> findClassQuiet(String name, ClassLoader targetLoader) {
         try {
             return Class.forName(name, false, targetLoader);
         } catch (Throwable ignored) {

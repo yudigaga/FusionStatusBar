@@ -334,6 +334,33 @@ public class SettingsPageControllerTest {
         assertFalse(config.doubleRow);
     }
 
+    @Test public void adaptiveControlsAreOptInAndFollowTheActiveGroup() {
+        config = config.withTelemetry(TelemetryConfig.defaults());
+        pages.showTelemetry();
+        Switch stable = (Switch) find(activity.get().getString(R.string.status_adaptive_stable));
+        Switch dynamic = (Switch) find(activity.get().getString(R.string.status_adaptive_dynamic));
+        Switch priority = (Switch) find(activity.get().getString(R.string.status_adaptive_priority));
+        Switch charging = (Switch) find(activity.get().getString(R.string.status_adaptive_charging));
+        assertFalse(stable.isChecked());
+        assertFalse(charging.isEnabled());
+        stable.performClick();
+        dynamic.performClick();
+        priority.performClick();
+        find(activity.get().getString(R.string.telemetry_power_current)).performClick();
+        assertTrue(charging.isEnabled());
+        charging.performClick();
+        assertTrue(config.telemetry.adaptive.stable());
+        assertTrue(config.telemetry.adaptive.dynamic());
+        assertTrue(config.telemetry.adaptive.prioritize());
+        assertTrue(config.telemetry.adaptive.chargingOnly());
+        pages.showLayout();
+        find(activity.get().getString(R.string.status_adaptive_fold)).performClick();
+        find(activity.get().getString(R.string.status_adaptive_contrast)).performClick();
+        assertTrue(config.telemetry.adaptive.fold());
+        assertTrue(config.telemetry.adaptive.contrast());
+        assertTrue(config.telemetry.adaptive.chargingOnly());
+    }
+
     @Test public void telemetryDependentOptionsFollowTheirOwnMetric() {
         config = config.withTelemetry(config.telemetry.withEnabled(1, false).withEnabled(2, false));
         pages.showTelemetry();

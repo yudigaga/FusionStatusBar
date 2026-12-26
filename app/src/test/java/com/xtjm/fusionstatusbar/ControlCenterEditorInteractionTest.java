@@ -157,6 +157,30 @@ public class ControlCenterEditorInteractionTest {
         assertEquals(0f, editor.getChildAt(0).getTranslationX(), 0.01f);
         assertNotNull(find("完成画布编辑"));
     }
+
+    @Test public void alignmentEngagesNearTheEdgeAndReleasesAwayFromIt() {
+        editor.setSnapGuides(true);
+        cells.add(cell("locked", 1, 0, 1, 1, true, false, null, false));
+        editor.setCells(4, cells);
+        settle();
+        float x = 32, y = pitchY() + 36;
+        longPress(x, y);
+        event(MotionEvent.ACTION_MOVE, x + pitchX() - 5, y);
+        assertEquals(pitchX(), editor.getChildAt(0).getTranslationX(), 0.01f);
+        event(MotionEvent.ACTION_MOVE, x + pitchX() + 31, y);
+        assertEquals(pitchX() + 31, editor.getChildAt(0).getTranslationX(), 0.01f);
+        event(MotionEvent.ACTION_CANCEL, x + pitchX() + 31, y);
+        settle();
+        assertEquals(0, moves);
+        longPress(x, y);
+        event(MotionEvent.ACTION_MOVE, x + pitchX() + 3, y);
+        event(MotionEvent.ACTION_UP, x + pitchX() + 3, y);
+        settle();
+        assertEquals(1, moves);
+        assertEquals(1, cells.get(0).x);
+        assertEquals(0, cells.get(1).y);
+        assertTrue(cells.get(1).locked);
+    }
     @Test public void cancellingDragRestoresGeometryWithoutCallback() {
         longPress(25, pitchY() + 25);
         event(MotionEvent.ACTION_MOVE, 25 + pitchX(), pitchY() + 25);

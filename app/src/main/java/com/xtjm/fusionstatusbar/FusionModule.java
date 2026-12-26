@@ -60,16 +60,34 @@ public final class FusionModule extends XposedModule {
         }
     }
 
+    static Method systemContextCreation(ClassLoader loader) throws ReflectiveOperationException {
+        Class<?> server = Class.forName("com.android.server.SystemServer", false, loader);
+        return server.getDeclaredMethod("createSystemContext");
+    }
+
+    static Context systemContext(ClassLoader loader, boolean allowCreation)
+            throws ReflectiveOperationException {
+        Class<?> thread = Class.forName("android.app.ActivityThread", false, loader);
+        Method current = thread.getDeclaredMethod("currentActivityThread");
+        current.setAccessible(true);
+        Object instance = current.invoke(null);
+        if (instance == null) return null;
+        // Early diagnostics must not trigger lazy system context creation.
+        if (!allowCreation) {
+            Field systemContext = thread.getDeclaredField("mSystemContext");
+            systemContext.setAccessible(true);
+            return systemContext.get(instance) instanceof Context context ? context : null;
+        }
+        Method context = thread.getDeclaredMethod("getSystemContext");
+        context.setAccessible(true);
+        return (Context) context.invoke(instance);
+    }
+
     private void captureSystemLoggingContext(ClassLoader loader) {
         // Some frameworks call onSystemServerStarting after createSystemContext.
         try {
-            Class<?> thread = Class.forName("android.app.ActivityThread", false, loader);
-            Method current = thread.getDeclaredMethod("currentActivityThread");
-            Field systemContext = thread.getDeclaredField("mSystemContext");
-            current.setAccessible(true);
-            systemContext.setAccessible(true);
-            Object instance = current.invoke(null);
-            if (instance != null && systemContext.get(instance) instanceof Context context) {
+            Context context = systemContext(loader, false);
+            if (context != null) {
                 ModuleLoggingConfig.attachInjected(context);
                 return;
             }
@@ -77,9 +95,8 @@ public final class FusionModule extends XposedModule {
             // Context may not exist yet. Try the creation callback below.
         }
         try {
-            Class<?> server = Class.forName("com.android.server.SystemServer", false, loader);
-            Method create = server.getDeclaredMethod("createSystemContext");
-            Field field = server.getDeclaredField("mSystemContext");
+            Method create = systemContextCreation(loader);
+            Field field = create.getDeclaringClass().getDeclaredField("mSystemContext");
             field.setAccessible(true);
             hook(create).setId("fusion-statusbar:module-logging-system")
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain -> {

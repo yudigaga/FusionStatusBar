@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Резервное копирование и восстановление</string>
-    <string name="backup_export">Экспорт настроек</string>
-    <string name="backup_import">Импорт настроек</string>
     <string name="backup_undo">Отменить последнее восстановление</string>
     <string name="backup_cancel">Отмена</string>
     <string name="backup_restore">Восстановить</string>

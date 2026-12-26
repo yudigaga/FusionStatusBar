@@ -22,7 +22,6 @@
     <string name="ui_main_1f251c8a07" formatted="false">&quot;Varios&quot;</string>
     <string name="ui_main_21060eb7c7" formatted="false">&quot;Toca para ver propiedades · Mantén pulsado para editar y mover · Los estados son ilustrativos&quot;</string>
     <string name="ui_main_2132740e22" formatted="false">&quot;Diseño compacto · Lienzo sobre el fondo&quot;</string>
-    <string name="ui_main_21559f1bdf" formatted="false">&quot;Formato personalizado · &quot;</string>
     <string name="ui_main_21eb350372" formatted="false">&quot;Activa para editar el diseño y aplícalo al teléfono&quot;</string>
     <string name="ui_main_2226343fe1" formatted="false">&quot;No se puede aplicar: hay elementos superpuestos, fuera de los límites o duplicados&quot;</string>
     <string name="ui_main_23141370a4" formatted="false">&quot;Traducir&quot;</string>
@@ -31,14 +30,11 @@
     <string name="ui_main_27f2e31b49" formatted="false">&quot;Luz nocturna&quot;</string>
     <string name="ui_main_28c081a127" formatted="false">&quot;Se necesitan al menos dos mosaicos disponibles&quot;</string>
     <string name="ui_main_2ae991695d" formatted="false">&quot;Una fila&quot;</string>
-    <string name="ui_main_2fae1be172" formatted="false">&quot; · Sistema&quot;</string>
     <string name="ui_main_2fda065bcd" formatted="false">&quot;Obteniendo diseño; abre una vez el centro de control del teléfono y vuelve&quot;</string>
     <string name="ui_main_32019b6351" formatted="false">&quot;Más ···&quot;</string>
     <string name="ui_main_3285a90ceb" formatted="false">&quot;No se ha registrado ninguna conexión de la interfaz del sistema desde el arranque&quot;</string>
-    <string name="ui_main_3351f422ba" formatted="false">&quot;% · Radio de esquina &quot;</string>
     <string name="ui_main_34026cfe7c" formatted="false">&quot;Datos móviles&quot;</string>
     <string name="ui_main_353e6b73fd" formatted="false">&quot;Grande 2×2&quot;</string>
-    <string name="ui_main_3631b84ff7" formatted="false">&quot; visibles&quot;</string>
     <string name="ui_main_36b147975c" formatted="false">&quot;La cuadrícula actual ya está vacía&quot;</string>
     <string name="ui_main_3721efa12a" formatted="false">&quot;0 dp hacia abajo&quot;</string>
     <string name="ui_main_3771dd6baa" formatted="false">&quot;Inicio de aplicaciones&quot;</string>
@@ -46,7 +42,6 @@
     <string name="ui_main_3b3dedd8c5" formatted="false">&quot;Estado del módulo&quot;</string>
     <string name="ui_main_3c4065adbc" formatted="false">&quot;Interfaz&quot;</string>
     <string name="ui_main_3d28ab41be" formatted="false">&quot;Importar lienzo&quot;</string>
-    <string name="ui_main_3de3f46c53" formatted="false">&quot; dp · Separación &quot;</string>
     <string name="ui_main_4594a416f9" formatted="false">&quot;Componente · &quot;</string>
     <string name="ui_main_4650ff1bf5" formatted="false">&quot;Importado al borrador; aplícalo para usarlo&quot;</string>
     <string name="ui_main_471daad874" formatted="false">&quot;Formato personalizado&quot;</string>
@@ -72,10 +67,8 @@
     <string name="ui_main_70870457f5" formatted="false">&quot;No hay cambios que aplicar&quot;</string>
     <string name="ui_main_714b4caceb" formatted="false">&quot;Referencia del diseño real&quot;</string>
     <string name="ui_main_715c9f42d2" formatted="false">&quot;Aún no se ha obtenido ningún diseño&quot;</string>
-    <string name="ui_main_72c625be82" formatted="false">&quot; columnas · &quot;</string>
     <string name="ui_main_7390e5e477" formatted="false">&quot;Intervalo de visualización del tiempo de pantalla&quot;</string>
     <string name="ui_main_75c60a4d4b" formatted="false">&quot;Tarjeta agrupada vacía&quot;</string>
-    <string name="ui_main_774975835a" formatted="false">&quot;Tamaño &quot;</string>
     <string name="ui_main_77836d3a99" formatted="false">&quot;Más acciones&quot;</string>
     <string name="ui_main_780ff71c8f" formatted="false">&quot;Wi-Fi&quot;</string>
     <string name="ui_main_7addf666d5" formatted="false">&quot;No hay mosaicos&quot;</string>
@@ -85,7 +78,6 @@
     <string name="ui_main_7f859d93c4" formatted="false">&quot;Activación global de mosaicos&quot;</string>
     <string name="ui_main_84c5bdd621" formatted="false">&quot;Bloqueo de rotación&quot;</string>
     <string name="ui_main_84fbaa22a0" formatted="false">&quot;Forma del mosaico&quot;</string>
-    <string name="ui_main_851cdd6091" formatted="false">&quot;Derecha&quot;</string>
     <string name="ui_main_8766c4e8d4" formatted="false">&quot;Grabación de pantalla&quot;</string>
     <string name="ui_main_8872ba182f" formatted="false">&quot;Comprobando&quot;</string>
     <string name="ui_main_88c34452cc" formatted="false">&quot;Ubicación&quot;</string>
@@ -105,7 +97,6 @@
     <string name="ui_main_a0fb38c3ab" formatted="false">&quot;Lienzo de diseño&quot;</string>
     <string name="ui_main_a42059d828" formatted="false">&quot;Usar la hora y fecha del sistema&quot;</string>
     <string name="ui_main_a59a4239b0" formatted="false">&quot;Temperatura, potencia, corriente y velocidad de red en tiempo real&quot;</string>
-    <string name="ui_main_a6caf2effb" formatted="false">&quot;Abajo&quot;</string>
     <string name="ui_main_a773c162e2" formatted="false">&quot;El diseño real no contiene elementos que se puedan importar&quot;</string>
     <string name="ui_main_a7f814c0a4" formatted="false">&quot;Editar&quot;</string>
     <string name="ui_main_a875081e2b" formatted="false">&quot;Ancho horizontal&quot;</string>
@@ -117,12 +108,8 @@
     <string name="ui_main_b07eaccec9" formatted="false">&quot;Solo red móvil&quot;</string>
     <string name="ui_main_b1eea7b855" formatted="false">&quot;Activado&quot;</string>
     <string name="ui_main_b35ef53715" formatted="false">&quot;Brillo automático&quot;</string>
-    <string name="ui_main_b4660eb8eb" formatted="false">&quot; · Fusión&quot;</string>
     <string name="ui_main_b6161f4bd6" formatted="false">&quot;Restaurar el tamaño original del sistema&quot;</string>
     <string name="ui_main_b6f86d3938" formatted="false">&quot;Información del dispositivo&quot;</string>
-    <string name="ui_main_b7703abc36" formatted="false">&quot; ocultos&quot;</string>
-    <string name="ui_main_b967ce841a" formatted="false">&quot;Arriba&quot;</string>
-    <string name="ui_main_b98bfe0065" formatted="false">&quot;% · Grosor &quot;</string>
     <string name="ui_main_bbfbe54c91" formatted="false">&quot;Elegir el segundo mosaico&quot;</string>
     <string name="ui_main_bd598c6d89" formatted="false">&quot;Mostrar Wi-Fi&quot;</string>
     <string name="ui_main_bd69fb8241" formatted="false">&quot;Interfaz del sistema conectada&quot;</string>
@@ -142,12 +129,10 @@
     <string name="ui_main_cb961b6c41" formatted="false">&quot;Obtener diseño&quot;</string>
     <string name="ui_main_cc17a0eb41" formatted="false">&quot;Ampliar la referencia del diseño real&quot;</string>
     <string name="ui_main_cd832cba04" formatted="false">&quot;Leyendo mosaicos rápidos de aplicaciones&quot;</string>
-    <string name="ui_main_cde09a7a38" formatted="false">&quot;Adaptado para 13.8.0-261020.0.1. Activa el ámbito de Seguridad en LSPosed y reinicia sus procesos o el teléfono tras los cambios. Desbloquear una opción no garantiza compatibilidad del hardware.&quot;</string>
+    <string name="ui_main_cde09a7a38">&quot;Adaptado para %1$s. Activa el ámbito de Seguridad en LSPosed y reinicia sus procesos o el teléfono tras los cambios. Desbloquear una opción no garantiza compatibilidad del hardware.&quot;</string>
     <string name="ui_main_cee01af794" formatted="false">&quot;No se ha detectado la activación&quot;</string>
-    <string name="ui_main_cf5fe0fb5d" formatted="false">&quot;Cambios pendientes · Se aplicará el diseño &quot;</string>
     <string name="ui_main_cfa348a535" formatted="false">&quot;Linterna&quot;</string>
     <string name="ui_main_d22d87b4bd" formatted="false">&quot;Aplicar cambios&quot;</string>
-    <string name="ui_main_d2e556a337" formatted="false">&quot; · Altura total &quot;</string>
     <string name="ui_main_d31d72e630" formatted="false">&quot;Ahorro de batería&quot;</string>
     <string name="ui_main_d3d59c09bd" formatted="false">&quot;Centro de notificaciones&quot;</string>
     <string name="ui_main_d7c3ef9a57" formatted="false">&quot;Solo cambia el intervalo de visualización del tiempo de referencia, no su precisión de medición&quot;</string>
@@ -156,15 +141,12 @@
     <string name="ui_main_d91658def6" formatted="false">&quot;Elegir el primer mosaico&quot;</string>
     <string name="ui_main_de3798b027" formatted="false">&quot;Referencia del diseño real; obtén primero un diseño&quot;</string>
     <string name="ui_main_de61aa8e1c" formatted="false">&quot;Vista previa&quot;</string>
-    <string name="ui_main_df3ee66760" formatted="false">&quot;Izquierda&quot;</string>
     <string name="ui_main_e089904118" formatted="false">&quot;Comunicación por satélite&quot;</string>
     <string name="ui_main_e3b3386d71" formatted="false">&quot;Las formas se adaptan a la cuadrícula del centro de control. Toca Listo para actualizar la vista previa y aplicar a la interfaz del sistema.&quot;</string>
     <string name="ui_main_e3f14303ae" formatted="false">&quot;No se ha detectado un diseño legible; abre el centro de control y vuelve a obtenerlo&quot;</string>
     <string name="ui_main_e53f09ac90" formatted="false">&quot;Forma del mosaico · &quot;</string>
     <string name="ui_main_e5ace70d77" formatted="false">&quot;Diseño guardado; obtén el diseño real del sistema para comprobarlo&quot;</string>
-    <string name="ui_main_e7291c3a69" formatted="false">&quot; activados · El tamaño de texto, la alineación y el espaciado se ajustan por separado&quot;</string>
     <string name="ui_main_e7a426d04e" formatted="false">&quot;Centro de control personalizado&quot;</string>
-    <string name="ui_main_e821c7b180" formatted="false">&quot;Bajar &quot;</string>
     <string name="ui_main_e88ab5ba61" formatted="false">&quot;Sincronización&quot;</string>
     <string name="ui_main_eb377415af" formatted="false">&quot;Ajusta por separado el ancho y alto que ocupa este componente en la cuadrícula. Restaura el tamaño original para deshacer sus cambios.&quot;</string>
     <string name="ui_main_ebe00384f0" formatted="false">&quot;Altura vertical&quot;</string>
@@ -176,7 +158,6 @@
     <string name="ui_main_f90aa1fc7e" formatted="false">&quot;Barra de estado&quot;</string>
     <string name="ui_main_fa89314af4" formatted="false">&quot;Borra los cambios de diseño y aspecto del centro de control de este módulo y conserva la selección y el orden de los mosaicos.&quot;</string>
     <string name="ui_main_fa9d5ccdbf" formatted="false">&quot;Aplicar al teléfono los cambios del centro de control&quot;</string>
-    <string name="ui_main_fb17f19c53" formatted="false">&quot; columnas · Contenido &quot;</string>
     <string name="ui_main_fbab901503" formatted="false">&quot;Permite directamente el inicio entre aplicaciones. Activa el ámbito del sistema (system / system_server) en LSPosed y reinicia el teléfono.&quot;</string>
     <string name="ui_main_fd69741299" formatted="false">&quot;Hora de la barra de estado, fecha lunar, día de la semana y tiempo&quot;</string>
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;Referencia del diseño real  &quot;</string>

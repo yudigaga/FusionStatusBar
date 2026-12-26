@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.os.Bundle;
 import android.util.Base64;
 import android.view.DragEvent;
 import android.view.Gravity;
@@ -14,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewConfiguration;
 import android.view.MotionEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.view.ViewParent;
@@ -40,7 +42,9 @@ final class ControlCenterActualEditor extends FrameLayout {
         }
     }
 
+    private static final int TILE_ACTION_BASE = 0x7f100000;
     private final ImageView image;
+    private final Matrix imageMatrix = new Matrix();
     private final FrameLayout tileLayer;
     private final Listener listener;
     private Bitmap previewBitmap;
@@ -59,12 +63,16 @@ final class ControlCenterActualEditor extends FrameLayout {
     private float dragOffsetY;
     private boolean dragging;
     private boolean touchCaptured;
-    private boolean editingEnabled = true;
+    private boolean editingEnabled;
     private final Runnable beginLongPress = () -> {
         if (draggingSpec == null) return;
         dragging = true;
         if (interactionOverlay != null) interactionOverlay.invalidate();
     };
+
+    ControlCenterActualEditor(Context context) {
+        this(context, null);
+    }
 
     ControlCenterActualEditor(Context context, Listener listener) {
         super(context);
@@ -77,14 +85,16 @@ final class ControlCenterActualEditor extends FrameLayout {
         tileLayer = new FrameLayout(context);
         tileLayer.setClipChildren(false);
         tileLayer.setClipToPadding(false);
-        tileLayer.setOnTouchListener(this::onTileLayerTouch);
         addView(tileLayer, new FrameLayout.LayoutParams(-1, -1));
+        setEditingEnabled(listener != null);
     }
 
     void setEditingEnabled(boolean enabled) {
-        editingEnabled = enabled;
-        tileLayer.setVisibility(enabled && layout != null ? VISIBLE : GONE);
-        if (!enabled) {
+        editingEnabled = enabled && listener != null;
+        tileLayer.setVisibility(editingEnabled && layout != null ? VISIBLE : GONE);
+        setContentDescription(editingEnabled
+                ? getContext().getString(R.string.ui_control_workspace_canvas) : null);
+        if (!editingEnabled) {
             removeCallbacks(beginLongPress);
             resetTouchDrag();
         }
@@ -105,6 +115,8 @@ final class ControlCenterActualEditor extends FrameLayout {
     }
 
     void clearPreview() {
+        removeCallbacks(beginLongPress);
+        resetTouchDrag();
         previewBitmap = null;
         image.setImageDrawable(null);
         bitmapWidth = 0;
@@ -380,35 +392,34 @@ final class ControlCenterActualEditor extends FrameLayout {
         offsetX = (getWidth() - layout.width * scale) / 2f;
         offsetY = 0f;
         if (bitmapWidth > 0 && bitmapHeight > 0) {
-            Matrix matrix = new Matrix();
-            matrix.setScale(scale * layout.width / (float) bitmapWidth,
+            imageMatrix.setScale(scale * layout.width / (float) bitmapWidth,
                     scale * layout.height / (float) bitmapHeight);
-            matrix.postTranslate(offsetX, offsetY);
-            image.setImageMatrix(matrix);
+            imageMatrix.postTranslate(offsetX, offsetY);
+            image.setImageMatrix(imageMatrix);
         }
     }
 
     private void rebuildTiles() {
+        removeCallbacks(beginLongPress);
+        resetTouchDrag();
         tileLayer.removeAllViews();
         interactionOverlay = null;
-        if (layout == null) return;
+        if (layout == null || listener == null) return;
         interactionOverlay = new InteractionOverlay(getContext());
-        interactionOverlay.setOnTouchListener(this::onTileLayerTouch);
         tileLayer.addView(interactionOverlay,
                 new FrameLayout.LayoutParams(-1, -1, Gravity.TOP | Gravity.START));
         tileLayer.requestLayout();
     }
 
-    private boolean onTileLayerTouch(View ignored, MotionEvent event) {
-        if (!editingEnabled) return false;
-        float localX = event.getRawX() - screenLeft();
-        float localY = event.getRawY() - screenTop();
-        float layoutX = scale <= 0f ? 0f : (localX - offsetX) / scale;
-        float layoutY = scale <= 0f ? 0f : (localY - offsetY) / scale;
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (!editingEnabled || layout == null) return false;
+        float layoutX = scale <= 0f ? 0f : (event.getX() - offsetX) / scale;
+        float layoutY = scale <= 0f ? 0f : (event.getY() - offsetY) / scale;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 touchCaptured = true;
-                requestParentDisallowIntercept(ignored, true);
+                requestParentDisallowIntercept(true);
                 Tile hit = tileAt(layoutX, layoutY);
                 draggingSpec = hit == null ? null : hit.spec;
                 // The editor lives inside the settings ScrollView. Keep the
@@ -437,29 +448,63 @@ final class ControlCenterActualEditor extends FrameLayout {
                 if (!touchCaptured) return true;
                 removeCallbacks(beginLongPress);
                 if (dragging && draggingSpec != null) {
-                    finishTouchDrag(event);
+                    finishTouchDrag(layoutX, layoutY);
                 } else if (draggingSpec != null) {
-                    listener.onTileClicked(draggingSpec);
-                    resetTouchDrag();
+                    performClick();
                 } else {
                     resetTouchDrag();
                 }
-                requestParentDisallowIntercept(ignored, false);
+                requestParentDisallowIntercept(false);
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 if (touchCaptured) {
                     removeCallbacks(beginLongPress);
                     resetTouchDrag();
                 }
-                requestParentDisallowIntercept(ignored, false);
+                requestParentDisallowIntercept(false);
                 return true;
             default:
                 return true;
         }
     }
 
-    private void requestParentDisallowIntercept(View source, boolean disallow) {
-        ViewParent parent = source == null ? getParent() : source.getParent();
+    @Override
+    public boolean performClick() {
+        if (!editingEnabled || draggingSpec == null || dragging) return super.performClick();
+        String spec = draggingSpec;
+        resetTouchDrag();
+        super.performClick();
+        listener.onTileClicked(spec);
+        return true;
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        if (!editingEnabled) return;
+        for (int i = 0; i < displayedTiles.size(); i++) {
+            String spec = displayedTiles.get(i).spec;
+            ControlCenterCapturedStyle style = capturedStyle(spec);
+            String label = style == null ? null : style.label;
+            if (label == null || label.isEmpty()) label = ControlCenterComponentSpec.label(getContext(), spec);
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                    TILE_ACTION_BASE + i, label.isEmpty() ? spec : label));
+        }
+    }
+
+    @Override
+    public boolean performAccessibilityAction(int action, Bundle arguments) {
+        int index = action - TILE_ACTION_BASE;
+        if (index < 0 || index >= displayedTiles.size()) {
+            return super.performAccessibilityAction(action, arguments);
+        }
+        if (!editingEnabled || touchCaptured) return false;
+        draggingSpec = displayedTiles.get(index).spec;
+        return performClick();
+    }
+
+    private void requestParentDisallowIntercept(boolean disallow) {
+        ViewParent parent = getParent();
         if (parent != null) parent.requestDisallowInterceptTouchEvent(disallow);
     }
 
@@ -504,10 +549,8 @@ final class ControlCenterActualEditor extends FrameLayout {
         return hit;
     }
 
-    private void finishTouchDrag(MotionEvent event) {
+    private void finishTouchDrag(float x, float y) {
         String source = draggingSpec;
-        float x = scale <= 0f ? 0f : (event.getRawX() - screenLeft() - offsetX) / scale;
-        float y = scale <= 0f ? 0f : (event.getRawY() - screenTop() - offsetY) / scale;
         resetTouchDrag();
         if (source == null) return;
         if (ControlCenterComponentSpec.isSpecial(source)) {
@@ -521,18 +564,6 @@ final class ControlCenterActualEditor extends FrameLayout {
                 + " destination=" + destination);
         if (destination == null) listener.onTileMovedToEnd(source);
         else listener.onTileMoved(source, destination);
-    }
-
-    private int screenLeft() {
-        int[] location = new int[2];
-        getLocationOnScreen(location);
-        return location[0];
-    }
-
-    private int screenTop() {
-        int[] location = new int[2];
-        getLocationOnScreen(location);
-        return location[1];
     }
 
     private String ordinaryDropTarget(String source, float x, float y) {
@@ -604,7 +635,7 @@ final class ControlCenterActualEditor extends FrameLayout {
 
         InteractionOverlay(Context context) {
             super(context);
-            setContentDescription("control-center-editor");
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             setFocusable(false);
             setClickable(false);
             setLongClickable(false);

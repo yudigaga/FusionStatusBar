@@ -1,0 +1,37 @@
+<resources>
+    <string name="shortcut_tile_title">Shortcut tile</string>
+    <string name="shortcut_tile_add">Add shortcut tile</string>
+    <string name="shortcut_tile_actions">Tile actions</string>
+    <string name="shortcut_tile_copy">Duplicate tile</string>
+    <string name="shortcut_tile_single">Tap</string>
+    <string name="shortcut_tile_double">Double tap</string>
+    <string name="shortcut_tile_hold">Long press</string>
+    <string name="shortcut_tile_name">Tile name</string>
+    <string name="shortcut_tile_icon">Tile icon</string>
+    <string name="shortcut_tile_color">Background color</string>
+    <string name="shortcut_tile_auto">Use action icon</string>
+    <string name="shortcut_tile_link">Intent or SEVO link</string>
+    <string name="shortcut_tile_preset">System action</string>
+    <string name="shortcut_tile_brightness">Toggle auto brightness</string>
+    <string name="shortcut_tile_rotation">Toggle auto-rotate</string>
+    <string name="shortcut_tile_busy">Running…</string>
+    <string name="shortcut_tile_completed">Done</string>
+    <string name="shortcut_tile_submitted">Request sent</string>
+    <string name="shortcut_tile_failed">Action failed. Check the app and permissions.</string>
+    <string name="shortcut_tile_timeout">Timed out. Try again.</string>
+    <string name="shortcut_tile_unavailable">Action unavailable. Unlock and check the shortcut.</string>
+    <string name="shortcut_tile_size_error">Shortcut storage is full. Shorten links or change icons.</string>
+    <string name="shortcut_tile_required">Choose a tap action</string>
+    <string name="shortcut_tile_search">Find an app or shortcut</string>
+    <string name="shortcut_tile_test">Test</string>
+    <string name="shortcut_tile_none">Not set</string>
+    <string name="shortcut_tile_loading">Loading…</string>
+    <string name="shortcut_tile_link_help">Paste a link and choose an app</string>
+    <string name="shortcut_tile_label_status">%1$s, %2$s</string>
+    <string name="shortcut_tile_star">Star</string>
+    <string name="shortcut_tile_scan">Scan</string>
+    <string name="shortcut_tile_camera">Camera</string>
+    <string name="shortcut_tile_search_icon">Search</string>
+    <string name="shortcut_tile_location">Location</string>
+    <string name="shortcut_tile_calendar">Calendar</string>
+</resources>

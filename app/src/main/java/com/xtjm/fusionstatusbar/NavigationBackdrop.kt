@@ -12,6 +12,8 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -135,8 +137,8 @@ internal class NavigationBackdropView(context: Context, private val captureSourc
         val scaledHeight = ceil((height + padding * 2) / 4f).toInt()
         if (snapshot?.width != scaledWidth || snapshot?.height != scaledHeight) {
             release()
-            snapshot = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.ARGB_8888)
-            blurred = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.ARGB_8888)
+            snapshot = createBitmap(scaledWidth, scaledHeight)
+            blurred = createBitmap(scaledWidth, scaledHeight)
             pixels = IntArray(scaledWidth * scaledHeight)
             previousPixels = IntArray(pixels.size)
             work = IntArray(pixels.size)
@@ -175,25 +177,26 @@ internal class NavigationBackdropView(context: Context, private val captureSourc
 
     override fun onDraw(canvas: Canvas) {
         bounds.set(0f, 0f, width.toFloat(), height.toFloat())
+        val radius = height / 2f
         clip.reset()
-        clip.addRoundRect(bounds, height / 2f, height / 2f, Path.Direction.CW)
-        val save = canvas.save()
-        canvas.clipPath(clip)
-        blurred?.let {
-            val padding = capturePadding.toFloat()
-            imageBounds.set(-padding, -padding, it.width * 4f - padding, it.height * 4f - padding)
-            paint.color = Color.WHITE
-            canvas.drawBitmap(it, null, imageBounds, paint)
+        clip.addRoundRect(bounds, radius, radius, Path.Direction.CW)
+        val stroke = density
+        canvas.withClip(clip) {
+            blurred?.let {
+                val padding = capturePadding.toFloat()
+                imageBounds.set(-padding, -padding, it.width * 4f - padding, it.height * 4f - padding)
+                paint.color = Color.WHITE
+                drawBitmap(it, null, imageBounds, paint)
+            }
+            paint.color = if (night) Color.argb(170, 29, 29, 32) else Color.argb(162, 255, 255, 255)
+            drawRect(bounds, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = stroke
+            paint.color = if (night) Color.argb(65, 255, 255, 255) else Color.argb(210, 255, 255, 255)
+            bounds.inset(stroke / 2f, stroke / 2f)
+            drawRoundRect(bounds, radius, radius, paint)
+            paint.style = Paint.Style.FILL
         }
-        paint.color = if (night) Color.argb(170, 29, 29, 32) else Color.argb(162, 255, 255, 255)
-        canvas.drawRect(bounds, paint)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = density
-        paint.color = if (night) Color.argb(65, 255, 255, 255) else Color.argb(210, 255, 255, 255)
-        bounds.inset(density / 2f, density / 2f)
-        canvas.drawRoundRect(bounds, height / 2f, height / 2f, paint)
-        paint.style = Paint.Style.FILL
-        canvas.restoreToCount(save)
     }
 }
 

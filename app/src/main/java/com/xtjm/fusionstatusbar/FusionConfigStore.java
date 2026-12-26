@@ -20,7 +20,7 @@ import java.util.Map;
 public final class FusionConfigStore {
     private static final String PREFS = "fusion_statusbar";
     private static final String FILE = "fusion_config_v4.json";
-    private static final int MAX_BYTES = 256 * 1024;
+    static final int MAX_BYTES = 384 * 1024;
     private static final Object LOCK = new Object();
     private static final String KEY_RESTORE_TOKEN = "configuration_restore_token";
 
@@ -189,7 +189,7 @@ public final class FusionConfigStore {
             } else if (expected instanceof Boolean && value instanceof Boolean) {
                 result.putBoolean(key, (Boolean) value);
             } else if (expected instanceof String && value instanceof String
-                    && ((String) value).length() <= MAX_BYTES / 2) {
+                    && ((String) value).length() <= 128 * 1024) {
                 result.putString(key, (String) value);
             }
         }

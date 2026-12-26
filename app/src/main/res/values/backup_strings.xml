@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">配置备份与恢复</string>
-    <string name="backup_export">导出配置</string>
-    <string name="backup_import">导入配置</string>
     <string name="backup_undo">撤回上次恢复</string>
     <string name="backup_cancel">取消</string>
     <string name="backup_restore">恢复</string>

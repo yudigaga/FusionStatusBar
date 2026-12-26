@@ -75,7 +75,9 @@ final class ControlCenterComponentSpec {
         else if (spec != null && spec.toLowerCase(Locale.ROOT).startsWith(COMPONENT_PREFIX))
             resource = R.string.ui_control_component_generic;
         else return "";
-        return ModuleStrings.get(context, resource);
+        String label = ModuleStrings.get(context, resource);
+        // SystemUI may still be rendering the cached tile while the module is frozen.
+        return label.isEmpty() && resource == R.string.ui_control_component_five_g ? "5G" : label;
     }
 
     /** Chinese fallback retained for non-UI callers; views use label(Context, String). */

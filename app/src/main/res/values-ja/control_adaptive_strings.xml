@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">縦向き</string>
+    <string name="cc_landscape_canvas">横向き</string>
+    <string name="cc_landscape_preview">横向きの左右パネルをプレビュー</string>
+    <string name="cc_separate_landscape">横向き専用レイアウト</string>
+    <string name="cc_landscape_summary">現在の配置をコピーします。オフにすると縦向きの配置に戻ります。</string>
+    <string name="cc_panel_side">横向きのパネル</string>
+    <string name="cc_side_auto">システム設定</string>
+    <string name="cc_side_left">左</string>
+    <string name="cc_side_right">右</string>
+    <string name="cc_snap_guides">ドラッグ中に吸着</string>
+    <string name="cc_snap_summary">端や中央、等間隔の位置に揃えてガイドを表示します。</string>
+    <string name="cc_collapse_media">音楽カードを自動で折りたたむ</string>
+    <string name="cc_media_summary">再生していない間はカードを隠し、再生が始まると元の位置に戻します。</string>
+    <string name="cc_adaptive_glass">壁紙に合わせたガラス</string>
+    <string name="cc_media_preview">停止中の配置をプレビュー</string>
+</resources>

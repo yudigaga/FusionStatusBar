@@ -12,10 +12,8 @@
     <string name="editor_glass_compatibility">ハイライトガラスは互換モードです。ネイティブのぼかしは未確認です。</string>
     <string name="editor_waiting_mount">保存しました。コントロールセンターを開くと適用されます</string>
     <string name="editor_draft_restored">未反映の下書きを復元しました</string>
-    <string name="editor_restore_draft">前回の下書きを復元</string>
     <string name="editor_nothing_to_undo">元に戻せる変更はありません</string>
     <string name="editor_nothing_to_redo">やり直せる変更はありません</string>
-    <string name="editor_preview_loading">実際のレイアウトを読み込み中</string>
     <string name="editor_preview_failed">実際のレイアウトを読み込めませんでした。再取得してください</string>
     <string name="editor_preview_ready">実際のレイアウトを取得済み · 見出しをタップして参考画像を表示</string>
     <string name="editor_done">完了</string>

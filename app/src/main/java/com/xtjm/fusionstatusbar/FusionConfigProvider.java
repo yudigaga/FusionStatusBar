@@ -23,6 +23,20 @@ public final class FusionConfigProvider extends ContentProvider {
     @Override public Bundle call(String method, String arg, Bundle extras) {
         Context context = getContext();
         String caller = getCallingPackage();
+        if (FingerprintQuickOpenConfig.METHOD_GET.equals(method)) {
+            enforceCaller(caller, context.getPackageName(), false);
+            UserManager users = context.getSystemService(UserManager.class);
+            if (users != null && !users.isUserUnlocked()) return null;
+            return FingerprintQuickOpenConfig.readStoredBundle(context);
+        }
+        if (FingerprintQuickOpenTarget.METHOD_IMPORTED_LAUNCH.equals(method)
+                || FingerprintQuickOpenShell.METHOD.equals(method)) {
+            if (!SYSTEM_UI_PACKAGE.equals(caller)) throw new SecurityException("systemui_quick_open_only");
+            if (FingerprintQuickOpenShell.METHOD.equals(method)) {
+                return FingerprintQuickOpenShell.executeSaved(context, arg, extras);
+            }
+            return FingerprintQuickOpenTarget.createImportedLaunch(context, extras);
+        }
         if (ModuleLoggingConfig.METHOD_GET.equals(method)) {
             enforceModuleLoggingReader(caller, context == null ? null : context.getPackageName());
             Boolean enabled = ModuleLoggingConfig.read(context);

@@ -21,7 +21,7 @@ import java.util.Set;
 
 /** Strict, bounded interchange format; the permissive on-device migration reader is separate. */
 final class ConfigurationBackupCodec {
-    static final int MAX_BYTES = 288 * 1024;
+    static final int MAX_BYTES = FusionConfigStore.MAX_BYTES + 32 * 1024;
     private static final String FORMAT = "fusion-statusbar-config";
 
     private ConfigurationBackupCodec() { }
@@ -111,6 +111,15 @@ final class ConfigurationBackupCodec {
                 if (!object.has(key)) expectedFields--;
             }
         }
+        for (String key : expected.keySet()) {
+            if (!object.has(key) && (key.startsWith("telemetry_adaptive_")
+                    || key.equals(FusionConfig.KEY_SCENES)
+                    || key.equals(ControlCenterConfig.KEY_LANDSCAPE_PLAN)
+                    || key.equals(ControlCenterConfig.KEY_LANDSCAPE_SIDES)
+                    || key.equals(ControlCenterConfig.KEY_COLLAPSE_MEDIA)
+                    || key.equals(ControlCenterConfig.KEY_SNAP_GUIDES)
+                    || key.equals(ControlCenterConfig.KEY_SHORTCUT_ACTIONS))) expectedFields--;
+        }
         if (current && object.length() != expectedFields) throw new IOException("incomplete_configuration");
         if (!current) {
             expected.putInt(FusionConfig.KEY_LEGACY_BATTERY_SCALE, 100);
@@ -136,6 +145,10 @@ final class ConfigurationBackupCodec {
         if (settings == 0) throw new IOException("empty_configuration");
         String layout = values.getString(ControlCenterConfig.KEY_LAYOUT_PLAN, "");
         if (!layout.isEmpty() && ControlCenterLayoutPlan.decode(layout) == null) throw new IOException("invalid_layout_plan");
+        String landscape = values.getString(ControlCenterConfig.KEY_LANDSCAPE_PLAN, "");
+        if (!landscape.isEmpty() && ControlCenterLayoutPlan.decode(landscape) == null) throw new IOException("invalid_landscape_plan");
+        String actions = values.getString(ControlCenterConfig.KEY_SHORTCUT_ACTIONS, "");
+        if (!actions.isEmpty() && !ShortcutTileConfig.valid(actions)) throw new IOException("invalid_tile_actions");
         FusionConfig normalized = FusionConfig.fromBundle(values);
         Bundle canonical = normalized.toBundle();
         for (String key : values.keySet()) {

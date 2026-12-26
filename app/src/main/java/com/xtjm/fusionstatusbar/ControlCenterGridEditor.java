@@ -110,6 +110,10 @@ final class ControlCenterGridEditor extends ViewGroup {
     private ControlCenterSurface surface = ControlCenterSurface.DEFAULT;
     private boolean globalBorderEnabled;
     private int globalBorderWidthDp = 1;
+    private boolean snapGuides;
+    private final ControlCenterSnapGuide horizontalGuide = new ControlCenterSnapGuide();
+    private final ControlCenterSnapGuide verticalGuide = new ControlCenterSnapGuide();
+    private final java.util.Map<String, String> panelLabels = new java.util.HashMap<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int touchSlop;
     private final DecelerateInterpolator settleInterpolator = new DecelerateInterpolator();
@@ -162,13 +166,38 @@ final class ControlCenterGridEditor extends ViewGroup {
 
     void setSurface(ControlCenterSurface next) {
         surface = next == null ? ControlCenterSurface.DEFAULT : next;
+        if (isAttachedToWindow() && surface == ControlCenterSurface.ADAPTIVE_GLASS)
+            ControlCenterWallpaperTone.watch(this);
+        else ControlCenterWallpaperTone.unwatch(this);
+        refreshGlassTone();
+    }
+
+    void refreshGlassTone() {
         for (EditorItemHost host : hosts) host.card.setSurface(surface);
+        invalidate();
     }
 
     void setGlobalBorder(boolean enabled, int widthDp) {
         globalBorderEnabled = enabled;
         globalBorderWidthDp = Math.max(1, Math.min(4, widthDp));
         for (EditorItemHost host : hosts) host.card.setGlobalBorder(globalBorderEnabled, globalBorderWidthDp);
+    }
+
+    void setSnapGuides(boolean enabled) {
+        if (snapGuides != enabled) cancelGesture();
+        snapGuides = enabled;
+    }
+
+    void setLandscapePanels(ControlCenterConfig settings, ControlCenterLayoutPlan.Mode mode,
+            boolean compact) {
+        panelLabels.clear();
+        if (settings == null) return;
+        String left = tr(R.string.cc_side_left), right = tr(R.string.cc_side_right);
+        for (var item : mode.items) {
+            boolean onRight = ControlCenterLandscapeLayout.rightSide(settings, item,
+                    java.util.Collections.emptySet(), java.util.Collections.emptyMap(), compact);
+            panelLabels.put(item.id, onRight ? right : left);
+        }
     }
 
     void setCells(int columnCount, List<Cell> next) {
@@ -272,6 +301,8 @@ final class ControlCenterGridEditor extends ViewGroup {
     private final class EditorItemHost extends FrameLayout {
         private Cell cell;
         private final ControlCenterCardView card;
+        private String panel;
+        private float panelWidth;
         private float fromX = Float.NaN, fromY, fromWidth, fromHeight;
         EditorItemHost() {
             super(ControlCenterGridEditor.this.getContext());
@@ -301,12 +332,18 @@ final class ControlCenterGridEditor extends ViewGroup {
         void bind(Cell next) {
             cell = next;
             setTag(next.id);
+            panel = panelLabels.get(next.id);
+            if (panel != null) {
+                paint.setTextSize(dp(10));
+                panelWidth = paint.measureText(panel) + dp(12);
+            }
             setAlpha(next.hidden ? 0.36f : 1f);
             java.util.ArrayList<String> descriptions = new java.util.ArrayList<>();
             descriptions.add(next.secondLabel == null ? next.firstLabel
                     : tr(R.string.ui_control_grid_pair_description, next.firstLabel, next.secondLabel));
             if (next.locked) descriptions.add(tr(R.string.ui_control_grid_locked));
             if (next.hidden) descriptions.add(tr(R.string.ui_control_grid_hidden));
+            if (panel != null) descriptions.add(panel);
             descriptions.add(next.firstStyle == null || next.firstStyle.state < 0
                     ? tr(R.string.ui_control_grid_sample) : tr(R.string.ui_control_grid_captured));
             setContentDescription(android.text.TextUtils.join(
@@ -329,6 +366,17 @@ final class ControlCenterGridEditor extends ViewGroup {
             card.setSurface(surface);
             card.setGlobalBorder(globalBorderEnabled, globalBorderWidthDp);
         }
+        @Override protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (panel == null) return;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xc4202430);
+            canvas.drawRoundRect(dp(2), dp(2), panelWidth + dp(2), dp(19), dp(8), dp(8), paint);
+            paint.setTextSize(dp(10));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setColor(Color.WHITE);
+            canvas.drawText(panel, dp(8), dp(14), paint);
+        }
     }
 
     private static boolean sampleActive(String spec) {
@@ -343,6 +391,7 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+        if (!isEnabled()) return true;
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             if (overlay != null && overlay.hitsResize(event.getX(), event.getY())) return true;
             if (overlay != null && overlay.hitsControl(event.getX(), event.getY())) return false;
@@ -354,6 +403,7 @@ final class ControlCenterGridEditor extends ViewGroup {
     // Clicks belong to the individual accessible hosts; ACTION_UP delegates to host.performClick().
     @SuppressLint("ClickableViewAccessibility")
     @Override public boolean onTouchEvent(MotionEvent event) {
+        if (!isEnabled()) return false;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             cancelGesture();
@@ -442,10 +492,17 @@ final class ControlCenterGridEditor extends ViewGroup {
             float tx = clamp(dx, -cell.x * pitchX, (columns - cell.x - cell.width) * pitchX);
             float ty = clamp(dy, -cell.y * pitchY,
                     (ControlCenterLayoutPlan.MAX_ROWS - cell.y - cell.height) * pitchY);
-            touching.setTranslationX(tx);
-            touching.setTranslationY(ty);
             targetX = Math.round(cell.x + tx / pitchX);
             targetY = Math.round(cell.y + ty / pitchY);
+            if (snapGuides) {
+                int threshold = dp(8);
+                tx = horizontalGuide.align(cells, cell, true, targetX, targetY, columns,
+                        tx, pitchX, gap, threshold);
+                ty = verticalGuide.align(cells, cell, false, targetY, targetX, rows,
+                        ty, pitchY, gap, threshold);
+            }
+            touching.setTranslationX(tx);
+            touching.setTranslationY(ty);
         } else {
             int minWidth = cell.secondLabel != null && cell.horizontalPair ? 2 : 1;
             int minHeight = cell.secondLabel != null && !cell.horizontalPair ? 2 : 1;
@@ -491,6 +548,8 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
     private void resetTouch() {
         removeCallbacks(longPress);
+        horizontalGuide.clear();
+        verticalGuide.clear();
         touching = null;
         phase = Phase.IDLE;
         pointerId = -1;
@@ -504,7 +563,16 @@ final class ControlCenterGridEditor extends ViewGroup {
         invalidate();
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (surface == ControlCenterSurface.ADAPTIVE_GLASS) {
+            ControlCenterWallpaperTone.watch(this);
+            refreshGlassTone();
+        }
+    }
+
     @Override protected void onDetachedFromWindow() {
+        ControlCenterWallpaperTone.unwatch(this);
         finishEditing();
         for (EditorItemHost host : hosts) host.stopAnimations();
         super.onDetachedFromWindow();
@@ -531,6 +599,16 @@ final class ControlCenterGridEditor extends ViewGroup {
         setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(desiredHeight, heightMeasureSpec));
         if (overlay != null) overlay.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
+    }
+
+    @Override protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (!snapGuides || phase != Phase.DRAG || !moved || !validPlacement) return;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setColor(0xff45c4ff);
+        paint.setStrokeWidth(dp(1));
+        horizontalGuide.draw(canvas, paint, true, getHeight(), targetY * (rowHeight + gap) + spanHeight(targetHeight) / 2f, dp(3));
+        verticalGuide.draw(canvas, paint, false, getWidth(), targetX * (cellWidth + gap) + spanWidth(targetWidth) / 2f, dp(3));
     }
 
     @Override protected void onDraw(Canvas canvas) {

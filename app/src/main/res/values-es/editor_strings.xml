@@ -12,10 +12,8 @@
     <string name="editor_glass_compatibility">Cristal brillante en modo compatible. Desenfoque nativo sin verificar.</string>
     <string name="editor_waiting_mount">Guardado; abre el centro de control para aplicarlo</string>
     <string name="editor_draft_restored">Borrador sin aplicar restaurado</string>
-    <string name="editor_restore_draft">Restaurar el último borrador</string>
     <string name="editor_nothing_to_undo">No hay cambios que deshacer</string>
     <string name="editor_nothing_to_redo">No hay cambios que rehacer</string>
-    <string name="editor_preview_loading">Leyendo el diseño real</string>
     <string name="editor_preview_failed">No se ha podido leer el diseño real; vuelve a obtenerlo</string>
     <string name="editor_preview_ready">Diseño real obtenido · Toca el título para ampliar la referencia</string>
     <string name="editor_done">Listo</string>

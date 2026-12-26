@@ -22,7 +22,6 @@
     <string name="ui_main_1f251c8a07" formatted="false">&quot;その他&quot;</string>
     <string name="ui_main_21060eb7c7" formatted="false">&quot;タップでプロパティを表示 · 長押しで編集・移動 · 状態はサンプルです&quot;</string>
     <string name="ui_main_2132740e22" formatted="false">&quot;コンパクトレイアウト · 壁紙キャンバス&quot;</string>
-    <string name="ui_main_21559f1bdf" formatted="false">&quot;カスタム形式 · &quot;</string>
     <string name="ui_main_21eb350372" formatted="false">&quot;オンにするとレイアウトを編集でき、適用すると端末に反映されます&quot;</string>
     <string name="ui_main_2226343fe1" formatted="false">&quot;項目の重複、重なり、または範囲外の配置があるため適用できません&quot;</string>
     <string name="ui_main_23141370a4" formatted="false">&quot;翻訳&quot;</string>
@@ -31,14 +30,11 @@
     <string name="ui_main_27f2e31b49" formatted="false">&quot;夜間表示&quot;</string>
     <string name="ui_main_28c081a127" formatted="false">&quot;利用可能なタイルが2つ以上必要です&quot;</string>
     <string name="ui_main_2ae991695d" formatted="false">&quot;1段&quot;</string>
-    <string name="ui_main_2fae1be172" formatted="false">&quot; · システム&quot;</string>
     <string name="ui_main_2fda065bcd" formatted="false">&quot;取得中です。端末のコントロールセンターを一度開いてから戻ってください&quot;</string>
     <string name="ui_main_32019b6351" formatted="false">&quot;その他 ···&quot;</string>
     <string name="ui_main_3285a90ceb" formatted="false">&quot;今回の起動後、システムUIの接続記録はまだありません&quot;</string>
-    <string name="ui_main_3351f422ba" formatted="false">&quot;% · 角丸 &quot;</string>
     <string name="ui_main_34026cfe7c" formatted="false">&quot;モバイルデータ&quot;</string>
     <string name="ui_main_353e6b73fd" formatted="false">&quot;大 2×2&quot;</string>
-    <string name="ui_main_3631b84ff7" formatted="false">&quot; 項目を表示&quot;</string>
     <string name="ui_main_36b147975c" formatted="false">&quot;現在のグリッドは空です&quot;</string>
     <string name="ui_main_3721efa12a" formatted="false">&quot;下へ 0 dp&quot;</string>
     <string name="ui_main_3771dd6baa" formatted="false">&quot;アプリの起動&quot;</string>
@@ -46,7 +42,6 @@
     <string name="ui_main_3b3dedd8c5" formatted="false">&quot;モジュールの状態&quot;</string>
     <string name="ui_main_3c4065adbc" formatted="false">&quot;インターフェース&quot;</string>
     <string name="ui_main_3d28ab41be" formatted="false">&quot;キャンバスにインポート&quot;</string>
-    <string name="ui_main_3de3f46c53" formatted="false">&quot; dp · 間隔 &quot;</string>
     <string name="ui_main_4594a416f9" formatted="false">&quot;コンポーネント · &quot;</string>
     <string name="ui_main_4650ff1bf5" formatted="false">&quot;編集用の下書きにインポートしました。適用ボタンを押すと端末に反映されます&quot;</string>
     <string name="ui_main_471daad874" formatted="false">&quot;カスタム形式&quot;</string>
@@ -72,10 +67,8 @@
     <string name="ui_main_70870457f5" formatted="false">&quot;未反映の変更はありません&quot;</string>
     <string name="ui_main_714b4caceb" formatted="false">&quot;実際のレイアウトの参考画像&quot;</string>
     <string name="ui_main_715c9f42d2" formatted="false">&quot;レイアウトをまだ取得していません&quot;</string>
-    <string name="ui_main_72c625be82" formatted="false">&quot; 列 · &quot;</string>
     <string name="ui_main_7390e5e477" formatted="false">&quot;画面点灯時間の表示単位&quot;</string>
     <string name="ui_main_75c60a4d4b" formatted="false">&quot;空のグループカード&quot;</string>
-    <string name="ui_main_774975835a" formatted="false">&quot;サイズ &quot;</string>
     <string name="ui_main_77836d3a99" formatted="false">&quot;その他の操作&quot;</string>
     <string name="ui_main_780ff71c8f" formatted="false">&quot;Wi-Fi&quot;</string>
     <string name="ui_main_7addf666d5" formatted="false">&quot;タイルはありません&quot;</string>
@@ -85,7 +78,6 @@
     <string name="ui_main_7f859d93c4" formatted="false">&quot;タイルの全体スイッチ&quot;</string>
     <string name="ui_main_84c5bdd621" formatted="false">&quot;画面回転をロック&quot;</string>
     <string name="ui_main_84fbaa22a0" formatted="false">&quot;タイルの形状&quot;</string>
-    <string name="ui_main_851cdd6091" formatted="false">&quot;右&quot;</string>
     <string name="ui_main_8766c4e8d4" formatted="false">&quot;画面録画&quot;</string>
     <string name="ui_main_8872ba182f" formatted="false">&quot;確認中&quot;</string>
     <string name="ui_main_88c34452cc" formatted="false">&quot;位置情報&quot;</string>
@@ -105,7 +97,6 @@
     <string name="ui_main_a0fb38c3ab" formatted="false">&quot;レイアウトキャンバス&quot;</string>
     <string name="ui_main_a42059d828" formatted="false">&quot;システムの時刻と日付を使用&quot;</string>
     <string name="ui_main_a59a4239b0" formatted="false">&quot;温度、電力、電流、リアルタイム通信速度&quot;</string>
-    <string name="ui_main_a6caf2effb" formatted="false">&quot;下&quot;</string>
     <string name="ui_main_a773c162e2" formatted="false">&quot;実際のレイアウトにインポートできる項目がありません&quot;</string>
     <string name="ui_main_a7f814c0a4" formatted="false">&quot;編集&quot;</string>
     <string name="ui_main_a875081e2b" formatted="false">&quot;横幅&quot;</string>
@@ -117,12 +108,8 @@
     <string name="ui_main_b07eaccec9" formatted="false">&quot;モバイルネットワークのみ&quot;</string>
     <string name="ui_main_b1eea7b855" formatted="false">&quot;有効化済み&quot;</string>
     <string name="ui_main_b35ef53715" formatted="false">&quot;明るさの自動調整&quot;</string>
-    <string name="ui_main_b4660eb8eb" formatted="false">&quot; · 統合&quot;</string>
     <string name="ui_main_b6161f4bd6" formatted="false">&quot;システム元来のサイズに戻す&quot;</string>
     <string name="ui_main_b6f86d3938" formatted="false">&quot;端末情報&quot;</string>
-    <string name="ui_main_b7703abc36" formatted="false">&quot; 項目を非表示&quot;</string>
-    <string name="ui_main_b967ce841a" formatted="false">&quot;上&quot;</string>
-    <string name="ui_main_b98bfe0065" formatted="false">&quot;% · 太さ &quot;</string>
     <string name="ui_main_bbfbe54c91" formatted="false">&quot;2つ目のタイルを選択&quot;</string>
     <string name="ui_main_bd598c6d89" formatted="false">&quot;Wi-Fi を表示&quot;</string>
     <string name="ui_main_bd69fb8241" formatted="false">&quot;システムUIに接続済み&quot;</string>
@@ -142,12 +129,10 @@
     <string name="ui_main_cb961b6c41" formatted="false">&quot;レイアウトを取得&quot;</string>
     <string name="ui_main_cc17a0eb41" formatted="false">&quot;実際のレイアウトの参考画像を開く&quot;</string>
     <string name="ui_main_cd832cba04" formatted="false">&quot;アプリのクイック設定を読み込み中&quot;</string>
-    <string name="ui_main_cde09a7a38" formatted="false">&quot;13.8.0-261020.0.1 対応。LSPosed のセキュリティアプリのスコープを有効にし、変更後はそのプロセスか端末を再起動してください。項目を表示してもハードウェア機能が利用できるとは限りません。&quot;</string>
+    <string name="ui_main_cde09a7a38">&quot;%1$s 対応。LSPosed のセキュリティアプリのスコープを有効にし、変更後はそのプロセスか端末を再起動してください。項目を表示してもハードウェア機能が利用できるとは限りません。&quot;</string>
     <string name="ui_main_cee01af794" formatted="false">&quot;有効化を確認できません&quot;</string>
-    <string name="ui_main_cf5fe0fb5d" formatted="false">&quot;未反映の変更があります · 現在のレイアウトを適用：&quot;</string>
     <string name="ui_main_cfa348a535" formatted="false">&quot;ライト&quot;</string>
     <string name="ui_main_d22d87b4bd" formatted="false">&quot;変更を適用&quot;</string>
-    <string name="ui_main_d2e556a337" formatted="false">&quot; · 全体の高さ &quot;</string>
     <string name="ui_main_d31d72e630" formatted="false">&quot;バッテリーセーバー&quot;</string>
     <string name="ui_main_d3d59c09bd" formatted="false">&quot;通知センター&quot;</string>
     <string name="ui_main_d7c3ef9a57" formatted="false">&quot;参考時間の表示単位のみを変更し、測定精度は変わりません&quot;</string>
@@ -156,15 +141,12 @@
     <string name="ui_main_d91658def6" formatted="false">&quot;1つ目のタイルを選択&quot;</string>
     <string name="ui_main_de3798b027" formatted="false">&quot;実際のレイアウトの参考画像です。先にレイアウトを取得してください&quot;</string>
     <string name="ui_main_de61aa8e1c" formatted="false">&quot;プレビュー&quot;</string>
-    <string name="ui_main_df3ee66760" formatted="false">&quot;左&quot;</string>
     <string name="ui_main_e089904118" formatted="false">&quot;衛星通信&quot;</string>
     <string name="ui_main_e3b3386d71" formatted="false">&quot;形状はコントロールセンターのグリッドに合わせて組み合わせます。完了を押すとプレビューを再描画し、システムUIに適用します。&quot;</string>
     <string name="ui_main_e3f14303ae" formatted="false">&quot;読み取れるレイアウトがありません。コントロールセンターを開いて再取得してください&quot;</string>
     <string name="ui_main_e53f09ac90" formatted="false">&quot;タイルの形状 · &quot;</string>
     <string name="ui_main_e5ace70d77" formatted="false">&quot;レイアウトを保存しました。システムの実際のレイアウトを取得して確認してください&quot;</string>
-    <string name="ui_main_e7291c3a69" formatted="false">&quot; 項目が有効 · 文字サイズ、配置、間隔を個別に調整できます&quot;</string>
     <string name="ui_main_e7a426d04e" formatted="false">&quot;コントロールセンターをカスタマイズ&quot;</string>
-    <string name="ui_main_e821c7b180" formatted="false">&quot;下へ &quot;</string>
     <string name="ui_main_e88ab5ba61" formatted="false">&quot;同期&quot;</string>
     <string name="ui_main_eb377415af" formatted="false">&quot;コンポーネントが占有するグリッドの幅と高さを個別に調整します。元のサイズに戻すと、このコンポーネントの変更を取り消せます。&quot;</string>
     <string name="ui_main_ebe00384f0" formatted="false">&quot;縦の高さ&quot;</string>
@@ -176,7 +158,6 @@
     <string name="ui_main_f90aa1fc7e" formatted="false">&quot;ステータスバー&quot;</string>
     <string name="ui_main_fa89314af4" formatted="false">&quot;このモジュールによるコントロールセンターのレイアウトと外観の変更を削除し、現在のタイルの選択と順序は維持します。&quot;</string>
     <string name="ui_main_fa9d5ccdbf" formatted="false">&quot;コントロールセンターの変更を端末に適用&quot;</string>
-    <string name="ui_main_fb17f19c53" formatted="false">&quot; 列 · 内容 &quot;</string>
     <string name="ui_main_fbab901503" formatted="false">&quot;アプリ間の起動を直接許可します。LSPosed のシステム（system / system_server）スコープを有効にし、端末を再起動してください&quot;</string>
     <string name="ui_main_fd69741299" formatted="false">&quot;ステータスバーの時刻、旧暦、曜日、天気&quot;</string>
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;実際のレイアウトの参考画像  &quot;</string>

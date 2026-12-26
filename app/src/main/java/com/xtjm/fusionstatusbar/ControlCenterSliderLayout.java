@@ -306,9 +306,9 @@ final class ControlCenterSliderLayout {
     private static void placeSide(View view, FrameLayout.LayoutParams original, boolean end) {
         if (view == null || original == null) return;
         FrameLayout.LayoutParams next = new FrameLayout.LayoutParams(original.width, original.height,
-                Gravity.CENTER_VERTICAL | (end ? Gravity.RIGHT : Gravity.LEFT));
-        if (end) next.rightMargin = original.topMargin;
-        else next.leftMargin = original.bottomMargin;
+                Gravity.CENTER_VERTICAL | (end ? Gravity.END : Gravity.START));
+        if (end) next.setMarginEnd(original.topMargin);
+        else next.setMarginStart(original.bottomMargin);
         view.setLayoutParams(next);
     }
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">Pantalla adaptativa</string>
+    <string name="status_adaptive_stable">Estabilizar el ancho de las cifras</string>
+    <string name="status_adaptive_stable_hint">El ancho automático aumenta al instante y se reduce tras 4 segundos.</string>
+    <string name="status_adaptive_dynamic">Actualización adaptativa</string>
+    <string name="status_adaptive_dynamic_hint">Reduce la frecuencia de cada indicador cuando su valor es estable.</string>
+    <string name="status_adaptive_priority">Ajustar por prioridad</string>
+    <string name="status_adaptive_priority_hint">Si falta espacio, oculta primero los indicadores de menor prioridad.</string>
+    <string name="status_adaptive_temperature">Umbral de temperatura</string>
+    <string name="status_adaptive_temperature_hint">Mostrar al llegar a este valor y ocultar al bajar 2 °C del umbral. Con 0, mostrar siempre.</string>
+    <string name="status_adaptive_charging">Solo al cargar</string>
+    <string name="status_adaptive_charging_hint">Oculta la potencia y la corriente al dejar de cargar.</string>
+    <string name="status_adaptive_speed">Umbral de velocidad</string>
+    <string name="status_adaptive_speed_hint">Mostrar si se alcanza el umbral de subida o bajada. Ocultar si ambas bajan del 80 por ciento. Con 0, mostrar siempre.</string>
+    <string name="status_adaptive_rank">Prioridad</string>
+    <string name="status_adaptive_low">Baja</string>
+    <string name="status_adaptive_normal">Media</string>
+    <string name="status_adaptive_high">Alta</string>
+    <string name="status_adaptive_minimum">Ancho mínimo legible</string>
+    <string name="status_adaptive_minimum_hint">Ocultar si no cabe. El ancho fijo conserva su propio límite.</string>
+    <string name="status_adaptive_fold">Contar notificaciones ocultas</string>
+    <string name="status_adaptive_fold_hint">Muestra +N para los iconos que no caben.</string>
+    <string name="status_adaptive_contrast">Contraste adaptativo</string>
+    <string name="status_adaptive_contrast_hint">Ajusta el color por zona y añade una sombra suave a cifras y texto del icono.</string>
+</resources>

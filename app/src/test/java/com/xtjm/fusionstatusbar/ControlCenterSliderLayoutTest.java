@@ -26,7 +26,7 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, manifest = Config.NONE)
+@Config(sdk = 34)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ControlCenterSliderLayoutTest {
     @Test
@@ -53,8 +53,9 @@ public class ControlCenterSliderLayoutTest {
         assertEquals(200, holder.slider.getHeight());
         FrameLayout.LayoutParams iconParams = (FrameLayout.LayoutParams)
                 holder.binding.icon.getLayoutParams();
-        assertEquals(Gravity.LEFT | Gravity.CENTER_VERTICAL, iconParams.gravity);
-        assertEquals(20, iconParams.leftMargin);
+        assertEquals(Gravity.START | Gravity.CENTER_VERTICAL, iconParams.gravity);
+        assertEquals(20, iconParams.getMarginStart());
+        assertEquals(20, holder.binding.icon.getLeft());
         assertEquals(0f, holder.binding.icon.getRotation(), 0f);
         holder.slider.setProgress(25);
         assertEquals(new Rect(0, 0, 150, 200), holder.fill());
@@ -69,6 +70,22 @@ public class ControlCenterSliderLayoutTest {
         assertTrue(calls.contains("change"));
         assertEquals("stop", calls.get(calls.size() - 1));
         layout.restore();
+    }
+
+    @Test
+    public void horizontalLabelsMirrorWithTheHostWhileInputKeepsItsAxis() throws Exception {
+        Holder holder = new Holder();
+        holder.itemView.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        ControlCenterSliderLayout layout = ControlCenterSliderLayout.create(holder,
+                ControlCenterLayoutPlan.Item.component("control:brightness", 0, 0, 2, 1));
+        layout.measure(600, 200);
+        holder.layout(600, 200);
+        assertEquals(580, holder.binding.icon.getRight());
+        assertEquals(0, holder.binding.topText.getLeft());
+        assertEquals(View.LAYOUT_DIRECTION_LTR, holder.slider.getLayoutDirection());
+        layout.restore();
+        holder.layout(600, 200);
+        assertEquals(180, holder.binding.icon.getBottom());
     }
 
     @Test

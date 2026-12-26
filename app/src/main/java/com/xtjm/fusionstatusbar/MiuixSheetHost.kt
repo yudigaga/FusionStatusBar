@@ -24,7 +24,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -52,6 +53,11 @@ import java.util.function.IntConsumer
 import java.util.function.Consumer
 import java.util.function.IntFunction
 import androidx.core.graphics.drawable.toBitmap
+
+@Composable
+internal fun sheetHeight(fraction: Float) = with(LocalDensity.current) {
+    LocalWindowInfo.current.containerSize.height.toDp() * fraction
+}
 
 /** Window ownership shared by Compose pages and the existing Java controller callbacks. */
 class MiuixSheetHost(private val activity: ComponentActivity) : AutoCloseable {
@@ -88,7 +94,7 @@ class MiuixSheetHost(private val activity: ComponentActivity) : AutoCloseable {
 
     fun showNative(title: String, content: View, label: String, confirm: BooleanSupplier?): Dialog =
         show(title, label, confirm?.let { { it.asBoolean } }) {
-            val limit = (LocalConfiguration.current.screenHeightDp * .65f).dp
+            val limit = sheetHeight(.65f)
             Box(Modifier.heightIn(max = limit).verticalScroll(rememberScrollState())) {
                 AndroidView(factory = {
                     (content.parent as? ViewGroup)?.removeView(content)
@@ -101,8 +107,7 @@ class MiuixSheetHost(private val activity: ComponentActivity) : AutoCloseable {
                     selected: Int, icons: IntFunction<Drawable?>?): Dialog {
         lateinit var handle: Dialog
         handle = show(title, activity.getString(R.string.backup_cancel)) {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max =
-                (LocalConfiguration.current.screenHeightDp * .62f).dp).testTag("miuix_choice_list")) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = sheetHeight(.62f)).testTag("miuix_choice_list")) {
                 itemsIndexed(labels.toList()) { index, label ->
                     val icon = remember(index) { icons?.apply(index)?.toBitmap(84, 84)?.asImageBitmap() }
                     BasicComponent(title = label,
@@ -134,8 +139,7 @@ class MiuixSheetHost(private val activity: ComponentActivity) : AutoCloseable {
         handle = show(title, activity.getString(R.string.backup_cancel)) {
             // The Java adapter remains the source of row identity and callbacks.
             AndroidView(factory = { model }, modifier = Modifier.size(0.dp))
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max =
-                (LocalConfiguration.current.screenHeightDp * .62f).dp).testTag("miuix_choice_list")) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = sheetHeight(.62f)).testTag("miuix_choice_list")) {
                 itemsIndexed((0 until adapter.count).toList()) { _, index ->
                     val bitmap = remember(index) {
                         (adapter as? SettingsListAdapter)?.iconAt(index)?.toBitmap(84, 84)?.asImageBitmap()

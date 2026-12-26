@@ -574,7 +574,7 @@ final class ControlCenterMaterials {
 
     static void refresh(ControlCenterConfig config) {
         for (ThemeObserver observer : new ArrayList<>(THEME_ROOTS.values())) observer.configure(config);
-        if (config.enabled && config.surface == ControlCenterSurface.HIGHLIGHT_GLASS) {
+        if (config.enabled && config.surface.followsTheme()) {
             // A material-only settings update can enable this style without rebinding the panel.
             for (View view : new ArrayList<>(GLASS_VIEWS.keySet())) observeTheme(view, config);
             for (View view : new ArrayList<>(NATIVE.keySet())) observeTheme(view, config);
@@ -586,7 +586,12 @@ final class ControlCenterMaterials {
         for (ControlCenterMaterialSession session : new ArrayList<>(MATERIAL_SESSIONS.values())) {
             View view = session.owner();
             if (view == null) continue;
-            session.refresh(config);
+            try {
+                session.refresh(config);
+            } catch (RuntimeException | LinkageError failure) {
+                ModuleLog.w("FusionControlGrid", "component material update failed", failure);
+                RuntimeCleanup.run("restore failed component material", session::release);
+            }
             trimMaterialSession(view, session);
         }
         for (View view : new ArrayList<>(NATIVE.keySet()))
@@ -637,8 +642,8 @@ final class ControlCenterMaterials {
         }
         for (Map.Entry<TextView, ColorStateList> entry : new ArrayList<>(TEXT.entrySet()))
             guarded(() -> entry.getKey().setTextColor(contrast(entry.getValue(), textSurface(entry.getKey(), config))));
-        // Grid decorations own glass overlays outside GLASS_VIEWS. Update and
-        // invalidate their shaders before HWUI can reuse a recorded display list.
+        // Grid decorations own overlays outside the material registry.
+        ControlCenterGlobalBorder.refreshTheme();
         ControlCenterSoftGlass.refreshTheme();
     }
 
@@ -658,7 +663,7 @@ final class ControlCenterMaterials {
 
     static void observeTheme(View view, ControlCenterConfig config) {
         if (view == null || config == null || !config.enabled
-                || config.surface != ControlCenterSurface.HIGHLIGHT_GLASS) return;
+                || !config.surface.followsTheme()) return;
         View root = view.getRootView();
         ThemeObserver observer = THEME_ROOTS.get(root);
         if (observer == null) {
@@ -680,6 +685,7 @@ final class ControlCenterMaterials {
         private WeakReference<android.view.ViewTreeObserver> tree = new WeakReference<>(null);
         private final ArrayList<ResourceStamp> resources = new ArrayList<>();
         private ControlCenterConfig config;
+        private Boolean lastWallpaperTone;
 
         ThemeObserver(View root) {
             owner = new WeakReference<>(root);
@@ -701,7 +707,8 @@ final class ControlCenterMaterials {
         }
 
         boolean hasPendingChanges() {
-            boolean changed = false;
+            boolean changed = config.surface == ControlCenterSurface.ADAPTIVE_GLASS
+                    && !java.util.Objects.equals(lastWallpaperTone, ControlCenterWallpaperTone.bright());
             for (int index = resources.size() - 1; index >= 0; index--) {
                 ResourceStamp stamp = resources.get(index);
                 Resources value = stamp.owner.get();
@@ -715,10 +722,14 @@ final class ControlCenterMaterials {
             config = next;
             View root = owner.get();
             if (root == null) return;
-            if (!next.enabled || next.surface != ControlCenterSurface.HIGHLIGHT_GLASS) {
+            if (!next.enabled || !next.surface.followsTheme()) {
                 dispose(root);
                 return;
             }
+            if (next.surface == ControlCenterSurface.ADAPTIVE_GLASS && root.isAttachedToWindow())
+                ControlCenterWallpaperTone.watch(root);
+            else ControlCenterWallpaperTone.unwatch(root);
+            lastWallpaperTone = ControlCenterWallpaperTone.bright();
             for (int index = resources.size() - 1; index >= 0; index--) {
                 ResourceStamp stamp = resources.get(index);
                 Resources value = stamp.owner.get();
@@ -730,7 +741,7 @@ final class ControlCenterMaterials {
         @Override public boolean onPreDraw() {
             View root = owner.get();
             if (root == null || config == null || !config.enabled
-                    || config.surface != ControlCenterSurface.HIGHLIGHT_GLASS) return true;
+                    || !config.surface.followsTheme()) return true;
             // A surface registered before attachment may now share a window with other surfaces.
             if (root.getRootView() != root) {
                 boolean pending = hasPendingChanges();
@@ -752,11 +763,14 @@ final class ControlCenterMaterials {
 
         @Override public void onViewAttachedToWindow(View root) {
             onViewDetachedFromWindow(root);
+            if (config != null && config.surface == ControlCenterSurface.ADAPTIVE_GLASS)
+                ControlCenterWallpaperTone.watch(root);
             android.view.ViewTreeObserver observer = root.getViewTreeObserver();
             tree = new WeakReference<>(observer);
             observer.addOnPreDrawListener(this);
         }
         @Override public void onViewDetachedFromWindow(View root) {
+            ControlCenterWallpaperTone.unwatch(root);
             android.view.ViewTreeObserver observer = tree.get();
             if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
             tree.clear();

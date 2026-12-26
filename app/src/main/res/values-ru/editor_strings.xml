@@ -11,10 +11,8 @@
     <string name="editor_glass_compatibility">Глянцевое стекло в режиме совместимости. Нативное размытие не подтверждено.</string>
     <string name="editor_waiting_mount">Сохранено, будет применено после открытия центра управления</string>
     <string name="editor_draft_restored">Неотправленный черновик восстановлен</string>
-    <string name="editor_restore_draft">Восстановить последний черновик</string>
     <string name="editor_nothing_to_undo">Нет изменений для отмены</string>
     <string name="editor_nothing_to_redo">Нет изменений для повтора</string>
-    <string name="editor_preview_loading">Чтение текущего расположения</string>
     <string name="editor_preview_failed">Не удалось прочитать текущее расположение. Загрузите его снова</string>
     <string name="editor_preview_ready">Текущее расположение загружено · Нажмите заголовок, чтобы открыть образец</string>
     <string name="editor_done">Готово</string>

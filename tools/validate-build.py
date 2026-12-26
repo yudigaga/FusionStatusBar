@@ -181,7 +181,7 @@ def source_identity(project):
     source = (project / "app/build.gradle").read_text(encoding="utf-8")
     identity = {}
     for key in ("namespace", "applicationId", "versionName", "versionCode", "compileSdk", "targetSdk"):
-        pattern = rf'\b{key}\s+(?:"([^"]+)"|(\d+))'
+        pattern = rf'\b{key}(?:\s*=\s*|\s+)(?:"([^"]+)"|(\d+))'
         matches = re.findall(pattern, source)
         if len(matches) != 1:
             raise ValidationError(f"Expected one literal {key} in app/build.gradle")

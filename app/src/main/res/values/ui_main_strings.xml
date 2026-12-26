@@ -22,7 +22,6 @@
     <string name="ui_main_1f251c8a07" formatted="false">&quot;杂项&quot;</string>
     <string name="ui_main_21060eb7c7" formatted="false">&quot;点击查看属性 · 长按编辑与移动 · 状态为示意&quot;</string>
     <string name="ui_main_2132740e22" formatted="false">&quot;紧凑布局 · 壁纸画布&quot;</string>
-    <string name="ui_main_21559f1bdf" formatted="false">&quot;自定义格式 · &quot;</string>
     <string name="ui_main_21eb350372" formatted="false">&quot;开启后编辑布局，推送后应用到手机&quot;</string>
     <string name="ui_main_2226343fe1" formatted="false">&quot;布局存在重叠、越界或重复项目，无法推送&quot;</string>
     <string name="ui_main_23141370a4" formatted="false">&quot;翻译&quot;</string>
@@ -31,14 +30,11 @@
     <string name="ui_main_27f2e31b49" formatted="false">&quot;夜间显示&quot;</string>
     <string name="ui_main_28c081a127" formatted="false">&quot;至少需要两个可用磁贴&quot;</string>
     <string name="ui_main_2ae991695d" formatted="false">&quot;单排&quot;</string>
-    <string name="ui_main_2fae1be172" formatted="false">&quot; · 系统&quot;</string>
     <string name="ui_main_2fda065bcd" formatted="false">&quot;正在拉取，请展开手机控制中心一次后返回&quot;</string>
     <string name="ui_main_32019b6351" formatted="false">&quot;更多 ···&quot;</string>
     <string name="ui_main_3285a90ceb" formatted="false">&quot;本次开机尚未收到系统界面连接记录&quot;</string>
-    <string name="ui_main_3351f422ba" formatted="false">&quot;% · 圆角 &quot;</string>
     <string name="ui_main_34026cfe7c" formatted="false">&quot;移动数据&quot;</string>
     <string name="ui_main_353e6b73fd" formatted="false">&quot;大块 2×2&quot;</string>
-    <string name="ui_main_3631b84ff7" formatted="false">&quot; 项显示&quot;</string>
     <string name="ui_main_36b147975c" formatted="false">&quot;当前网格已经为空&quot;</string>
     <string name="ui_main_3721efa12a" formatted="false">&quot;下移 0 dp&quot;</string>
     <string name="ui_main_3771dd6baa" formatted="false">&quot;应用启动&quot;</string>
@@ -46,7 +42,6 @@
     <string name="ui_main_3b3dedd8c5" formatted="false">&quot;模块状态&quot;</string>
     <string name="ui_main_3c4065adbc" formatted="false">&quot;界面&quot;</string>
     <string name="ui_main_3d28ab41be" formatted="false">&quot;导入画布&quot;</string>
-    <string name="ui_main_3de3f46c53" formatted="false">&quot; dp · 间距 &quot;</string>
     <string name="ui_main_4594a416f9" formatted="false">&quot;组件 · &quot;</string>
     <string name="ui_main_4650ff1bf5" formatted="false">&quot;已导入编辑草稿，点击推送后才会应用&quot;</string>
     <string name="ui_main_471daad874" formatted="false">&quot;自定义格式&quot;</string>
@@ -72,10 +67,8 @@
     <string name="ui_main_70870457f5" formatted="false">&quot;暂无待推送修改&quot;</string>
     <string name="ui_main_714b4caceb" formatted="false">&quot;真实布局参考&quot;</string>
     <string name="ui_main_715c9f42d2" formatted="false">&quot;尚未拉取布局&quot;</string>
-    <string name="ui_main_72c625be82" formatted="false">&quot; 列 · &quot;</string>
     <string name="ui_main_7390e5e477" formatted="false">&quot;亮屏时间显示粒度&quot;</string>
     <string name="ui_main_75c60a4d4b" formatted="false">&quot;空白组合卡&quot;</string>
-    <string name="ui_main_774975835a" formatted="false">&quot;大小 &quot;</string>
     <string name="ui_main_77836d3a99" formatted="false">&quot;更多操作&quot;</string>
     <string name="ui_main_780ff71c8f" formatted="false">&quot;Wi-Fi&quot;</string>
     <string name="ui_main_7addf666d5" formatted="false">&quot;暂无磁贴&quot;</string>
@@ -85,7 +78,6 @@
     <string name="ui_main_7f859d93c4" formatted="false">&quot;全局磁贴开关&quot;</string>
     <string name="ui_main_84c5bdd621" formatted="false">&quot;旋转锁定&quot;</string>
     <string name="ui_main_84fbaa22a0" formatted="false">&quot;磁贴形状&quot;</string>
-    <string name="ui_main_851cdd6091" formatted="false">&quot;右&quot;</string>
     <string name="ui_main_8766c4e8d4" formatted="false">&quot;录屏&quot;</string>
     <string name="ui_main_8872ba182f" formatted="false">&quot;正在检查&quot;</string>
     <string name="ui_main_88c34452cc" formatted="false">&quot;位置&quot;</string>
@@ -105,7 +97,6 @@
     <string name="ui_main_a0fb38c3ab" formatted="false">&quot;布局画布&quot;</string>
     <string name="ui_main_a42059d828" formatted="false">&quot;使用系统时间与日期&quot;</string>
     <string name="ui_main_a59a4239b0" formatted="false">&quot;温度、功率、电流和实时网速&quot;</string>
-    <string name="ui_main_a6caf2effb" formatted="false">&quot;下&quot;</string>
     <string name="ui_main_a773c162e2" formatted="false">&quot;真实布局中没有可导入项目&quot;</string>
     <string name="ui_main_a7f814c0a4" formatted="false">&quot;编辑&quot;</string>
     <string name="ui_main_a875081e2b" formatted="false">&quot;横向宽度&quot;</string>
@@ -117,12 +108,8 @@
     <string name="ui_main_b07eaccec9" formatted="false">&quot;仅移动网络&quot;</string>
     <string name="ui_main_b1eea7b855" formatted="false">&quot;已激活&quot;</string>
     <string name="ui_main_b35ef53715" formatted="false">&quot;自动亮度&quot;</string>
-    <string name="ui_main_b4660eb8eb" formatted="false">&quot; · 融合&quot;</string>
     <string name="ui_main_b6161f4bd6" formatted="false">&quot;恢复系统原始尺寸&quot;</string>
     <string name="ui_main_b6f86d3938" formatted="false">&quot;设备信息&quot;</string>
-    <string name="ui_main_b7703abc36" formatted="false">&quot; 项隐藏&quot;</string>
-    <string name="ui_main_b967ce841a" formatted="false">&quot;上&quot;</string>
-    <string name="ui_main_b98bfe0065" formatted="false">&quot;% · 粗细 &quot;</string>
     <string name="ui_main_bbfbe54c91" formatted="false">&quot;选择第二个磁贴&quot;</string>
     <string name="ui_main_bd598c6d89" formatted="false">&quot;显示 Wi-Fi&quot;</string>
     <string name="ui_main_bd69fb8241" formatted="false">&quot;系统界面已连接&quot;</string>
@@ -142,12 +129,10 @@
     <string name="ui_main_cb961b6c41" formatted="false">&quot;拉取布局&quot;</string>
     <string name="ui_main_cc17a0eb41" formatted="false">&quot;展开真实布局参考图&quot;</string>
     <string name="ui_main_cd832cba04" formatted="false">&quot;正在读取应用快捷开关&quot;</string>
-    <string name="ui_main_cde09a7a38" formatted="false">&quot;适配 13.8.0-261020.0.1；需在 LSPosed 勾选手机管家，更改后请重启手机管家进程或手机。解锁入口不代表硬件能力可用。&quot;</string>
+    <string name="ui_main_cde09a7a38">&quot;适配 %1$s；需在 LSPosed 勾选手机管家，更改后请重启手机管家进程或手机。解锁入口不代表硬件能力可用。&quot;</string>
     <string name="ui_main_cee01af794" formatted="false">&quot;未检测到激活&quot;</string>
-    <string name="ui_main_cf5fe0fb5d" formatted="false">&quot;有待推送的修改 · 将应用当前的&quot;</string>
     <string name="ui_main_cfa348a535" formatted="false">&quot;手电筒&quot;</string>
     <string name="ui_main_d22d87b4bd" formatted="false">&quot;推送修改&quot;</string>
-    <string name="ui_main_d2e556a337" formatted="false">&quot; · 总高 &quot;</string>
     <string name="ui_main_d31d72e630" formatted="false">&quot;省电模式&quot;</string>
     <string name="ui_main_d3d59c09bd" formatted="false">&quot;通知中心&quot;</string>
     <string name="ui_main_d7c3ef9a57" formatted="false">&quot;只调整参考时间的显示粒度，不提高测量准确率&quot;</string>
@@ -156,15 +141,12 @@
     <string name="ui_main_d91658def6" formatted="false">&quot;选择第一个磁贴&quot;</string>
     <string name="ui_main_de3798b027" formatted="false">&quot;真实布局参考，请先拉取布局&quot;</string>
     <string name="ui_main_de61aa8e1c" formatted="false">&quot;预览&quot;</string>
-    <string name="ui_main_df3ee66760" formatted="false">&quot;左&quot;</string>
     <string name="ui_main_e089904118" formatted="false">&quot;卫星通信&quot;</string>
     <string name="ui_main_e3b3386d71" formatted="false">&quot;形状会按控制中心网格组合，点击完成后重绘预览并应用到系统界面。&quot;</string>
     <string name="ui_main_e3f14303ae" formatted="false">&quot;未检测到可读取的布局，请展开控制中心后重新拉取&quot;</string>
     <string name="ui_main_e53f09ac90" formatted="false">&quot;磁贴形状 · &quot;</string>
     <string name="ui_main_e5ace70d77" formatted="false">&quot;布局已保存，请拉取系统实际布局核对&quot;</string>
-    <string name="ui_main_e7291c3a69" formatted="false">&quot; 项启用 · 可分别调整字号、对齐和间距&quot;</string>
     <string name="ui_main_e7a426d04e" formatted="false">&quot;自定义控制中心&quot;</string>
-    <string name="ui_main_e821c7b180" formatted="false">&quot;下移 &quot;</string>
     <string name="ui_main_e88ab5ba61" formatted="false">&quot;同步&quot;</string>
     <string name="ui_main_eb377415af" formatted="false">&quot;横向和纵向分别调整组件占用的网格；恢复原始尺寸可撤销本组件修改。&quot;</string>
     <string name="ui_main_ebe00384f0" formatted="false">&quot;纵向高度&quot;</string>
@@ -176,7 +158,6 @@
     <string name="ui_main_f90aa1fc7e" formatted="false">&quot;状态栏&quot;</string>
     <string name="ui_main_fa89314af4" formatted="false">&quot;清除本模块的控制中心布局和外观修改，保留当前磁贴选择与顺序。&quot;</string>
     <string name="ui_main_fa9d5ccdbf" formatted="false">&quot;推送控制中心修改到手机&quot;</string>
-    <string name="ui_main_fb17f19c53" formatted="false">&quot; 列 · 内容 &quot;</string>
     <string name="ui_main_fbab901503" formatted="false">&quot;直接允许应用间启动；需在 LSPosed 勾选系统（system / system_server）并重启手机&quot;</string>
     <string name="ui_main_fd69741299" formatted="false">&quot;状态栏时间、农历、星期和天气&quot;</string>
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;真实布局参考  &quot;</string>

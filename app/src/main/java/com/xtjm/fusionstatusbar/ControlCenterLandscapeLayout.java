@@ -14,10 +14,16 @@ final class ControlCenterLandscapeLayout {
     static ControlCenterLayoutPlan.Mode forPanel(ControlCenterConfig settings,
             ControlCenterLayoutPlan.Mode source, boolean rightPanel,
             Set<String> nativeRightTiles, Map<String, Boolean> nativeComponentSides) {
+        return forPanel(settings, source, rightPanel, nativeRightTiles, nativeComponentSides, false);
+    }
+
+    static ControlCenterLayoutPlan.Mode forPanel(ControlCenterConfig settings,
+            ControlCenterLayoutPlan.Mode source, boolean rightPanel,
+            Set<String> nativeRightTiles, Map<String, Boolean> nativeComponentSides, boolean compact) {
         ArrayList<ControlCenterLayoutPlan.Item> items = new ArrayList<>();
         for (ControlCenterLayoutPlan.Item item : source.items) {
             if (item != null && !item.hidden
-                    && rightSide(settings, item, nativeRightTiles, nativeComponentSides) == rightPanel) {
+                    && rightSide(settings, item, nativeRightTiles, nativeComponentSides, compact) == rightPanel) {
                 items.add(item);
             }
         }
@@ -26,6 +32,15 @@ final class ControlCenterLandscapeLayout {
 
     static boolean rightSide(ControlCenterConfig settings, ControlCenterLayoutPlan.Item item,
             Set<String> nativeRightTiles, Map<String, Boolean> nativeComponentSides) {
+        return rightSide(settings, item, nativeRightTiles, nativeComponentSides, false);
+    }
+
+    static boolean rightSide(ControlCenterConfig settings, ControlCenterLayoutPlan.Item item,
+            Set<String> nativeRightTiles, Map<String, Boolean> nativeComponentSides, boolean compact) {
+        if (settings != null) {
+            String side = settings.landscapeSide(compact, item.id);
+            if (!side.isEmpty()) return "right".equals(side);
+        }
         if (item.type == ControlCenterLayoutPlan.Type.COMPONENT) {
             String side = settings == null ? "" : settings.componentSide(item.firstSpec);
             if (!side.isEmpty()) return "right".equals(side);

@@ -52,13 +52,13 @@ object MiuixControls {
     }
 
     class Range(context: Context) : SeekBar(context) {
-        private var state: MutableState<Int>? = null
+        private var state: MutableIntState? = null
         private var available: MutableState<Boolean>? = null
         private var callback: OnSeekBarChangeListener? = null
-        init { state = mutableStateOf(progress); available = mutableStateOf(isEnabled) }
-        val value get() = state!!.value
+        init { state = mutableIntStateOf(progress); available = mutableStateOf(isEnabled) }
+        val value get() = state!!.intValue
         val active get() = available!!.value
-        override fun setProgress(progress: Int) { super.setProgress(progress); state?.value = getProgress() }
+        override fun setProgress(progress: Int) { super.setProgress(progress); state?.intValue = getProgress() }
         override fun setEnabled(enabled: Boolean) { super.setEnabled(enabled); available?.value = enabled }
         override fun setOnSeekBarChangeListener(listener: OnSeekBarChangeListener?) {
             callback = listener
@@ -105,19 +105,24 @@ object MiuixControls {
         private var state: MutableState<String>? = null
         private var available: MutableState<Boolean>? = null
         private var prominent: MutableState<Boolean?>? = null
-        private var opacity: MutableState<Float>? = null
-        init { state = mutableStateOf(text.toString()); available = mutableStateOf(isEnabled); prominent = mutableStateOf(null); opacity = mutableStateOf(alpha) }
+        private var opacity: MutableFloatState? = null
+        init {
+            state = mutableStateOf(text.toString())
+            available = mutableStateOf(isEnabled)
+            prominent = mutableStateOf(null)
+            opacity = mutableFloatStateOf(alpha)
+        }
         val label get() = state!!.value
         val active get() = available!!.value
         val emphasized get() = prominent!!.value
-        val opacityValue get() = opacity!!.value
+        val opacityValue get() = opacity!!.floatValue
         fun primary(value: Boolean) { prominent?.value = value }
         override fun setText(text: CharSequence?, type: TextView.BufferType?) {
             super.setText(text, type)
             state?.value = getText().toString()
         }
         override fun setEnabled(enabled: Boolean) { super.setEnabled(enabled); available?.value = enabled }
-        override fun setAlpha(alpha: Float) { super.setAlpha(alpha); opacity?.value = alpha }
+        override fun setAlpha(alpha: Float) { super.setAlpha(alpha); opacity?.floatValue = alpha }
     }
 
     @JvmStatic fun preference(context: Context, title: String, summary: String,
@@ -272,7 +277,7 @@ object MiuixControls {
                 checked = model.value, enabled = model.active,
                 modifier = Modifier.testTag("setting_$title"),
                 startAction = if (iconResource == 0) null else {
-                    { statusIcon(iconResource) }
+                    { StatusIcon(iconResource) }
                 },
                 onCheckedChange = { model.isChecked = it })
         }, LinearLayout.LayoutParams(-1, -2))
@@ -280,7 +285,7 @@ object MiuixControls {
         return model
     }
 
-    @Composable private fun statusIcon(resource: Int) {
+    @Composable private fun StatusIcon(resource: Int) {
         val multicolor = resource == R.drawable.status_icon_privacy
                 || resource == R.drawable.status_icon_vpn
                 || resource == R.drawable.status_icon_roaming
@@ -303,7 +308,8 @@ object MiuixControls {
                           maximum: Int, value: Int, suffix: String, update: IntConsumer): LinearLayout {
         val context = content.context
         val block = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val reading = Label(context).apply { text = "$value$suffix" }
+        val reading = Label(context)
+        reading.text = context.getString(R.string.format_value_unit, value, suffix)
         val labels = LinearLayout(context).apply {
             addView(TextView(context).apply { text = title })
             addView(reading)
@@ -319,7 +325,7 @@ object MiuixControls {
             visibility = View.GONE
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    reading.text = "${minimum + progress}$suffix"
+                    reading.text = context.getString(R.string.format_value_unit, minimum + progress, suffix)
                     if (fromUser) update.accept(minimum + progress)
                 }
                 override fun onStartTrackingTouch(bar: SeekBar) { }
@@ -384,7 +390,7 @@ object MiuixControls {
 
     @JvmStatic fun numericInput(parent: LinearLayout, title: String, initial: Int): EditText {
         val model = Input(parent.context).apply {
-            setText(initial.toString())
+            setText(String.format(java.util.Locale.ROOT, "%d", initial))
             contentDescription = title
             visibility = View.GONE
         }

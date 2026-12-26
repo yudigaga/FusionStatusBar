@@ -38,6 +38,27 @@ public class PowerMenuExtensionTest {
         }
     }
 
+    @Test public void rtlSidesStaySymmetricAroundAnOffCenterHostSlider() {
+        Fixture dialog = new Fixture();
+        dialog.mRoot.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        FrameLayout.LayoutParams center = (FrameLayout.LayoutParams) dialog.mSliderView.getLayoutParams();
+        center.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        center.setMarginStart(180);
+        dialog.mSliderView.setLayoutParams(center);
+        layout(dialog.mRoot, 640, 640);
+        assertEquals(396, dialog.mSliderView.getLeft());
+        assertTrue(PowerMenuExtension.update(dialog, dialog.mSliderView, 1, settings()));
+        layout(dialog.mRoot, 640, 640);
+        layout(dialog.mRoot, 640, 640);
+        View left = dialog.mRoot.findViewWithTag(PowerMenuExtension.LEFT_TAG);
+        View right = dialog.mRoot.findViewWithTag(PowerMenuExtension.RIGHT_TAG);
+        assertEquals(396, dialog.mSliderView.getLeft());
+        assertTrue(rightEdge(left) < leftEdge(dialog.mSliderView));
+        assertTrue(rightEdge(dialog.mSliderView) < leftEdge(right));
+        assertEquals(dialog.mSliderView.getLeft() - left.getLeft(),
+                right.getLeft() - dialog.mSliderView.getLeft(), 1f);
+    }
+
     @Test public void recreationAndDisablingReleaseThePreviousViews() {
         Fixture dialog = new Fixture();
         FrameLayout old = dialog.mRoot;

@@ -56,6 +56,7 @@ final class TelemetrySampler {
     private static Context appContext;
     private static BroadcastReceiver screenReceiver;
     private static ScheduledFuture<?> polling;
+    private static TelemetryCadence cadence;
     private static long lastTrafficAt = -1;
     private static long lastTx = -1;
     private static long lastRx = -1;
@@ -88,6 +89,10 @@ final class TelemetrySampler {
             updateInteractive(queryInteractive());
         }
         if (!settingsChanged && (polling != null) == (next.anyEnabled() && interactive)) return;
+        if (polling != null && (config.adaptive.dynamic() || next.adaptive.dynamic())) {
+            polling.cancel(false);
+            polling = null;
+        }
         config = next;
         generation++;
         if (!next.anyEnabled()) {
@@ -113,10 +118,25 @@ final class TelemetrySampler {
         if (!config.anyEnabled() || !interactive) {
             if (polling != null) polling.cancel(false);
             polling = null;
+        } else if (polling == null && config.adaptive.dynamic()) {
+            scheduleNext(0);
         } else if (polling == null) {
             polling = WORKER.scheduleWithFixedDelay(TelemetrySampler::sample,
                     0, 2, TimeUnit.SECONDS);
         }
+    }
+
+    private static void scheduleNext(long delay) {
+        int scheduledGeneration = generation;
+        polling = WORKER.schedule(() -> {
+            if (generation != scheduledGeneration) return;
+            sample();
+            long wait = cadence == null ? TelemetryCadence.BASE_MS
+                    : cadence.delay(config, SystemClock.elapsedRealtime());
+            MAIN.post(() -> {
+                if (generation == scheduledGeneration && interactive && config.anyEnabled()) scheduleNext(wait);
+            });
+        }, delay, TimeUnit.MILLISECONDS);
     }
 
     static TelemetryReadings latest() {
@@ -155,14 +175,22 @@ final class TelemetrySampler {
                     if (!interactive) generation++;
                     updateInteractive(false);
                 } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-                    if (interactive) generation++;
+                    if (interactive && !config.adaptive.dynamic()) generation++;
                     updateInteractive(true);
+                } else if (interactive && config.enabled(TelemetryConfig.POWER_CURRENT)
+                        && (config.adaptive.dynamic() || config.adaptive.chargingOnly())) {
+                    generation++;
+                    if (polling != null) polling.cancel(false);
+                    polling = null;
+                    reconcilePolling();
                 }
             }
         };
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_POWER_CONNECTED);
+        filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
         try {
             appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
             screenReceiver = receiver;
@@ -192,6 +220,7 @@ final class TelemetrySampler {
                 lastTrafficAt = lastTx = lastRx = -1;
                 lastCounterSource = -1;
                 trafficGeneration = sampleGeneration;
+                cadence = new TelemetryCadence();
             }
             PowerManager power = (PowerManager) appContext.getSystemService(Context.POWER_SERVICE);
             if (power != null && !power.isInteractive()) {
@@ -205,19 +234,24 @@ final class TelemetrySampler {
                 if (sampleGeneration == generation) updateInteractive(true);
             });
 
+            long sampledAt = SystemClock.elapsedRealtime();
+            boolean temperatureDue = cadence.due(settings, TelemetryConfig.TEMPERATURES, sampledAt);
+            boolean powerDue = cadence.due(settings, TelemetryConfig.POWER_CURRENT, sampledAt);
+            boolean speedDue = cadence.due(settings, TelemetryConfig.NET_SPEED, sampledAt);
+            if (!temperatureDue && !powerDue && !speedDue) return;
             Properties battery = new Properties();
             boolean currentInMilliamps = settings.currentInMilliamps;
-            if (settings.needsBattery()) {
+            if (temperatureDue || powerDue) {
                 battery = readBatteryUevent();
-                currentInMilliamps = fillBatteryFallback(battery, currentInMilliamps);
+                currentInMilliamps = fillBatteryFallback(battery, currentInMilliamps, temperatureDue, powerDue);
             }
-            Double gpuCelsius = settings.needsGpu()
+            Double gpuCelsius = temperatureDue
                     ? readGpuTemperature() : null;
 
             long upload = 0;
             long download = 0;
             boolean speedValid = false;
-            if (settings.enabled(TelemetryConfig.NET_SPEED)) {
+            if (speedDue) {
                 long now = SystemClock.elapsedRealtime();
                 long[] traffic = readTrafficCounters();
                 long tx = traffic[0];
@@ -235,13 +269,13 @@ final class TelemetrySampler {
                 lastTx = tx;
                 lastRx = rx;
                 lastTrafficAt = now;
-            } else {
+            } else if (!settings.enabled(TelemetryConfig.NET_SPEED)) {
                 lastTrafficAt = -1;
                 lastCounterSource = -1;
             }
-            TelemetryReadings readings = TelemetryReadings.fromBattery(battery,
+            TelemetryReadings readings = cadence.update(settings, sampledAt, TelemetryReadings.fromBattery(battery,
                     currentInMilliamps, settings.currentPositive,
-                    gpuCelsius, upload, download, speedValid);
+                    gpuCelsius, upload, download, speedValid));
             if ((!settings.enabled(TelemetryConfig.NET_SPEED) || speedValid)
                     && ModuleLog.enabled() && VALUES_LOGGED.compareAndSet(false, true)) {
                 ModuleLog.i("FusionStatusBar", "telemetry values temperatures="
@@ -331,10 +365,11 @@ final class TelemetrySampler {
         return new long[] {TrafficStats.getTotalTxBytes(), TrafficStats.getTotalRxBytes(), 0};
     }
 
-    private static boolean fillBatteryFallback(Properties values, boolean currentInMilliamps) {
+    private static boolean fillBatteryFallback(Properties values, boolean currentInMilliamps,
+            boolean temperatureDue, boolean powerDue) {
         try {
-            BatteryManager manager = (BatteryManager) appContext.getSystemService(
-                    Context.BATTERY_SERVICE);
+            BatteryManager manager = powerDue
+                    ? (BatteryManager) appContext.getSystemService(Context.BATTERY_SERVICE) : null;
             if (manager != null) {
                 int current = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
                 if (current != Integer.MIN_VALUE) {
@@ -349,23 +384,23 @@ final class TelemetrySampler {
         } catch (RuntimeException ignored) {
             // A missing current leaves the readout unavailable.
         }
-        if (values.getProperty("POWER_SUPPLY_TEMP") == null
-                || values.getProperty("POWER_SUPPLY_VOLTAGE_NOW") == null
-                || values.getProperty("POWER_SUPPLY_STATUS") == null) {
+        if (temperatureDue && values.getProperty("POWER_SUPPLY_TEMP") == null
+                || powerDue && (values.getProperty("POWER_SUPPLY_VOLTAGE_NOW") == null
+                || values.getProperty("POWER_SUPPLY_STATUS") == null)) {
             try {
                 Intent battery = appContext.registerReceiver(null,
                         new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 if (battery != null) {
-                    if (values.getProperty("POWER_SUPPLY_TEMP") == null) {
+                    if (temperatureDue && values.getProperty("POWER_SUPPLY_TEMP") == null) {
                         int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
                         if (temp >= 0) values.setProperty("POWER_SUPPLY_TEMP", Integer.toString(temp));
                     }
-                    if (values.getProperty("POWER_SUPPLY_VOLTAGE_NOW") == null) {
+                    if (powerDue && values.getProperty("POWER_SUPPLY_VOLTAGE_NOW") == null) {
                         int voltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
                         if (voltage > 0) values.setProperty("POWER_SUPPLY_VOLTAGE_NOW",
                                 Long.toString(voltage * 1000L));
                     }
-                    if (values.getProperty("POWER_SUPPLY_STATUS") == null) {
+                    if (powerDue && values.getProperty("POWER_SUPPLY_STATUS") == null) {
                         int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
                         values.setProperty("POWER_SUPPLY_STATUS",
                                 status == BatteryManager.BATTERY_STATUS_CHARGING ? "Charging"

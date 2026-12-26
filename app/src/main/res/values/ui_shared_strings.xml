@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">&quot;解锁散热风扇（UI）&quot;</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">&quot;解锁充电功能&quot;</string>
     <string name="ui_shared_1ed667a339" formatted="false">&quot;跳过十秒&quot;</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">&quot;杂项&quot;</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">&quot;显示工具箱准星入口，效果依赖游戏和设备&quot;</string>
     <string name="ui_shared_21fccda712" formatted="false">&quot;仍需原生检测传感器；不自动开启检测或同意隐私条款&quot;</string>
     <string name="ui_shared_238c876296" formatted="false">&quot;省电&quot;</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">&quot;隐私与安全&quot;</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">&quot;在电池信息页显示自上次充满的参考统计，显示粒度可调&quot;</string>
     <string name="ui_shared_4c17aca43f" formatted="false">&quot;显示手机管家设置中的智能防窥入口，实际效果依赖屏幕和系统服务&quot;</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">&quot;显示宿主可读取的真实数据，未知值显示 --&quot;</string>
+    <string name="ui_shared_4d557baa9b">&quot;显示宿主可读取的真实数据，未知值显示 %1$s&quot;</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">&quot;个人热点&quot;</string>
     <string name="ui_shared_599fbf62ae" formatted="false">&quot;飞行模式&quot;</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">&quot;解锁独显增强（UI）&quot;</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">&quot;启用原生启动加速路径，实际进入耗时以设备和游戏为准&quot;</string>
     <string name="ui_shared_76e92ed58d" formatted="false">&quot;解锁旁路充电 Plus&quot;</string>
     <string name="ui_shared_7764d15031" formatted="false">&quot;仅显示界面，实际音效依赖设备实现&quot;</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">&quot;设置&quot;</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">&quot;视频工具箱&quot;</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">&quot;当前选择&quot;</string>
     <string name="ui_shared_8007bed79c" formatted="false">&quot;解锁影院模式&quot;</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">&quot;解锁超级分辨率&quot;</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">&quot;蓝牙&quot;</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">&quot;左侧第二排&quot;</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">&quot;通知栏&quot;</string>
     <string name="ui_shared_cb42d4c338" formatted="false">&quot;实际显示效果依赖面板和游戏&quot;</string>
     <string name="ui_shared_cdf423572b" formatted="false">&quot;显示原生充电设置，实际充电能力依赖硬件&quot;</string>
     <string name="ui_shared_cfa348a535" formatted="false">&quot;手电筒&quot;</string>
@@ -93,5 +90,4 @@
     <string name="ui_shared_ee63545459" formatted="false">&quot;解锁三秒进游戏（王者荣耀）&quot;</string>
     <string name="ui_shared_f20e26a53c" formatted="false">&quot;解锁车祸检测&quot;</string>
     <string name="ui_shared_f62b976896" formatted="false">&quot;，已收起&quot;</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">&quot;状态栏&quot;</string>
 </resources>

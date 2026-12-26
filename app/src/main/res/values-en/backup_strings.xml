@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Configuration backup and restore</string>
-    <string name="backup_export">Export configuration</string>
-    <string name="backup_import">Import configuration</string>
     <string name="backup_undo">Undo last restore</string>
     <string name="backup_cancel">Cancel</string>
     <string name="backup_restore">Restore</string>

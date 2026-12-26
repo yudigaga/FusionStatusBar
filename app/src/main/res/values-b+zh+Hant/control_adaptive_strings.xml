@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">直向</string>
+    <string name="cc_landscape_canvas">橫向</string>
+    <string name="cc_landscape_preview">預覽橫向左右分區</string>
+    <string name="cc_separate_landscape">獨立橫向佈局</string>
+    <string name="cc_landscape_summary">首次開啟會複製目前的畫布。關閉後橫向沿用直向佈局。</string>
+    <string name="cc_panel_side">橫向分區</string>
+    <string name="cc_side_auto">跟隨系統</string>
+    <string name="cc_side_left">左側</string>
+    <string name="cc_side_right">右側</string>
+    <string name="cc_snap_guides">拖曳吸附</string>
+    <string name="cc_snap_summary">靠近邊緣、中心線或等距位置時對齊並顯示參考線</string>
+    <string name="cc_collapse_media">自動摺疊音樂卡片</string>
+    <string name="cc_media_summary">未播放時收合音樂卡片，播放時恢復原位</string>
+    <string name="cc_adaptive_glass">自適應玻璃（隨桌布）</string>
+    <string name="cc_media_preview">預覽未播放時的佈局</string>
+</resources>

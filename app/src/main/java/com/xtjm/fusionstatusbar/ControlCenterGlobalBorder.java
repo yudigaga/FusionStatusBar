@@ -17,6 +17,15 @@ final class ControlCenterGlobalBorder {
     private ControlCenterGlobalBorder() { }
 
     static void apply(View view, boolean enabled, int widthDp, boolean lightSurface) {
+        apply(view, enabled, widthDp, lightSurface, false);
+    }
+
+    static void apply(View view, boolean enabled, int widthDp, ControlCenterSurface surface) {
+        apply(view, enabled, widthDp, surface.resolve(view.getContext()).neutralForeground() == 0xff202124,
+                surface == ControlCenterSurface.ADAPTIVE_GLASS);
+    }
+
+    private static void apply(View view, boolean enabled, int widthDp, boolean lightSurface, boolean adaptive) {
         if (view == null) return;
         Border border = current(view);
         if (!enabled) {
@@ -34,8 +43,19 @@ final class ControlCenterGlobalBorder {
             view.addOnLayoutChangeListener(border);
             view.getOverlay().add(border.drawable);
         }
+        border.adaptive = adaptive;
         border.drawable.configure(view, widthDp, lightSurface);
         if (added) ControlCenterSoftGlass.bringToFront(view);
+    }
+
+    static void refreshTheme() {
+        for (var entry : BORDERS.entrySet()) {
+            View view = entry.getKey();
+            Border border = entry.getValue().get();
+            if (view == null || border == null || !border.adaptive) continue;
+            boolean light = ControlCenterSurface.ADAPTIVE_GLASS.resolve(view.getContext()).neutralForeground() == 0xff202124;
+            border.drawable.setTone(light);
+        }
     }
 
     static void refresh(View view) {
@@ -50,6 +70,7 @@ final class ControlCenterGlobalBorder {
 
     private static final class Border implements View.OnLayoutChangeListener {
         final BorderDrawable drawable;
+        boolean adaptive;
 
         Border(View view) { drawable = new BorderDrawable(view); }
 
@@ -76,8 +97,15 @@ final class ControlCenterGlobalBorder {
             int clampedDp = Math.max(1, Math.min(4, widthDp));
             float width = clampedDp * view.getResources().getDisplayMetrics().density;
             paint.setStrokeWidth(Math.max(1f, width));
-            paint.setColor(lightSurface ? LIGHT_STROKE : DARK_STROKE);
+            setTone(lightSurface);
             updateBounds(view);
+        }
+
+        void setTone(boolean lightSurface) {
+            int color = lightSurface ? LIGHT_STROKE : DARK_STROKE;
+            if (paint.getColor() == color) return;
+            paint.setColor(color);
+            invalidateSelf();
         }
 
         void updateBounds(View view) {

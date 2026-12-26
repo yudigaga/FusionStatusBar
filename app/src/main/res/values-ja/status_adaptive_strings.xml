@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">自動調整</string>
+    <string name="status_adaptive_stable">数字の幅を安定化</string>
+    <string name="status_adaptive_stable_hint">自動幅はすぐに広がり、短い表示が 4 秒続くと縮みます。</string>
+    <string name="status_adaptive_dynamic">更新間隔の自動調整</string>
+    <string name="status_adaptive_dynamic_hint">数値が安定した項目は更新回数を減らします。</string>
+    <string name="status_adaptive_priority">優先度に応じて表示</string>
+    <string name="status_adaptive_priority_hint">幅が足りないときは優先度の低い項目から隠します。</string>
+    <string name="status_adaptive_temperature">バッテリー温度のしきい値</string>
+    <string name="status_adaptive_temperature_hint">設定温度で表示し、2 °C 下回ると非表示。0 は常に表示します。</string>
+    <string name="status_adaptive_charging">充電中のみ表示</string>
+    <string name="status_adaptive_charging_hint">充電が止まると電力と電流を隠します。</string>
+    <string name="status_adaptive_speed">通信速度のしきい値</string>
+    <string name="status_adaptive_speed_hint">送受信のどちらかが設定値に達すると表示し、両方が 8 割を下回ると非表示。0 は常に表示します。</string>
+    <string name="status_adaptive_rank">表示優先度</string>
+    <string name="status_adaptive_low">低</string>
+    <string name="status_adaptive_normal">中</string>
+    <string name="status_adaptive_high">高</string>
+    <string name="status_adaptive_minimum">最小表示幅</string>
+    <string name="status_adaptive_minimum_hint">この幅を確保できないときは隠します。固定幅は指定値を使います。</string>
+    <string name="status_adaptive_fold">非表示の通知数</string>
+    <string name="status_adaptive_fold_hint">収まらない通知アイコンの数を +N で表示します。</string>
+    <string name="status_adaptive_contrast">コントラストの自動調整</string>
+    <string name="status_adaptive_contrast_hint">システムの明暗領域に合わせ、計測値やアイコンの文字に薄い影を付けます。</string>
+</resources>

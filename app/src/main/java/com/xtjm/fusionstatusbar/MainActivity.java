@@ -54,6 +54,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private android.view.View controlCenterPreviewTitle;
     private android.widget.Button controlCenterPushButton;
     private android.widget.Button controlCenterRegularModeButton;
+    private LinearLayout controlOrientationBar;
+    private android.widget.Button portraitCanvasButton, landscapeCanvasButton;
+    private android.widget.Button mediaPreviewButton, landscapePreviewButton;
     private android.widget.TextView controlCenterSummary;
     private android.widget.Switch controlCenterEnabledSwitch;
     private android.widget.Button controlCenterUndoButton;
@@ -189,6 +192,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (savedInstanceState != null) selectedPage = savedInstanceState.getInt(KEY_SELECTED_PAGE, 0);
         pendingAppLanguageRestore = copyPendingAppLanguage(savedInstanceState);
         runtimeConfigExchange = RuntimeConfigExchange.registerSettings(this);
+        FingerprintQuickOpenRuntime.publish(this, FingerprintQuickOpenConfig.read(this), null);
         MiscSystemConfigExchange.publish(this, MiscConfig.read(this));
         setContentView(com.xtjm.fusionstatusbar.R.layout.activity_main);
         installStartupOverlay();
@@ -588,6 +592,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             }
         });
         this.telemetrySettingsSummary = (android.widget.TextView) telemetryRow.getTag();
+        addDivider(personalizationCard);
+        addPreference(personalizationCard, getString(R.string.status_gestures), getString(R.string.status_gestures_hint),
+                this::showStatusGestures);
+        addDivider(personalizationCard);
+        addPreference(personalizationCard, getString(R.string.scenes_title), getString(R.string.scenes_hint),
+                this::showSceneRules);
         android.widget.LinearLayout notificationPage = newPage(root, 2, getString(R.string.ui_main_c99b62d26b));
         notificationPage.addView(sectionTitle(getString(R.string.ui_main_de61aa8e1c)));
         this.notificationPreview = new android.widget.LinearLayout(this);
@@ -627,6 +637,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         this.notificationListSummary = (android.widget.TextView) listRow.getTag();
         android.widget.LinearLayout controlCenterPage = newPage(root, 3, getString(R.string.ui_control_card_control_center));
         installControlCenterPage(controlCenterPage);
+        LinearLayout scenesCard = card();
+        addPreference(scenesCard, getString(R.string.scenes_title), getString(R.string.scenes_hint),
+                this::showSceneRules);
+        controlCenterPage.addView(scenesCard, controlCenterSectionParams());
         android.widget.LinearLayout miscellaneousPage = newPage(root, 4, getString(R.string.ui_main_1f251c8a07));
         miscellaneousPage.addView(sectionTitle(getString(R.string.gesture_navigation)));
         android.widget.LinearLayout gestureNavigationCard = card();
@@ -823,7 +837,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     private void installSecurityCenterOptions(LinearLayout page) {
         page.addView(sectionTitle(getString(R.string.ui_main_240e63fd16)));
-        android.widget.TextView hint = labelView(getString(R.string.ui_main_cde09a7a38),
+        android.widget.TextView hint = labelView(getString(R.string.ui_main_cde09a7a38, "13.8.0-261020.0.1"),
                 12f, false);
         hint.setTextColor(textSecondaryColor());
         page.addView(hint, matchWrap());
@@ -837,7 +851,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 group = card();
                 page.addView(group, matchWrap());
             }
-            android.widget.Switch toggle = addSwitch(group, getString(feature.title), getString(feature.summary),
+            String summary = feature == SecurityCenterFeature.BATTERY_DETAILS
+                    ? getString(feature.summary, "--") : getString(feature.summary);
+            android.widget.Switch toggle = addSwitch(group, getString(feature.title), summary,
                     initial.isEnabled(feature), enabled -> setSecurityFeature(feature, enabled));
             securityFeatureSwitches.put(feature, toggle);
             if (feature == SecurityCenterFeature.SCREEN_ON_TIME)
@@ -1017,6 +1033,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         controlCenterPreviewTitle = sectionTitle(getString(R.string.ui_main_a0fb38c3ab));
         page.addView(controlCenterPreviewTitle);
         controlCenterGridPanel = controlCenterCard();
+        controlOrientationBar = new LinearLayout(this);
+        portraitCanvasButton = controlCenterButton(getString(R.string.cc_portrait_canvas), false,
+                view -> controlCenterSettingsPage.selectLandscape(false, this));
+        landscapeCanvasButton = controlCenterButton(getString(R.string.cc_landscape_canvas), false,
+                view -> controlCenterSettingsPage.selectLandscape(true, this));
+        addControlCenterAction(controlOrientationBar, portraitCanvasButton, false);
+        addControlCenterAction(controlOrientationBar, landscapeCanvasButton, true);
+        controlCenterGridPanel.addView(controlOrientationBar, matchWrap());
         LinearLayout modeBar = new LinearLayout(this);
         modeBar.setPadding(dp(4), dp(4), dp(4), dp(4));
         modeBar.setBackground(rounded(inputColor(), dp(14)));
@@ -1033,6 +1057,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         controlCenterGridPanel.addView(controlCenterCanvasSummary, matchWrap());
         controlCenterGridEditor = controlCenterSettingsPage.createGridEditor(this);
         controlCenterGridPanel.addView(controlCenterGridEditor, matchWrap());
+        landscapePreviewButton = addPageButton(controlCenterGridPanel, getString(R.string.cc_landscape_preview), true,
+                () -> showControlCanvasPreview(false));
+        mediaPreviewButton = addPageButton(controlCenterGridPanel, getString(R.string.cc_media_preview), true,
+                () -> showControlCanvasPreview(true));
         android.widget.TextView gestureHint = labelView(getString(R.string.ui_main_21060eb7c7), 12f, false);
         gestureHint.setTextColor(textSecondaryColor());
         gestureHint.setPadding(0, dp(10), 0, dp(12));
@@ -1078,14 +1106,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         referenceHint.setTextColor(textSecondaryColor());
         referenceHint.setPadding(0, dp(6), 0, dp(12));
         reference.addView(referenceHint, matchWrap());
-        controlCenterActualPreview = new ControlCenterActualEditor(this, new ControlCenterActualEditor.Listener() {
-            @Override public void onTileClicked(String spec) {}
-            @Override public void onTileMoved(String source, String destination) {}
-            @Override public void onTileMovedToEnd(String source) {}
-            @Override public void onTileMovedToPosition(String source, float x, float y) {}
-        });
+        controlCenterActualPreview = new ControlCenterActualEditor(this);
         controlCenterActualPreview.setBackground(rounded(android.graphics.Color.rgb(15, 16, 18), dp(12)));
-        controlCenterActualPreview.setEditingEnabled(false);
         controlCenterActualPreview.setVisibility(View.GONE);
         reference.addView(controlCenterActualPreview, matchWrap());
         controlCenterActualSummary = labelView(getString(R.string.ui_main_715c9f42d2), 12f, false);
@@ -1228,11 +1250,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
         com.xtjm.fusionstatusbar.ControlCenterConfig draft = controlCenterSettings();
         com.xtjm.fusionstatusbar.ControlCenterLayoutPlan plan = com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.decode(draft.layoutPlan);
-        if (plan != null && (!plan.regular.validate().isEmpty() || !plan.compact.validate().isEmpty())) {
+        ControlCenterLayoutPlan landscape = ControlCenterLayoutPlan.decode(draft.landscapePlan);
+        if (plan != null && (!plan.regular.validate().isEmpty() || !plan.compact.validate().isEmpty())
+                || landscape != null && (!landscape.regular.validate().isEmpty() || !landscape.compact.validate().isEmpty())) {
             android.widget.Toast.makeText(this, getString(R.string.ui_main_2226343fe1), Toast.LENGTH_LONG).show();
         } else {
             if (plan != null) {
-                plan = plan.forPublication(this.isCompactControlCenter());
+                plan = plan.forPublication(controlCenterSettingsPage.portraitCompact());
                 draft = draft.withLayoutPlan(plan.encode());
                 ModuleLog.i("FusionStatusBar", "control-center publish canvas="
                         + plan.runtimeLayout + " columns="
@@ -1338,8 +1362,20 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private LayoutPresetController presetController() {
         if (presetController == null) presetController = new LayoutPresetController(this,
                 new LayoutPresetController.Host() {
+                    @Override public boolean canRename(String id, String name) {
+                        try { config.scenes.presetChanged(id, name); return true; }
+                        catch (IllegalArgumentException tooLarge) { return false; }
+                    }
+                    @Override public void presetChanged(String id, String name) {
+                        try {
+                            SceneConfig next = config.scenes.presetChanged(id, name);
+                            if (next != config.scenes) update(config.withScenes(next));
+                        } catch (IllegalArgumentException tooLarge) {
+                            Toast.makeText(MainActivity.this, R.string.scene_too_large, Toast.LENGTH_LONG).show();
+                        }
+                    }
                     @Override public ControlCenterConfig draft() { return controlCenterSettingsPage.draft(); }
-                    @Override public boolean compact() { return controlCenterSettingsPage.compact(); }
+                    @Override public boolean compact() { return controlCenterSettingsPage.portraitCompact(); }
                     @Override public boolean canEdit() {
                         return settingsLoaded && controlCenterSettingsPage != null && !controlCenterSaving
                                 && !configRestoring && !configWriteInFlight && !pendingSettingsSave;
@@ -1529,6 +1565,51 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     @Override public void showPairCreation() { showAddControlPairDialog(); }
+
+    @Override public void editTileAction(String id, String spec, boolean duplicate) {
+        ControlCenterLayoutPlan.Item source = id == null ? null : findControlGridItem(id);
+        if (id != null && (source == null || source.locked || !source.containsSpec(spec))) {
+            rejectPageEdit(getString(R.string.ui_control_page_locked_error));
+            return;
+        }
+        boolean compact = isCompactControlCenter();
+        boolean landscape = controlCenterSettingsPage.landscape();
+        boolean create = source == null || duplicate;
+        String target = create ? ShortcutTileConfig.newId() : spec;
+        var initial = source == null ? ShortcutTileConfig.Binding.empty()
+                : ShortcutTileConfig.read(controlCenterSettings().shortcutActions)
+                        .getOrDefault(spec, ShortcutTileConfig.Binding.empty());
+        ShortcutTileEditor.edit(this, ShortcutTileConfig.isCustom(target), initial, binding -> {
+            ControlCenterLayoutPlan.Item current = id == null ? null : findControlGridItem(id);
+            if (compact != isCompactControlCenter() || landscape != controlCenterSettingsPage.landscape()
+                    || id != null && (current == null || current.locked || !current.containsSpec(spec))) {
+                rejectPageEdit(getString(R.string.shortcut_tile_unavailable));
+                return false;
+            }
+            ControlCenterConfig settings = controlCenterSettings();
+            String encoded = ShortcutTileConfig.put(settings.shortcutActions, target, binding);
+            if (encoded == null) {
+                rejectPageEdit(getString(R.string.shortcut_tile_size_error));
+                return false;
+            }
+            ControlCenterConfig next = settings.withShortcutActions(encoded);
+            if (create) {
+                ControlCenterLayoutPlan plan = currentControlGridPlan();
+                ControlCenterLayoutPlan.Item item = ControlCenterLayoutPlan.Item.tile(target, -1, -1,
+                        source == null ? 2 : source.width, source == null ? 1 : source.height);
+                if (source != null) item = item.withShape(source.shape, source.cornerRadius);
+                plan = plan.withItem(compact, item);
+                if (!plan.mode(compact).validate().isEmpty()
+                        || plan.resolve(compact, null).items.size() != plan.mode(compact).items.size()) {
+                    rejectPageEdit(getString(R.string.ui_control_page_space_error));
+                    return false;
+                }
+                next = controlCenterSettingsPage.withCanvasPlan(next, plan.encode());
+            }
+            updateControlCenterDraft(next);
+            return true;
+        });
+    }
     @Override public boolean suppressPageSelection() { return suppressEditorSelection; }
     @Override public void persistPageSelection() { persistEditorSession(); }
 
@@ -1696,6 +1777,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     private ControlCenterCapturedStyle controlTileStyle(String spec) {
+        if (ShortcutTileConfig.isCustom(spec)) {
+            var shortcut = ShortcutTileConfig.read(controlCenterSettings().shortcutActions).get(spec);
+            if (shortcut != null) return new ControlCenterCapturedStyle(shortcut);
+        }
         ControlCenterCapturedStyle captured = controlCenterActualPreview == null ? null : controlCenterActualPreview.capturedStyle(spec);
         ControlCenterAppTiles.Entry entry = ControlCenterAppTiles.find(controlCenterAppTiles, spec);
         if (captured != null) return entry == null ? captured : captured.withFallbackIcon(entry.icon);
@@ -1722,7 +1807,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         specs.addAll(settings.orderedSpecs());
         specs.addAll(java.util.Arrays.asList(settings.hidden.split(",")));
         specs.add(ControlCenterComponentSpec.FIVE_G);
-        ControlCenterLayoutPlan stored = ControlCenterLayoutPlan.decode(settings.layoutPlan);
+        ControlCenterLayoutPlan stored = ControlCenterLayoutPlan.decode(settings.planFor(controlCenterSettingsPage.landscape()));
         if (stored != null) {
             for (ControlCenterLayoutPlan.Mode mode : new ControlCenterLayoutPlan.Mode[] {stored.regular, stored.compact}) {
                 for (ControlCenterLayoutPlan.Item item : mode.items) specs.addAll(item.specs());
@@ -1779,7 +1864,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     private com.xtjm.fusionstatusbar.ControlCenterLayoutPlan currentControlGridPlan() {
         return com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.fromConfig(
-                controlCenterSettings(), availableControlGridSpecs());
+                controlCenterSettings(), availableControlGridSpecs(), controlCenterSettingsPage.landscape());
     }
 
     private void refreshControlCenterGridEditor() {
@@ -1795,12 +1880,61 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             this.controlCenterCompactModeButton.setSelected(this.isCompactControlCenter());
         }
         com.xtjm.fusionstatusbar.ControlCenterConfig settings = controlCenterSettings();
+        boolean landscape = controlCenterSettingsPage.landscape();
+        controlOrientationBar.setVisibility(settings.landscapePlan.isEmpty() ? View.GONE : View.VISIBLE);
+        styleControlCenterButton(portraitCanvasButton, !landscape);
+        styleControlCenterButton(landscapeCanvasButton, landscape);
+        portraitCanvasButton.setSelected(!landscape);
+        landscapeCanvasButton.setSelected(landscape);
+        this.controlCenterGridEditor.setSnapGuides(settings.snapGuides);
         this.controlCenterGridEditor.setGeometry(settings.spacing, settings.cornerRadius);
         this.controlCenterGridEditor.setMaterialStrength(settings.cardBlur, settings.tileBlur);
         this.controlCenterGridEditor.setSurface(settings.surface);
         this.controlCenterGridEditor.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
         if (controlCenterWallpaperWorkspace != null) controlCenterWallpaperWorkspace.setBackgroundStrength(settings.backgroundBlur);
         com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.Resolved resolved = currentControlGridPlan().resolve(this.isCompactControlCenter(), availableControlGridSpecs());
+        this.controlCenterGridEditor.setLandscapePanels(landscape ? settings : null, resolved.mode, isCompactControlCenter());
+        MiuixControls.buttonVisibility(landscapePreviewButton, landscape ? View.VISIBLE : View.GONE);
+        MiuixControls.buttonVisibility(mediaPreviewButton, settings.collapseMedia && resolved.items.stream()
+                .anyMatch(item -> !item.hidden && ControlCenterComponentSpec.MEDIA.equals(item.firstSpec))
+                ? View.VISIBLE : View.GONE);
+        String selection = controlCenterSettingsPage.selection();
+        this.controlCenterGridEditor.setCells(resolved.mode.columns, controlGridCells(settings, resolved.mode));
+        this.controlCenterGridEditor.restoreSelection(selection);
+    }
+
+    private void showControlCanvasPreview(boolean folded) {
+        ControlCenterConfig settings = controlCenterSettings();
+        ControlCenterLayoutPlan.Mode mode = currentControlGridPlan().resolveVisible(
+                isCompactControlCenter(), availableControlGridSpecs()).mode;
+        showPageDialog(getString(folded ? R.string.cc_media_preview : R.string.cc_landscape_preview), content -> {
+            if (controlCenterSettingsPage.landscape()) {
+                for (boolean right : new boolean[]{false, true}) {
+                    addPageSectionLabel(content, getString(right ? R.string.cc_side_right : R.string.cc_side_left));
+                    var panel = ControlCenterLandscapeLayout.forPanel(settings, mode, right,
+                            java.util.Collections.emptySet(), java.util.Collections.emptyMap(), isCompactControlCenter());
+                    addControlCanvasPreview(content, settings, folded ? ControlCenterMediaLayout.folded(panel) : panel);
+                }
+            } else addControlCanvasPreview(content, settings, folded ? ControlCenterMediaLayout.folded(mode) : mode);
+        });
+    }
+
+    private void addControlCanvasPreview(LinearLayout content, ControlCenterConfig settings, ControlCenterLayoutPlan.Mode mode) {
+        var preview = new ControlCenterGridEditor(this, new ControlCenterGridEditor.Listener() {
+            @Override public void onItemClicked(String id) { }
+            @Override public void onItemMoved(String id, int x, int y) { }
+        });
+        preview.setEnabled(false);
+        preview.setGeometry(settings.spacing, settings.cornerRadius);
+        preview.setMaterialStrength(settings.cardBlur, settings.tileBlur);
+        preview.setSurface(settings.surface);
+        preview.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
+        preview.setCells(mode.columns, controlGridCells(settings, mode));
+        content.addView(preview, matchWrap());
+    }
+
+    private java.util.ArrayList<ControlCenterGridEditor.Cell> controlGridCells(
+            ControlCenterConfig settings, ControlCenterLayoutPlan.Mode resolved) {
         java.util.ArrayList<com.xtjm.fusionstatusbar.ControlCenterGridEditor.Cell> cells = new java.util.ArrayList<>();
         for (com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.Item item : resolved.items) {
         if (item.type == ControlCenterLayoutPlan.Type.GROUP) {
@@ -1830,10 +1964,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
         cells.sort(java.util.Comparator.comparingInt(
                 (com.xtjm.fusionstatusbar.ControlCenterGridEditor.Cell cell) -> cell.zIndex));
-        String selection = controlCenterSettingsPage == null
-                ? "" : controlCenterSettingsPage.selection();
-        this.controlCenterGridEditor.setCells(resolved.mode.columns, cells);
-        this.controlCenterGridEditor.restoreSelection(selection);
+        return cells;
     }
 
     private void syncGridFromActualLayout() {
@@ -1845,8 +1976,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             return;
         }
         com.xtjm.fusionstatusbar.ControlCenterConfig settings = controlCenterSettings();
-        com.xtjm.fusionstatusbar.ControlCenterLayoutPlan plan = com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.fromConfig(settings, captured);
-        updateControlCenterDraft(settings.withLayoutPlan(plan.encode()));
+        com.xtjm.fusionstatusbar.ControlCenterLayoutPlan plan = com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.fromConfig(
+                settings, captured, controlCenterSettingsPage.landscape());
+        updateControlCenterDraft(controlCenterSettingsPage.withCanvasPlan(settings, plan.encode()));
     }
 
     private void importActualControlCenterDraft() {
@@ -1884,10 +2016,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private void applyControlGridPlan(ControlCenterLayoutPlan next, Integer spacing) {
         com.xtjm.fusionstatusbar.ControlCenterConfig settings = controlCenterSettings();
         java.lang.String encoded = next.encode();
-        if (encoded.equals(settings.layoutPlan) && (spacing == null || spacing == settings.spacing)) {
+        if (encoded.equals(settings.planFor(controlCenterSettingsPage.landscape()))
+                && (spacing == null || spacing == settings.spacing)) {
             return;
         }
-        updateControlCenterDraft((spacing == null ? settings : settings.withSpacing(spacing)).withLayoutPlan(encoded));
+        updateControlCenterDraft(controlCenterSettingsPage.withCanvasPlan(
+                spacing == null ? settings : settings.withSpacing(spacing), encoded));
     }
 
     private void undoControlGridChange() {
@@ -2030,24 +2164,26 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         specs.removeIf(spec -> mode.items.stream().anyMatch(item -> item.containsSpec(spec)));
         specs.sort(java.util.Comparator.comparingInt(spec ->
                 ControlCenterComponentSpec.isSpecial(spec) ? 2 : spec.startsWith("custom(") ? 1 : 0));
-        String[] labels = new String[specs.size() + 2];
+        String[] labels = new String[specs.size() + 3];
         boolean hasCapture = controlCenterActualPreview != null && controlCenterActualPreview.hasTileLayout();
         java.util.List<String> capturedComponents = hasCapture ? controlCenterActualPreview.capturedComponents()
                 : java.util.Collections.emptyList();
         labels[0] = getString(R.string.ui_main_11a77556d9);
         labels[1] = getString(R.string.ui_main_75c60a4d4b);
+        labels[2] = getString(R.string.shortcut_tile_add);
         for (int index = 0; index < specs.size(); index++) {
-            labels[index + 2] = addControlItemLabel(specs.get(index), capturedComponents, hasCapture);
+            labels[index + 3] = addControlItemLabel(specs.get(index), capturedComponents, hasCapture);
         }
         showControlChoiceSheet(getString(R.string.ui_main_96f9752b2d), labels,
-                index -> addControlItemIcon(index < 2 ? "" : specs.get(index - 2)), index -> {
+                index -> addControlItemIcon(index < 3 ? "" : specs.get(index - 3)), index -> {
             if (index == 0) showAddControlPairDialog();
             else if (index == 1) {
                 String id = "group:" + java.util.UUID.randomUUID();
                 applyControlGridPlan(currentControlGridPlan().withItem(isCompactControlCenter(),
                         ControlCenterLayoutPlan.Item.group(id, ControlCenterGroupData.empty(), -1, -1, 2, 2)));
                 if (controlCenterSettingsPage != null) controlCenterSettingsPage.showItemProperties(id, MainActivity.this);
-            } else addTileToBlankGrid(specs.get(index - 2));
+            } else if (index == 2) editTileAction(null, null, false);
+            else addTileToBlankGrid(specs.get(index - 3));
         });
     }
 
@@ -2349,6 +2485,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     @Override public java.lang.String tileLabel(java.lang.String spec) {
+        if (ShortcutTileConfig.isCustom(spec)) {
+            var shortcut = ShortcutTileConfig.read(controlCenterSettings().shortcutActions).get(spec);
+            return shortcut == null ? getString(R.string.shortcut_tile_title) : shortcut.name();
+        }
         ControlCenterAppTiles.Entry applicationTile = ControlCenterAppTiles.find(controlCenterAppTiles, spec);
         if (applicationTile != null) return applicationTile.label + (applicationTile.application.equals(applicationTile.label)
                 ? "" : " · " + applicationTile.application);
@@ -3045,7 +3185,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         android.widget.LinearLayout heading = new android.widget.LinearLayout(this);
         heading.setGravity(16);
         heading.addView(labelView(title, 16.0f, false), new android.widget.LinearLayout.LayoutParams(0, -2, 1.0f));
-        final android.widget.TextView valueLabel = labelView(value + suffix, 13.0f, false);
+        final android.widget.TextView valueLabel = labelView(getString(R.string.format_value_unit, value, suffix), 13.0f, false);
         valueLabel.setTextColor(accentColor());
         heading.addView(valueLabel, new android.widget.LinearLayout.LayoutParams(-2, -2));
         row.addView(heading, matchWrap());
@@ -3063,7 +3203,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             @Override // android.widget.SeekBar.OnSeekBarChangeListener
             public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = minimum + progress;
-                valueLabel.setText(selected + suffix);
+                valueLabel.setText(getString(R.string.format_value_unit, selected, suffix));
                 if (fromUser && !com.xtjm.fusionstatusbar.MainActivity.this.updating) {
                     update.apply(selected);
                 }
@@ -3240,14 +3380,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
         this.fusionSettingsSummary.setText(getString(R.string.language_fusion_summary, config.iconScale, config.strokeScale, config.wifiIcon ? getString(R.string.ui_main_bd598c6d89) : getString(R.string.ui_main_b07eaccec9)));
         this.layoutSettingsSummary.setText(getString(R.string.language_layout_summary, config.doubleRow ? getString(R.string.ui_main_d90efbc7b3) : getString(R.string.ui_main_2ae991695d), shortPosition(config.fusionSide, config.fusionRow), shortPosition(config.systemSide, config.systemRow), config.statusBarHeight));
-        this.clockSettingsSummary.setText((this.config.customClock ? getString(R.string.ui_main_471daad874) : getString(R.string.ui_main_03e973a353)) + (this.config.showWeather ? getString(R.string.ui_main_7eb2141d59) : ""));
+        this.clockSettingsSummary.setText(getString(R.string.format_clock_summary,
+                getString(this.config.customClock ? R.string.ui_main_471daad874 : R.string.ui_main_03e973a353),
+                this.config.showWeather ? getString(R.string.ui_main_7eb2141d59) : ""));
         int enabled = 0;
         for (int metric = 0; metric < 3; metric++) {
             if (this.config.telemetry.enabled(metric)) {
                 enabled++;
             }
         }
-        this.telemetrySettingsSummary.setText(getString(R.string.language_telemetry_summary, enabled));
+        this.telemetrySettingsSummary.setText(getResources().getQuantityString(
+                R.plurals.language_telemetry_summary, enabled, enabled));
         if (this.controlCenterSummary != null) {
             ControlCenterConfig control = controlCenterSettings();
             ControlCenterLayoutPlan.Mode mode = currentControlGridPlan().mode(isCompactControlCenter());
@@ -3259,10 +3402,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             boolean pending = hasPendingControlCenterDraft();
             String applicationSummary = controlCenterApplicationSummary();
             boolean retryApplication = !pending && editorPage.canRetryApplication();
-            controlCenterSummary.setText(getString(R.string.language_control_summary, mode.columns, control.tileScale, control.cornerRadius, control.spacing));
+            controlCenterSummary.setText(getResources().getQuantityString(R.plurals.language_control_summary,
+                    mode.columns, mode.columns, control.tileScale, control.cornerRadius, control.spacing));
             controlCenterCanvasSummary.setText(hidden > 0
-                    ? getString(R.string.language_canvas_summary_hidden, modeName, mode.columns, mode.items.size() - hidden, hidden)
-                    : getString(R.string.language_canvas_summary, modeName, mode.columns, mode.items.size()));
+                    ? getResources().getQuantityString(R.plurals.language_canvas_summary_hidden,
+                            mode.columns, modeName, mode.columns, mode.items.size() - hidden, hidden)
+                    : getResources().getQuantityString(R.plurals.language_canvas_summary,
+                            mode.columns, modeName, mode.columns, mode.items.size()));
             controlCenterPublishHint.setText(controlCenterSaving ? getString(R.string.editor_saving)
                     : controlCenterSaveFailed ? getString(R.string.editor_save_failed)
                     : pending && !control.enabled
@@ -3461,7 +3607,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             @Override // android.widget.SeekBar.OnSeekBarChangeListener
             public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int scale = progress + 50;
-                value.setText(scale + "%");
+                value.setText(getString(R.string.format_percent, scale));
                 if (fromUser && !com.xtjm.fusionstatusbar.MainActivity.this.updating) {
                     com.xtjm.fusionstatusbar.MainActivity.this.update(update.apply(scale));
                 }
@@ -3706,6 +3852,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
     }
 
+    FusionConfig sceneBase() { return config; }
+
+    private void showSceneRules(View anchor) { SceneEditor.rules(this); }
+    private void showStatusGestures(View anchor) { SceneEditor.gestures(this); }
+
     public void update(com.xtjm.fusionstatusbar.FusionConfig next) {
         if (configRestoring) return;
         this.saveHandler.removeCallbacks(this.saveSettings);
@@ -3801,7 +3952,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     private void setScale(int seekId, int valueId, int scale) {
         ((android.widget.SeekBar) findViewById(seekId)).setProgress(scale - 50);
-        ((android.widget.TextView) findViewById(valueId)).setText(scale + "%");
+        ((android.widget.TextView) findViewById(valueId)).setText(getString(R.string.format_percent, scale));
     }
 
     private void setSpanOffset(int seekId, int valueId, int offset, int limit, boolean horizontal) {
@@ -3962,6 +4113,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
         java.lang.String str4 = format;
         applyPreviewPosition(view, from.clockSide, from.clockRow, max, iArr5, false);
+        android.widget.TextView notificationPreview = (android.widget.TextView) view2;
+        notificationPreview.setText(mainActivity.config.telemetry.adaptive.fold()
+                ? StatusNotificationOverflow.preview(
+                        max - iArr5[from.notificationSide][from.notificationRow] - mainActivity.dp(6),
+                        notificationPreview.getPaint()) : "●  ●  ●");
         applyPreviewPosition(view2, from.notificationSide, from.notificationRow, max, iArr5, false);
         applyPreviewPosition(view3, from.systemSide, from.systemRow, max, iArr5, false);
         com.xtjm.fusionstatusbar.StatusPairView[] statusPairViewArr = new com.xtjm.fusionstatusbar.StatusPairView[3];
@@ -3978,7 +4134,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             com.xtjm.fusionstatusbar.StatusPairView statusPairView = (com.xtjm.fusionstatusbar.StatusPairView) frameLayout3.findViewWithTag(str5);
             java.lang.String str6 = appendWeather;
             android.view.View findViewWithTag4 = findViewWithTag2;
-            if (!mainActivity.config.telemetry.enabled(i4)) {
+            if (!TelemetryReadings.SAMPLE.shouldShow(i4, mainActivity.config.telemetry, false)) {
                 if (statusPairView != null) {
                     statusPairView.setVisibility(View.GONE);
                 }
@@ -3992,6 +4148,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 android.widget.FrameLayout frameLayout5 = frameLayout3;
                 frameLayout = frameLayout5;
                 statusPairView.setLines(com.xtjm.fusionstatusbar.TelemetryReadings.SAMPLE.textFor(i4, mainActivity.config.telemetry, java.util.Locale.getDefault()));
+                statusPairView.setTint(android.graphics.Color.WHITE, mainActivity.config.telemetry.adaptive.contrast());
                 statusPairView.setSize(mainActivity.config.telemetry.textSizeFor(i4, mainActivity.config.statusBarHeight, mainActivity.config.doubleRow));
                 statusPairView.setBold(mainActivity.config.telemetry.bold(i4));
                 statusPairView.setLineSpacing(mainActivity.config.telemetry.lineSpacing(i4));
@@ -4085,7 +4242,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                         i11 = i19;
                     }
                     dp4 = dp5;
-                    int[] allocate = com.xtjm.fusionstatusbar.StatusBarWidthAllocator.allocate(java.lang.Math.max(0, (max - iArr5[i9][i10]) - dp5), iArr14);
+                    int[] allocate = StatusBarWidthAllocator.allocatePreview(
+                            Math.max(0, (max - iArr5[i9][i10]) - dp5), iArr14, iArr15,
+                            mainActivity.config.telemetry, mainActivity.getResources().getDisplayMetrics().density);
                     for (int i110 = 0; i110 < i12; i110++) {
                         iArr11[iArr15[i110]] = allocate[i110];
                     }
@@ -4388,7 +4547,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         android.widget.Toast.makeText(this, result ? com.xtjm.fusionstatusbar.R.string.restart_systemui_success : com.xtjm.fusionstatusbar.R.string.restart_systemui_failed, Toast.LENGTH_LONG).show();
     }
 
-    private static boolean runRootCommand(java.lang.String command) {
+    static boolean runRootCommand(java.lang.String command) {
         try {
             java.lang.Process process2 = new java.lang.ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
             if (process2.waitFor(8L, java.util.concurrent.TimeUnit.SECONDS)) {

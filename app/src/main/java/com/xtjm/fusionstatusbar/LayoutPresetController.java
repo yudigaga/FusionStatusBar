@@ -23,6 +23,8 @@ final class LayoutPresetController implements AutoCloseable {
         boolean compact();
         boolean canEdit();
         void loadPreset(ControlCenterConfig config, boolean compact);
+        default void presetChanged(String id, String name) { }
+        default boolean canRename(String id, String name) { return true; }
     }
     private interface Action { void run() throws IOException; }
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> {
@@ -90,7 +92,16 @@ final class LayoutPresetController implements AutoCloseable {
                             else message(R.string.backup_busy);
                             break;
                         case 1: nameDialog(R.string.preset_rename, preset.name,
-                                name -> mutate(() -> store.rename(preset.id, name), R.string.preset_saved)); break;
+                                name -> {
+                                    if (!host.canRename(preset.id, name.trim())) {
+                                        message(R.string.scene_too_large);
+                                        return;
+                                    }
+                                    mutate(() -> {
+                                        store.rename(preset.id, name);
+                                        deliver(() -> host.presetChanged(preset.id, name.trim()));
+                                    }, R.string.preset_saved);
+                                }); break;
                         case 2: nameDialog(R.string.preset_copy, "",
                                 name -> mutate(() -> store.copy(preset.id, name), R.string.preset_saved)); break;
                         default:
@@ -98,7 +109,7 @@ final class LayoutPresetController implements AutoCloseable {
                                 dialog = miuix.confirm(activity.getString(R.string.preset_delete),
                                         activity.getString(R.string.preset_delete_confirmation, preset.name),
                                         activity.getString(R.string.preset_delete), () -> {
-                                            mutate(() -> store.delete(preset.id), R.string.preset_deleted);
+                                            delete(preset.id);
                                             return true;
                                         });
                                 break;
@@ -107,10 +118,17 @@ final class LayoutPresetController implements AutoCloseable {
                                     .setMessage(activity.getString(R.string.preset_delete_confirmation, preset.name))
                                     .setNegativeButton(R.string.backup_cancel, null)
                                     .setPositiveButton(R.string.preset_delete, (confirmation, button) ->
-                                            mutate(() -> store.delete(preset.id), R.string.preset_deleted)).create();
+                                            delete(preset.id)).create();
                             dialog.show();
                     }
                 });
+    }
+
+    private void delete(String id) {
+        mutate(() -> {
+            store.delete(id);
+            deliver(() -> host.presetChanged(id, null));
+        }, R.string.preset_deleted);
     }
 
     private void nameDialog(int title, String current, java.util.function.Consumer<String> submit) {

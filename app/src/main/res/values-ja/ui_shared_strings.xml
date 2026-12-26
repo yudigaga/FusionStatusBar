@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">&quot;冷却ファンをアンロック（UI）&quot;</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">&quot;充電機能をアンロック&quot;</string>
     <string name="ui_shared_1ed667a339" formatted="false">&quot;10秒の待機を省略&quot;</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">&quot;その他&quot;</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">&quot;ツールボックスの照準項目を表示します。効果はゲームと端末に依存します&quot;</string>
     <string name="ui_shared_21fccda712" formatted="false">&quot;端末本来の検出センサーが必要です。検出の有効化やプライバシー規約への同意は自動で行いません&quot;</string>
     <string name="ui_shared_238c876296" formatted="false">&quot;省電力&quot;</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">&quot;プライバシーとセキュリティ&quot;</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">&quot;電池情報ページに、前回の満充電以降の参考統計を表示します。表示単位を調整できます&quot;</string>
     <string name="ui_shared_4c17aca43f" formatted="false">&quot;セキュリティアプリの設定にスマートのぞき見防止の項目を表示します。実際の効果は画面とシステムサービスに依存します&quot;</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">&quot;ホストが読み取れる実測データを表示し、不明な値は -- と表示します&quot;</string>
+    <string name="ui_shared_4d557baa9b">&quot;ホストが読み取れる実測データを表示し、不明な値は %1$s と表示します&quot;</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">&quot;ポータブルホットスポット&quot;</string>
     <string name="ui_shared_599fbf62ae" formatted="false">&quot;機内モード&quot;</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">&quot;専用映像チップ強化をアンロック（UI）&quot;</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">&quot;端末本来の起動高速化経路を有効にします。実際の起動時間は端末とゲームに依存します&quot;</string>
     <string name="ui_shared_76e92ed58d" formatted="false">&quot;バイパス充電 Plus をアンロック&quot;</string>
     <string name="ui_shared_7764d15031" formatted="false">&quot;画面表示のみです。実際の音響効果は端末の実装に依存します&quot;</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">&quot;設定&quot;</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">&quot;ビデオツールボックス&quot;</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">&quot;現在の選択&quot;</string>
     <string name="ui_shared_8007bed79c" formatted="false">&quot;シネマモードをアンロック&quot;</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">&quot;超解像をアンロック&quot;</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">&quot;Bluetooth&quot;</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">&quot;左側の2段目&quot;</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">&quot;通知パネル&quot;</string>
     <string name="ui_shared_cb42d4c338" formatted="false">&quot;実際の表示効果はパネルとゲームに依存します&quot;</string>
     <string name="ui_shared_cdf423572b" formatted="false">&quot;端末本来の充電設定を表示します。実際の充電機能はハードウェアに依存します&quot;</string>
     <string name="ui_shared_cfa348a535" formatted="false">&quot;ライト&quot;</string>
@@ -93,6 +90,5 @@
     <string name="ui_shared_ee63545459" formatted="false">&quot;3秒起動をアンロック（王者荣耀）&quot;</string>
     <string name="ui_shared_f20e26a53c" formatted="false">&quot;自動車事故検知をアンロック&quot;</string>
     <string name="ui_shared_f62b976896" formatted="false">&quot;、折りたたみ済み&quot;</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">&quot;ステータスバー&quot;</string>
 </resources>
 

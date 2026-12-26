@@ -585,7 +585,7 @@ final class SystemMenuHooks {
 
     private static int dimension(Context context, String name, int fallback) {
         for (String pkg : new String[] {context.getPackageName(), "miui.systemui.plugin", "com.android.systemui"}) {
-            int id = context.getResources().getIdentifier(name, "dimen", pkg);
+            int id = HostResourceIds.find(context.getResources(), name, "dimen", pkg);
             if (id != 0) return context.getResources().getDimensionPixelSize(id);
         }
         return fallback;

@@ -89,7 +89,7 @@ def class_descriptor(name):
 
 def verify(project_root, apk, mapping):
     gradle = (project_root / "app/build.gradle").read_text(encoding="utf-8-sig")
-    namespace_match = re.search(r'\bnamespace\s+["\']([^"\']+)["\']', gradle)
+    namespace_match = re.search(r'\bnamespace(?:\s*=\s*|\s+)["\']([^"\']+)["\']', gradle)
     require(namespace_match, "Source Android namespace is missing")
     namespace = namespace_match.group(1)
     mapping_text = mapping.read_text(encoding="utf-8-sig")

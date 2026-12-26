@@ -137,9 +137,9 @@ final class ControlCenterMaterialSession {
     }
 
     void release() {
-        restoreComponentBackground(null);
-        restoreCardBackground();
-        restoreShapeClip();
+        RuntimeCleanup.run("component background", () -> restoreComponentBackground(null));
+        RuntimeCleanup.run("card background", this::restoreCardBackground);
+        RuntimeCleanup.run("component outline", this::restoreShapeClip);
     }
 
     boolean empty() {

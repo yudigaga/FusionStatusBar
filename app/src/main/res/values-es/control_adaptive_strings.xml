@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">Vertical</string>
+    <string name="cc_landscape_canvas">Horizontal</string>
+    <string name="cc_landscape_preview">Vista previa de los paneles horizontales</string>
+    <string name="cc_separate_landscape">Diseño horizontal independiente</string>
+    <string name="cc_landscape_summary">Empieza con una copia del diseño actual. Al desactivarlo se usa el diseño vertical.</string>
+    <string name="cc_panel_side">Panel horizontal</string>
+    <string name="cc_side_auto">Predeterminado</string>
+    <string name="cc_side_left">Izquierdo</string>
+    <string name="cc_side_right">Derecho</string>
+    <string name="cc_snap_guides">Ajustar al arrastrar</string>
+    <string name="cc_snap_summary">Muestra guías y ajusta a bordes, centros y espacios iguales.</string>
+    <string name="cc_collapse_media">Ocultar el reproductor inactivo</string>
+    <string name="cc_media_summary">Oculta la tarjeta si no hay reproducción y la restaura al reanudarla.</string>
+    <string name="cc_adaptive_glass">Cristal según el fondo</string>
+    <string name="cc_media_preview">Vista previa sin reproducción</string>
+</resources>

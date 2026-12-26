@@ -7,6 +7,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
@@ -63,11 +64,10 @@ import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
 import java.util.Locale
 
-/** Compose desktop settings; all persisted values still use the existing launcher protocol. */
 class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseable {
     private enum class Panel { HIDDEN, EDITOR, ACTIONS, APPS, ACTIVITY_APPS, ACTIVITIES, SHORTCUTS, TOGGLES,
-        BACK_STYLES, BACK_BACKGROUND, BACK_ARROW, BACK_DISTANCE, BACK_DELAY }
-    private data class Shortcut(val target: String, val label: String, val packageName: String)
+        BACK_STYLES, BACK_BACKGROUND, BACK_ARROW, BACK_DISTANCE, BACK_DELAY,
+        QUICK_OPEN, QUICK_OPEN_ENTRY }
 
     private var config by mutableStateOf(DesktopConfig.read(activity))
     private var draft by mutableStateOf(config)
@@ -83,13 +83,21 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
     private var hiddenDraft by mutableStateOf<Set<String>>(emptySet())
     private var apps by mutableStateOf<List<DesktopAppCatalog.App>>(emptyList())
     private var activities by mutableStateOf<List<DesktopAppCatalog.ActivityEntry>>(emptyList())
-    private var shortcuts by mutableStateOf<List<Shortcut>>(emptyList())
+    private var shortcuts by mutableStateOf<List<DesktopShortcutCatalog.Choice>>(emptyList())
     private var loading by mutableStateOf(false)
     private val actionIds = activity.resources.getIntArray(R.array.desktop_gesture_action_values)
     private val actionLabels = activity.resources.getStringArray(R.array.desktop_gesture_actions)
     private val toggleIds = activity.resources.getIntArray(R.array.desktop_toggle_values)
     private val toggleLabels = activity.resources.getStringArray(R.array.desktop_toggle_actions)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val quickOpen = FingerprintQuickOpenEditor(activity)
+    private val quickOpenImagePicker = activity.activityResultRegistry.register(
+        "fingerprint_quick_open_icon", PickVisualMedia(),
+    ) { uri ->
+        if (uri != null && panel == Panel.QUICK_OPEN_ENTRY) scope.launch {
+            quickOpen.importIcon(uri)
+        }
+    }
     private val iconCache = LruCache<String, ImageBitmap>(128)
     private var loadingJob: Job? = null
     private var desktopView: ComposeView? = null
@@ -134,7 +142,10 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
     }
 
     fun refresh() {
-        if (!closed) config = DesktopConfig.read(activity)
+        if (!closed) {
+            config = DesktopConfig.read(activity)
+            quickOpen.refresh()
+        }
     }
 
     @Composable
@@ -156,10 +167,11 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
                         onCheckedChange = { save(config.withHideIcons(it)) }
                     )
                     HorizontalDivider()
+                    val hiddenCount = config.hiddenPackages().size
                     SuperArrow(
                         title = text(R.string.desktop_choose_hidden_apps),
-                        summary = if (config.hiddenPackages().isEmpty()) text(R.string.desktop_hidden_apps_none)
-                            else activity.getString(R.string.desktop_hidden_apps_count, config.hiddenPackages().size),
+                        summary = if (hiddenCount == 0) text(R.string.desktop_hidden_apps_none)
+                            else activity.resources.getQuantityString(R.plurals.desktop_hidden_apps_count, hiddenCount, hiddenCount),
                         modifier = Modifier.testTag("desktop_hidden_apps"),
                         onClick = {
                             hiddenDraft = config.hiddenPackages().toSet()
@@ -204,6 +216,20 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
                         modifier = Modifier.testTag("desktop_back_arrow"), onClick = { openColor(Panel.BACK_ARROW) })
                 }
             }
+            item {
+                Spacer(Modifier.height(18.dp))
+                Card(cornerRadius = 18.dp) {
+                    SuperArrow(
+                        title = text(R.string.fingerprint_quick_open_title),
+                        summary = text(R.string.fingerprint_quick_open_summary),
+                        modifier = Modifier.testTag("fingerprint_quick_open"),
+                        onClick = {
+                            quickOpen.begin()
+                            open(Panel.QUICK_OPEN)
+                        },
+                    )
+                }
+            }
         }
     }
 
@@ -228,7 +254,7 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
             ) {
                 val active = panel ?: return@WindowBottomSheet
                 val done = active == Panel.HIDDEN || active == Panel.EDITOR || active in colorPanels
-                    || active in thresholdPanels
+                    || active in thresholdPanels || active == Panel.QUICK_OPEN || active == Panel.QUICK_OPEN_ENTRY
                 val headerFocus = remember { FocusRequester() }
                 val keyboard = LocalSoftwareKeyboardController.current
                 LaunchedEffect(active) { headerFocus.requestFocus(); keyboard?.hide() }
@@ -236,7 +262,8 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(panelTitle(active), modifier = Modifier.weight(1f),
                         fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    if (active in thresholdPanels || active == Panel.EDITOR
+                    if (active == Panel.QUICK_OPEN || active == Panel.QUICK_OPEN_ENTRY
+                        || active in thresholdPanels || active == Panel.EDITOR
                         && gesture == DesktopConfig.GESTURE_BACK_HOLD) TextButton(
                         text = text(R.string.backup_cancel),
                         modifier = Modifier.widthIn(min = 64.dp).testTag("desktop_sheet_cancel"),
@@ -244,20 +271,35 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
                             textColor = MiuixTheme.colorScheme.primary),
                         onClick = { if (active == Panel.EDITOR) dismissAll() else goBack() })
                     TextButton(
-                        text = text(if (done) R.string.editor_done else R.string.backup_cancel),
+                        text = text(when {
+                            active == Panel.QUICK_OPEN -> R.string.desktop_save
+                            done -> R.string.editor_done
+                            else -> R.string.backup_cancel
+                        }),
                         modifier = Modifier.widthIn(min = 64.dp).testTag("desktop_sheet_confirm"),
                         colors = ButtonDefaults.textButtonColors(color = Color.Transparent,
                             textColor = MiuixTheme.colorScheme.primary),
                         onClick = { if (done) confirm(active) else goBack() }
                     )
                 }
-                val configuration = LocalConfiguration.current
-                val maxHeight = (configuration.screenHeightDp * .58f).dp.coerceAtMost(440.dp)
-                if (active == Panel.EDITOR || active in colorPanels || active in thresholdPanels) {
-                    Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+                val maxHeight = sheetHeight(.58f).coerceAtMost(440.dp)
+                if (active == Panel.EDITOR || active in colorPanels || active in thresholdPanels
+                    || active == Panel.QUICK_OPEN || active == Panel.QUICK_OPEN_ENTRY) {
+                    val scroll = if (active == Panel.QUICK_OPEN || active == Panel.QUICK_OPEN_ENTRY)
+                        key(active) { rememberScrollState() } else rememberScrollState()
+                    Column(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {
                         when {
                             active == Panel.EDITOR -> GestureEditor()
                             active in thresholdPanels -> BackThresholdEditor(active)
+                            active == Panel.QUICK_OPEN -> quickOpen.PreviewContent(
+                                appIcon = { AppIcon(it, Modifier.size(30.dp)) },
+                                edit = { open(Panel.QUICK_OPEN_ENTRY) },
+                            )
+                            active == Panel.QUICK_OPEN_ENTRY -> quickOpen.EntryContent(
+                                appIcon = { AppIcon(it, Modifier.size(36.dp)) },
+                                selectIcon = { quickOpenImagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                                afterRemove = { open(Panel.QUICK_OPEN) },
+                            )
                             else -> BackColorEditor(active)
                         }
                     }
@@ -426,8 +468,8 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
                         }
                         BasicComponent(
                             title = app.label,
-                            summary = app.packageName + app.stateLabel().takeIf { it != 0 }?.let { " · " + text(it) }.orEmpty(),
-                            startAction = { AppIcon(app.packageName) },
+                            summary = app.subtitle(activity),
+                            startAction = { AppIcon(app.packageName, Modifier.padding(end = 12.dp).size(36.dp)) },
                             endActions = { Selection(selected, active == Panel.HIDDEN, action) },
                             modifier = Modifier.testTag("desktop_app_${app.packageName}").semantics {
                                 this.selected = selected
@@ -510,8 +552,7 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
     }
 
     @Composable
-    private fun ChoiceRow(title: String, selected: Boolean, tag: String, summary: String? = null,
-                          action: () -> Unit) {
+    private fun ChoiceRow(title: String, selected: Boolean, tag: String, summary: String? = null, action: () -> Unit) {
         BasicComponent(title = title, summary = summary, onClick = action,
             modifier = Modifier.testTag(tag).semantics { this.selected = selected; role = Role.RadioButton },
             endActions = { Selection(selected, false, action) }, insideMargin = PaddingValues(vertical = 10.dp))
@@ -525,7 +566,7 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
     }
 
     @Composable
-    private fun AppIcon(packageName: String) {
+    private fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
         val fallback = remember { activity.packageManager.defaultActivityIcon.toBitmap(96, 96).asImageBitmap() }
         val icon by produceState(iconCache.get(packageName) ?: fallback, packageName) {
             val loaded = iconCache.get(packageName) ?: withContext(Dispatchers.IO) {
@@ -534,7 +575,7 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
             }
             value = loaded
         }
-        Image(icon, null, Modifier.padding(end = 12.dp).size(36.dp).testTag("desktop_icon_$packageName"))
+        Image(icon, null, modifier.testTag("desktop_icon_$packageName"))
     }
 
     private fun open(next: Panel) {
@@ -586,15 +627,35 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
         open(Panel.SHORTCUTS)
         loading = true
         loadingJob = scope.launch {
-            shortcuts = withContext(Dispatchers.IO) {
-                DesktopShortcutCatalog.read(activity).map { Shortcut(it.target, it.label, it.packageName) }
-            }
+            shortcuts = withContext(Dispatchers.IO) { DesktopShortcutCatalog.read(activity) }
             loading = false
         }
     }
 
     private fun confirm(active: Panel) {
         if (loading) return
+        if (active == Panel.QUICK_OPEN_ENTRY) {
+            if (quickOpen.applyEntry()) {
+                quickOpen.discardEntry()
+                open(Panel.QUICK_OPEN)
+            }
+            return
+        }
+        if (active == Panel.QUICK_OPEN) {
+            val saved = quickOpen.save { synced ->
+                if (!activity.isDestroyed && !activity.isFinishing) {
+                    val message = if (synced) R.string.fingerprint_quick_open_saved
+                        else R.string.fingerprint_quick_open_sync_pending
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+                }
+            }
+            if (!saved) {
+                Toast.makeText(activity, R.string.desktop_save_failed, Toast.LENGTH_LONG).show()
+                return
+            }
+            dismissAll()
+            return
+        }
         if (active in thresholdPanels) {
             val distance = active == Panel.BACK_DISTANCE
             val selected = thresholdInput.trim().takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.toIntOrNull()
@@ -633,12 +694,19 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
     }
 
     private fun goBack() {
-        if (panel != Panel.HIDDEN && panel != Panel.EDITOR && panel != Panel.BACK_STYLES
-            && panel?.let { it in colorPanels } != true) open(Panel.EDITOR) else dismissAll()
+        when (panel) {
+            Panel.QUICK_OPEN_ENTRY -> {
+                quickOpen.discardEntry()
+                open(Panel.QUICK_OPEN)
+            }
+            Panel.HIDDEN, Panel.EDITOR, Panel.BACK_STYLES, Panel.QUICK_OPEN, in colorPanels -> dismissAll()
+            else -> open(Panel.EDITOR)
+        }
     }
 
     private fun dismissAll() {
         loadingJob?.cancel()
+        quickOpen.discardEntry()
         showPanel.value = false
     }
 
@@ -694,10 +762,13 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
         Panel.BACK_ARROW -> text(R.string.desktop_back_arrow)
         Panel.BACK_DISTANCE -> text(R.string.desktop_back_hold_distance)
         Panel.BACK_DELAY -> text(R.string.desktop_back_hold_delay)
+        Panel.QUICK_OPEN -> text(R.string.fingerprint_quick_open_title)
+        Panel.QUICK_OPEN_ENTRY -> text(R.string.fingerprint_quick_open_title)
     }
 
     override fun close() {
         closed = true
+        quickOpenImagePicker.unregister()
         scope.cancel()
         showPanel.value = false
         listOf(desktopView, popupView).forEach { view ->
@@ -728,7 +799,8 @@ class DesktopSettingsPage(private val activity: ComponentActivity) : AutoCloseab
             if (hex.length != 6 && hex.length != 8 || hex.any { it.digitToIntOrNull(16) == null }) return null
             return hex.toLongOrNull(16)?.let { if (hex.length == 6) (it or 0xFF000000).toInt() else it.toInt() }
         }
-        private val searchablePanels = setOf(Panel.HIDDEN, Panel.APPS, Panel.ACTIVITY_APPS, Panel.ACTIVITIES, Panel.SHORTCUTS)
+        private val searchablePanels = setOf(Panel.HIDDEN, Panel.APPS, Panel.ACTIVITY_APPS, Panel.ACTIVITIES,
+            Panel.SHORTCUTS)
         private val gestureTitles = intArrayOf(R.string.desktop_gesture_single_down, R.string.desktop_gesture_double_down,
             R.string.desktop_gesture_single_up, R.string.desktop_gesture_double_up, R.string.desktop_gesture_dock_right,
             R.string.desktop_gesture_dock_left, R.string.desktop_gesture_shake, R.string.desktop_gesture_double_tap,

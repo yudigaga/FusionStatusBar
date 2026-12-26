@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">자동 표시</string>
+    <string name="status_adaptive_stable">숫자 너비 안정화</string>
+    <string name="status_adaptive_stable_hint">자동 너비는 즉시 늘어나고 짧은 표시가 4초간 유지되면 줄어듭니다.</string>
+    <string name="status_adaptive_dynamic">자동 새로고침 간격</string>
+    <string name="status_adaptive_dynamic_hint">값이 안정적인 항목은 덜 자주 새로고칩니다.</string>
+    <string name="status_adaptive_priority">우선순위에 따라 표시</string>
+    <string name="status_adaptive_priority_hint">공간이 부족하면 우선순위가 낮은 항목부터 숨깁니다.</string>
+    <string name="status_adaptive_temperature">배터리 온도 기준</string>
+    <string name="status_adaptive_temperature_hint">설정 온도에 도달하면 표시하고 기준보다 2°C 낮아지면 숨깁니다. 0은 항상 표시합니다.</string>
+    <string name="status_adaptive_charging">충전 중에만 표시</string>
+    <string name="status_adaptive_charging_hint">충전이 멈추면 전력과 전류를 숨깁니다.</string>
+    <string name="status_adaptive_speed">네트워크 속도 기준</string>
+    <string name="status_adaptive_speed_hint">업로드나 다운로드가 기준에 도달하면 표시하고 둘 다 기준의 80퍼센트 미만이면 숨깁니다. 0은 항상 표시합니다.</string>
+    <string name="status_adaptive_rank">표시 우선순위</string>
+    <string name="status_adaptive_low">낮음</string>
+    <string name="status_adaptive_normal">중간</string>
+    <string name="status_adaptive_high">높음</string>
+    <string name="status_adaptive_minimum">최소 표시 너비</string>
+    <string name="status_adaptive_minimum_hint">이 너비를 확보하지 못하면 숨깁니다. 고정 너비는 지정값을 따릅니다.</string>
+    <string name="status_adaptive_fold">숨긴 알림 수</string>
+    <string name="status_adaptive_fold_hint">공간이 부족한 알림 아이콘 수를 +N으로 표시합니다.</string>
+    <string name="status_adaptive_contrast">자동 대비 향상</string>
+    <string name="status_adaptive_contrast_hint">시스템 밝기 영역에 맞춰 수치와 아이콘 텍스트에 옅은 그림자를 추가합니다.</string>
+</resources>

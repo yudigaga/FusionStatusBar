@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Copia de seguridad y restauración</string>
-    <string name="backup_export">Exportar configuración</string>
-    <string name="backup_import">Importar configuración</string>
     <string name="backup_undo">Deshacer la última restauración</string>
     <string name="backup_cancel">Cancelar</string>
     <string name="backup_restore">Restaurar</string>

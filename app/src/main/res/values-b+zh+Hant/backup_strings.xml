@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">設定備份與還原</string>
-    <string name="backup_export">匯出設定</string>
-    <string name="backup_import">匯入設定</string>
     <string name="backup_undo">復原上次還原</string>
     <string name="backup_cancel">取消</string>
     <string name="backup_restore">還原</string>

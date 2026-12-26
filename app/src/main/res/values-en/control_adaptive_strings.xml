@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">Portrait</string>
+    <string name="cc_landscape_canvas">Landscape</string>
+    <string name="cc_landscape_preview">Preview landscape panels</string>
+    <string name="cc_separate_landscape">Separate landscape layout</string>
+    <string name="cc_landscape_summary">Start with a copy of the current canvas. Turn off to follow the portrait layout.</string>
+    <string name="cc_panel_side">Landscape panel</string>
+    <string name="cc_side_auto">System default</string>
+    <string name="cc_side_left">Left</string>
+    <string name="cc_side_right">Right</string>
+    <string name="cc_snap_guides">Snap while dragging</string>
+    <string name="cc_snap_summary">Show guides and snap to edges, centers and equal spacing.</string>
+    <string name="cc_collapse_media">Collapse idle media card</string>
+    <string name="cc_media_summary">Hide the media card when playback stops and restore it when playback starts.</string>
+    <string name="cc_adaptive_glass">Adaptive glass (wallpaper)</string>
+    <string name="cc_media_preview">Preview idle layout</string>
+</resources>

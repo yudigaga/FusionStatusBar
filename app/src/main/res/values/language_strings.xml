@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_language_title">应用语言</string>
-    <string name="app_language_summary">选择模块界面的显示语言</string>
     <string name="app_language_follow_system">跟随系统</string>
     <string name="app_language_change_failed">无法切换应用语言，请重试</string>
     <string-array name="app_language_names" translatable="false">

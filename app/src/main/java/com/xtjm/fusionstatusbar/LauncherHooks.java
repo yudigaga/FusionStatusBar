@@ -645,6 +645,7 @@ final class LauncherHooks {
                 try {
                     if (!RuntimeConfigExchange.registerLauncher(app, LauncherHooks::refreshConfiguration))
                         throw new IllegalStateException("launcher_config_receiver_unavailable");
+                    ShortcutTileBridge.registerLauncher(app);
                     app.getContentResolver().registerContentObserver(
                             DesktopShortcutCatalog.requestUri(), false, new ContentObserver(MAIN) {
                                 @Override public void onChange(boolean selfChange, Uri uri) {

@@ -22,7 +22,6 @@
     <string name="ui_main_1f251c8a07" formatted="false">"Разное"</string>
     <string name="ui_main_21060eb7c7" formatted="false">"Нажмите для просмотра свойств · Удерживайте для редактирования и перемещения · Состояние показано для примера"</string>
     <string name="ui_main_2132740e22" formatted="false">"Компактное расположение · Холст с обоями"</string>
-    <string name="ui_main_21559f1bdf" formatted="false">"Свой формат · "</string>
     <string name="ui_main_21eb350372" formatted="false">"Включите, отредактируйте расположение и отправьте изменения на телефон"</string>
     <string name="ui_main_2226343fe1" formatted="false">"Нельзя отправить расположение с пересечениями, выходом за границы или повторяющимися элементами"</string>
     <string name="ui_main_23141370a4" formatted="false">"Перевод"</string>
@@ -31,14 +30,11 @@
     <string name="ui_main_27f2e31b49" formatted="false">"Ночной режим"</string>
     <string name="ui_main_28c081a127" formatted="false">"Нужны как минимум две доступные плитки"</string>
     <string name="ui_main_2ae991695d" formatted="false">"Один ряд"</string>
-    <string name="ui_main_2fae1be172" formatted="false">" · Системное"</string>
     <string name="ui_main_2fda065bcd" formatted="false">"Загрузка: откройте центр управления на телефоне один раз и вернитесь"</string>
     <string name="ui_main_32019b6351" formatted="false">"Ещё ···"</string>
     <string name="ui_main_3285a90ceb" formatted="false">"После этой загрузки устройства подключение системного интерфейса ещё не зарегистрировано"</string>
-    <string name="ui_main_3351f422ba" formatted="false">"% · Скругление "</string>
     <string name="ui_main_34026cfe7c" formatted="false">"Мобильные данные"</string>
     <string name="ui_main_353e6b73fd" formatted="false">"Крупный 2×2"</string>
-    <string name="ui_main_3631b84ff7" formatted="false">" показано"</string>
     <string name="ui_main_36b147975c" formatted="false">"Текущая сетка уже пуста"</string>
     <string name="ui_main_3721efa12a" formatted="false">"Смещение вниз 0 dp"</string>
     <string name="ui_main_3771dd6baa" formatted="false">"Запуск приложений"</string>
@@ -46,7 +42,6 @@
     <string name="ui_main_3b3dedd8c5" formatted="false">"Состояние модуля"</string>
     <string name="ui_main_3c4065adbc" formatted="false">"Интерфейс"</string>
     <string name="ui_main_3d28ab41be" formatted="false">"Импортировать на холст"</string>
-    <string name="ui_main_3de3f46c53" formatted="false">" dp · Отступ "</string>
     <string name="ui_main_4594a416f9" formatted="false">"Компонент · "</string>
     <string name="ui_main_4650ff1bf5" formatted="false">"Импортировано в черновик. Изменения будут применены только после отправки"</string>
     <string name="ui_main_471daad874" formatted="false">"Свой формат"</string>
@@ -72,10 +67,8 @@
     <string name="ui_main_70870457f5" formatted="false">"Нет изменений для отправки"</string>
     <string name="ui_main_714b4caceb" formatted="false">"Образец текущего расположения"</string>
     <string name="ui_main_715c9f42d2" formatted="false">"Расположение ещё не загружено"</string>
-    <string name="ui_main_72c625be82" formatted="false">" столб. · "</string>
     <string name="ui_main_7390e5e477" formatted="false">"Шаг отображения времени работы экрана"</string>
     <string name="ui_main_75c60a4d4b" formatted="false">"Пустая группа плиток"</string>
-    <string name="ui_main_774975835a" formatted="false">"Размер "</string>
     <string name="ui_main_77836d3a99" formatted="false">"Другие действия"</string>
     <string name="ui_main_780ff71c8f" formatted="false">"Wi-Fi"</string>
     <string name="ui_main_7addf666d5" formatted="false">"Плиток пока нет"</string>
@@ -85,7 +78,6 @@
     <string name="ui_main_7f859d93c4" formatted="false">"Общие переключатели плиток"</string>
     <string name="ui_main_84c5bdd621" formatted="false">"Блокировка поворота"</string>
     <string name="ui_main_84fbaa22a0" formatted="false">"Форма плиток"</string>
-    <string name="ui_main_851cdd6091" formatted="false">"Справа"</string>
     <string name="ui_main_8766c4e8d4" formatted="false">"Запись экрана"</string>
     <string name="ui_main_8872ba182f" formatted="false">"Проверка"</string>
     <string name="ui_main_88c34452cc" formatted="false">"Местоположение"</string>
@@ -105,7 +97,6 @@
     <string name="ui_main_a0fb38c3ab" formatted="false">"Холст расположения"</string>
     <string name="ui_main_a42059d828" formatted="false">"Использовать системные время и дату"</string>
     <string name="ui_main_a59a4239b0" formatted="false">"Температура, мощность, ток и текущая скорость сети"</string>
-    <string name="ui_main_a6caf2effb" formatted="false">"Внизу"</string>
     <string name="ui_main_a773c162e2" formatted="false">"В текущем расположении нет элементов для импорта"</string>
     <string name="ui_main_a7f814c0a4" formatted="false">"Изменить"</string>
     <string name="ui_main_a875081e2b" formatted="false">"Ширина по горизонтали"</string>
@@ -117,12 +108,8 @@
     <string name="ui_main_b07eaccec9" formatted="false">"Только мобильная сеть"</string>
     <string name="ui_main_b1eea7b855" formatted="false">"Активирован"</string>
     <string name="ui_main_b35ef53715" formatted="false">"Автояркость"</string>
-    <string name="ui_main_b4660eb8eb" formatted="false">" · Объединённые"</string>
     <string name="ui_main_b6161f4bd6" formatted="false">"Восстановить системный размер"</string>
     <string name="ui_main_b6f86d3938" formatted="false">"Об устройстве"</string>
-    <string name="ui_main_b7703abc36" formatted="false">" скрыто"</string>
-    <string name="ui_main_b967ce841a" formatted="false">"Вверху"</string>
-    <string name="ui_main_b98bfe0065" formatted="false">"% · Толщина "</string>
     <string name="ui_main_bbfbe54c91" formatted="false">"Выберите вторую плитку"</string>
     <string name="ui_main_bd598c6d89" formatted="false">"Показывать Wi-Fi"</string>
     <string name="ui_main_bd69fb8241" formatted="false">"Системный интерфейс подключён"</string>
@@ -142,12 +129,10 @@
     <string name="ui_main_cb961b6c41" formatted="false">"Загрузить расположение"</string>
     <string name="ui_main_cc17a0eb41" formatted="false">"Развернуть образец текущего расположения"</string>
     <string name="ui_main_cd832cba04" formatted="false">"Чтение быстрых переключателей приложений"</string>
-    <string name="ui_main_cde09a7a38" formatted="false">"Для версии 13.8.0-261020.0.1. Включите «Безопасность» в областях действия LSPosed. После изменений перезапустите процесс «Безопасности» или телефон. Открытие пункта меню не гарантирует наличия нужного оборудования."</string>
+    <string name="ui_main_cde09a7a38">"Для версии %1$s. Включите «Безопасность» в областях действия LSPosed. После изменений перезапустите процесс «Безопасности» или телефон. Открытие пункта меню не гарантирует наличия нужного оборудования."</string>
     <string name="ui_main_cee01af794" formatted="false">"Активация не обнаружена"</string>
-    <string name="ui_main_cf5fe0fb5d" formatted="false">"Есть изменения для отправки · Будет применено текущее"</string>
     <string name="ui_main_cfa348a535" formatted="false">"Фонарик"</string>
     <string name="ui_main_d22d87b4bd" formatted="false">"Отправить изменения"</string>
-    <string name="ui_main_d2e556a337" formatted="false">" · Общая высота "</string>
     <string name="ui_main_d31d72e630" formatted="false">"Энергосбережение"</string>
     <string name="ui_main_d3d59c09bd" formatted="false">"Панель уведомлений"</string>
     <string name="ui_main_d7c3ef9a57" formatted="false">"Меняет только шаг отображения справочного времени, без повышения точности измерения"</string>
@@ -156,15 +141,12 @@
     <string name="ui_main_d91658def6" formatted="false">"Выберите первую плитку"</string>
     <string name="ui_main_de3798b027" formatted="false">"Образец текущего расположения: сначала загрузите его"</string>
     <string name="ui_main_de61aa8e1c" formatted="false">"Предпросмотр"</string>
-    <string name="ui_main_df3ee66760" formatted="false">"Слева"</string>
     <string name="ui_main_e089904118" formatted="false">"Спутниковая связь"</string>
     <string name="ui_main_e3b3386d71" formatted="false">"Формы объединяются по сетке центра управления. После нажатия «Готово» предпросмотр обновится, а изменения будут применены к системному интерфейсу."</string>
     <string name="ui_main_e3f14303ae" formatted="false">"Доступное для чтения расположение не найдено. Откройте центр управления и загрузите его снова"</string>
     <string name="ui_main_e53f09ac90" formatted="false">"Форма плитки · "</string>
     <string name="ui_main_e5ace70d77" formatted="false">"Расположение сохранено. Загрузите фактическое системное расположение для проверки"</string>
-    <string name="ui_main_e7291c3a69" formatted="false">" включено · Размер шрифта, выравнивание и отступы настраиваются отдельно"</string>
     <string name="ui_main_e7a426d04e" formatted="false">"Свой центр управления"</string>
-    <string name="ui_main_e821c7b180" formatted="false">"Смещение вниз "</string>
     <string name="ui_main_e88ab5ba61" formatted="false">"Синхронизация"</string>
     <string name="ui_main_eb377415af" formatted="false">"Отдельно настройте занимаемые ячейки по горизонтали и вертикали. Восстановление исходного размера отменит изменения этого компонента."</string>
     <string name="ui_main_ebe00384f0" formatted="false">"Высота по вертикали"</string>
@@ -176,7 +158,6 @@
     <string name="ui_main_f90aa1fc7e" formatted="false">"Строка состояния"</string>
     <string name="ui_main_fa89314af4" formatted="false">"Убрать изменения расположения и оформления центра управления, внесённые модулем. Текущие выбранные плитки и их порядок сохранятся."</string>
     <string name="ui_main_fa9d5ccdbf" formatted="false">"Отправить изменения центра управления на телефон"</string>
-    <string name="ui_main_fb17f19c53" formatted="false">" столб. · Содержимое "</string>
     <string name="ui_main_fbab901503" formatted="false">"Разрешать запуск приложений друг из друга без запроса. Включите «Система» (system / system_server) в LSPosed и перезагрузите телефон"</string>
     <string name="ui_main_fd69741299" formatted="false">"Время, китайский лунный календарь, день недели и погода в строке состояния"</string>
     <string name="ui_main_fed31d5ca1" formatted="false">"Образец текущего расположения  "</string>

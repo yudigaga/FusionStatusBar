@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">設定のバックアップと復元</string>
-    <string name="backup_export">設定をエクスポート</string>
-    <string name="backup_import">設定をインポート</string>
     <string name="backup_undo">前回の復元を取り消す</string>
     <string name="backup_cancel">キャンセル</string>
     <string name="backup_restore">復元</string>

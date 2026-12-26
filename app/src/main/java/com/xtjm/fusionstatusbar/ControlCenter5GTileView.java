@@ -28,7 +28,7 @@ final class ControlCenter5GTileView extends FrameLayout {
         surface.setShape(GradientDrawable.OVAL);
         setBackground(surface);
         label = new TextView(context);
-        label.setText("5G");
+        label.setText(ControlCenterComponentSpec.label(context, ControlCenterComponentSpec.FIVE_G));
         label.setTextSize(24);
         label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
         label.setGravity(Gravity.CENTER);

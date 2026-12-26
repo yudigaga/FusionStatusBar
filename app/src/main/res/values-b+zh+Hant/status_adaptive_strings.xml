@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">自適應顯示</string>
+    <string name="status_adaptive_stable">穩定數字寬度</string>
+    <string name="status_adaptive_stable_hint">自動寬度隨內容變長，變短 4 秒後再縮窄</string>
+    <string name="status_adaptive_dynamic">動態重新整理</string>
+    <string name="status_adaptive_dynamic_hint">依項目調整更新間隔，數值穩定時降低頻率</string>
+    <string name="status_adaptive_priority">智慧避讓</string>
+    <string name="status_adaptive_priority_hint">空間不足時先收起低優先順序的資訊區塊</string>
+    <string name="status_adaptive_temperature">電池溫度顯示門檻</string>
+    <string name="status_adaptive_temperature_hint">達到設定溫度時顯示，低於門檻 2 °C 後隱藏。0 表示常駐顯示。</string>
+    <string name="status_adaptive_charging">僅充電時顯示</string>
+    <string name="status_adaptive_charging_hint">停止充電時收起功率和電流</string>
+    <string name="status_adaptive_speed">網速顯示門檻</string>
+    <string name="status_adaptive_speed_hint">上傳或下載達到門檻時顯示，均低於八成時隱藏。0 表示常駐顯示。</string>
+    <string name="status_adaptive_rank">顯示優先順序</string>
+    <string name="status_adaptive_low">低</string>
+    <string name="status_adaptive_normal">中</string>
+    <string name="status_adaptive_high">高</string>
+    <string name="status_adaptive_minimum">最小可讀寬度</string>
+    <string name="status_adaptive_minimum_hint">自動寬度低於此值時收起，手動定寬依指定寬度保留</string>
+    <string name="status_adaptive_fold">通知摺疊計數</string>
+    <string name="status_adaptive_fold_hint">通知圖示放不下時，以 +N 顯示摺疊數</string>
+    <string name="status_adaptive_contrast">自動增強對比度</string>
+    <string name="status_adaptive_contrast_hint">跟隨系統明暗區域，為監測資料和融合圖示文字加入淡陰影</string>
+</resources>

@@ -2,10 +2,30 @@
 <resources>
     <string name="language_fusion_summary">Размер %1$d%% · Толщина %2$d%% · %3$s</string>
     <string name="language_layout_summary">%1$s · Объединённые: %2$s · Системные: %3$s · Общая высота %4$d dp</string>
-    <string name="language_telemetry_summary">Включено: %1$d · Размер шрифта, выравнивание и отступы настраиваются отдельно</string>
-    <string name="language_control_summary">Столбцов: %1$d · Содержимое %2$d%% · Скругление %3$d dp · Отступ %4$d dp</string>
-    <string name="language_canvas_summary">%1$s · Столбцов: %2$d · Видимых элементов: %3$d</string>
-    <string name="language_canvas_summary_hidden">%1$s · Столбцов: %2$d · Видимых элементов: %3$d · Скрытых элементов: %4$d</string>
+    <plurals name="language_telemetry_summary">
+        <item quantity="one">Включён %1$d показатель · Размер шрифта, выравнивание и отступы настраиваются отдельно</item>
+        <item quantity="few">Включены %1$d показателя · Размер шрифта, выравнивание и отступы настраиваются отдельно</item>
+        <item quantity="many">Включено %1$d показателей · Размер шрифта, выравнивание и отступы настраиваются отдельно</item>
+        <item quantity="other">Включено %1$d показателя · Размер шрифта, выравнивание и отступы настраиваются отдельно</item>
+    </plurals>
+    <plurals name="language_control_summary">
+        <item quantity="one">%1$d столбец · Содержимое %2$d%% · Скругление %3$d dp · Отступ %4$d dp</item>
+        <item quantity="few">%1$d столбца · Содержимое %2$d%% · Скругление %3$d dp · Отступ %4$d dp</item>
+        <item quantity="many">%1$d столбцов · Содержимое %2$d%% · Скругление %3$d dp · Отступ %4$d dp</item>
+        <item quantity="other">%1$d столбца · Содержимое %2$d%% · Скругление %3$d dp · Отступ %4$d dp</item>
+    </plurals>
+    <plurals name="language_canvas_summary">
+        <item quantity="one">%1$s · %2$d столбец · Видимых элементов: %3$d</item>
+        <item quantity="few">%1$s · %2$d столбца · Видимых элементов: %3$d</item>
+        <item quantity="many">%1$s · %2$d столбцов · Видимых элементов: %3$d</item>
+        <item quantity="other">%1$s · %2$d столбца · Видимых элементов: %3$d</item>
+    </plurals>
+    <plurals name="language_canvas_summary_hidden">
+        <item quantity="one">%1$s · %2$d столбец · Видимых элементов: %3$d · Скрытых элементов: %4$d</item>
+        <item quantity="few">%1$s · %2$d столбца · Видимых элементов: %3$d · Скрытых элементов: %4$d</item>
+        <item quantity="many">%1$s · %2$d столбцов · Видимых элементов: %3$d · Скрытых элементов: %4$d</item>
+        <item quantity="other">%1$s · %2$d столбца · Видимых элементов: %3$d · Скрытых элементов: %4$d</item>
+    </plurals>
     <string name="language_pending_mode">Есть изменения для отправки · Будет применено: %1$s</string>
     <string name="language_notification_pattern">Свой формат · %1$s</string>
     <string name="language_notification_offset">Смещение вниз %1$d dp</string>

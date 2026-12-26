@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">&quot;Unlock cooling fan (UI)&quot;</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">&quot;Unlock charging features&quot;</string>
     <string name="ui_shared_1ed667a339" formatted="false">&quot;Skip ten-second wait&quot;</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">&quot;Miscellaneous&quot;</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">&quot;Show the toolbox crosshair entry; effects depend on the game and device&quot;</string>
     <string name="ui_shared_21fccda712" formatted="false">&quot;Still requires native detection sensors; does not enable detection or accept privacy terms automatically&quot;</string>
     <string name="ui_shared_238c876296" formatted="false">&quot;Battery saver&quot;</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">&quot;Privacy and security&quot;</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">&quot;Show reference statistics since the last full charge in battery information, with an adjustable display interval&quot;</string>
     <string name="ui_shared_4c17aca43f" formatted="false">&quot;Show the smart privacy entry in Security Center settings; effects depend on the display and system services&quot;</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">&quot;Show real data readable by the host; unknown values appear as --&quot;</string>
+    <string name="ui_shared_4d557baa9b">&quot;Show real data readable by the host; unknown values appear as %1$s&quot;</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">&quot;Hotspot&quot;</string>
     <string name="ui_shared_599fbf62ae" formatted="false">&quot;Airplane mode&quot;</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">&quot;Unlock independent display enhancement (UI)&quot;</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">&quot;Enable the native launch acceleration path; actual entry time depends on the device and game&quot;</string>
     <string name="ui_shared_76e92ed58d" formatted="false">&quot;Unlock bypass charging Plus&quot;</string>
     <string name="ui_shared_7764d15031" formatted="false">&quot;UI only; actual sound effects depend on the device implementation&quot;</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">&quot;Settings&quot;</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">&quot;Video toolbox&quot;</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">&quot;Current selection&quot;</string>
     <string name="ui_shared_8007bed79c" formatted="false">&quot;Unlock cinema mode&quot;</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">&quot;Unlock super resolution&quot;</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">&quot;Bluetooth&quot;</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">&quot;Left, second row&quot;</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">&quot;Notifications&quot;</string>
     <string name="ui_shared_cb42d4c338" formatted="false">&quot;Actual display effects depend on the panel and game&quot;</string>
     <string name="ui_shared_cdf423572b" formatted="false">&quot;Show native charging settings; actual charging capabilities depend on hardware&quot;</string>
     <string name="ui_shared_cfa348a535" formatted="false">&quot;Flashlight&quot;</string>
@@ -93,5 +90,4 @@
     <string name="ui_shared_ee63545459" formatted="false">&quot;Unlock three-second game entry (Honor of Kings)&quot;</string>
     <string name="ui_shared_f20e26a53c" formatted="false">&quot;Unlock car crash detection&quot;</string>
     <string name="ui_shared_f62b976896" formatted="false">&quot;, collapsed&quot;</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">&quot;Status bar&quot;</string>
 </resources>

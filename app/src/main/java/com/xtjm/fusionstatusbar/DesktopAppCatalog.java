@@ -130,10 +130,12 @@ final class DesktopAppCatalog {
                     : launcherDisabled ? R.string.desktop_launcher_disabled : 0;
         }
 
-        String displayLabel(Context context) {
+        String subtitle(Context context) {
             int state = stateLabel();
-            return label + "\n" + packageName + (state == 0 ? "" : " · " + context.getString(state));
+            return state == 0 ? packageName : context.getString(R.string.format_app_state, packageName, context.getString(state));
         }
+
+        String displayLabel(Context context) { return label + "\n" + subtitle(context); }
 
         String component() { return packageName + "|" + (launcherActivity == null ? "" : launcherActivity); }
     }

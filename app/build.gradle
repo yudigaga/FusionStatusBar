@@ -3,21 +3,21 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.plugin.compose"
 
 android {
-    namespace "com.xtjm.fusionstatusbar"
+    namespace = "com.xtjm.fusionstatusbar"
     compileSdk 36
 
     defaultConfig {
         applicationId "io.github.yudigaga.fusionstatusbar"
         minSdk 33
         targetSdk 35
-        versionCode 253
-        versionName "0.5.39"
+        versionCode 254
+        versionName "0.5.40"
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-        encoding "UTF-8"
+        encoding = "UTF-8"
     }
 
     testOptions {
@@ -25,8 +25,8 @@ android {
     }
 
     buildFeatures {
-        buildConfig true
-        compose true
+        buildConfig = true
+        compose = true
     }
 
     sourceSets.main.resources.srcDir(layout.buildDirectory.dir("generated/xposed"))

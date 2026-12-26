@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /** The snapshot's atomic token is also the commit marker for one-shot durable restore undo. */
 final class ConfigurationRecoveryStore {
-    static final int MAX_BYTES = 600 * 1024;
+    static final int MAX_BYTES = 2 * ConfigurationBackupCodec.MAX_BYTES + 24 * 1024;
 
     private ConfigurationRecoveryStore() { }
 

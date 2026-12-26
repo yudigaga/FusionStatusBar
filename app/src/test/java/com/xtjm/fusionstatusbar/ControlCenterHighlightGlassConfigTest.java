@@ -31,7 +31,7 @@ public class ControlCenterHighlightGlassConfigTest {
         Context day = context(false), night = context(true);
         for (ControlCenterSurface surface : ControlCenterSurface.values()) {
             assertSame(surface, surface.resolve(day));
-            assertSame(surface == ControlCenterSurface.HIGHLIGHT_GLASS
+            assertSame(surface == ControlCenterSurface.HIGHLIGHT_GLASS || surface == ControlCenterSurface.ADAPTIVE_GLASS
                     ? ControlCenterSurface.SOFT_GLASS : surface, surface.resolve(night));
         }
         assertSame(ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.HIGHLIGHT_GLASS.resolve(null));

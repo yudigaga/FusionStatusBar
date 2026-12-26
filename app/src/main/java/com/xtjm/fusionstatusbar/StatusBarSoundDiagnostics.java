@@ -134,7 +134,7 @@ final class StatusBarSoundDiagnostics {
         Object ignoredValue = field(group, "ignoredSlots");
         if (!(ignoredValue instanceof List<?>)) ignoredValue = field(group, "mIgnoredSlots");
         List<?> ignored = ignoredValue instanceof List<?> list ? list : null;
-        int stateTag = group.getResources().getIdentifier(
+        int stateTag = HostResourceIds.find(group.getResources(),
                 "status_bar_view_state_tag", "id", "com.android.systemui");
         int count = group.getChildCount();
         int scanned = Math.min(count, MAX_SCANNED_CHILDREN);

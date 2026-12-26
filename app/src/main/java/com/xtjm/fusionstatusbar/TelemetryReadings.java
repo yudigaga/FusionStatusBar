@@ -17,10 +17,18 @@ final class TelemetryReadings {
     final long txBytesPerSecond;
     final long rxBytesPerSecond;
     final boolean speedValid;
+    final boolean charging;
 
     TelemetryReadings(Double batteryCelsius, Double gpuCelsius, Double powerWatts,
             Double currentMilliamps, long txBytesPerSecond, long rxBytesPerSecond,
             boolean speedValid) {
+        this(batteryCelsius, gpuCelsius, powerWatts, currentMilliamps, txBytesPerSecond,
+                rxBytesPerSecond, speedValid, false);
+    }
+
+    TelemetryReadings(Double batteryCelsius, Double gpuCelsius, Double powerWatts,
+            Double currentMilliamps, long txBytesPerSecond, long rxBytesPerSecond,
+            boolean speedValid, boolean charging) {
         this.batteryCelsius = batteryCelsius;
         this.gpuCelsius = gpuCelsius;
         this.powerWatts = powerWatts;
@@ -28,6 +36,7 @@ final class TelemetryReadings {
         this.txBytesPerSecond = Math.max(0, txBytesPerSecond);
         this.rxBytesPerSecond = Math.max(0, rxBytesPerSecond);
         this.speedValid = speedValid;
+        this.charging = charging;
     }
 
     boolean sameValues(TelemetryReadings other) {
@@ -38,12 +47,12 @@ final class TelemetryReadings {
                 && equal(currentMilliamps, other.currentMilliamps)
                 && txBytesPerSecond == other.txBytesPerSecond
                 && rxBytesPerSecond == other.rxBytesPerSecond
-                && speedValid == other.speedValid;
+                && speedValid == other.speedValid && charging == other.charging;
     }
 
     TelemetryReadings withoutSpeed() {
         return speedValid ? new TelemetryReadings(
-                batteryCelsius, gpuCelsius, powerWatts, currentMilliamps, 0, 0, false) : this;
+                batteryCelsius, gpuCelsius, powerWatts, currentMilliamps, 0, 0, false, charging) : this;
     }
 
     private static boolean equal(Double left, Double right) {
@@ -84,7 +93,23 @@ final class TelemetryReadings {
         Double power = voltage == null || current == null
                 ? null : Math.abs(voltage * current) / 1000d;
         return new TelemetryReadings(temperature, gpuCelsius, power, current,
-                txBytesPerSecond, rxBytesPerSecond, speedValid);
+                txBytesPerSecond, rxBytesPerSecond, speedValid,
+                "Charging".equalsIgnoreCase(battery.getProperty("POWER_SUPPLY_STATUS")));
+    }
+
+    boolean shouldShow(int group, TelemetryConfig settings, boolean previouslyShown) {
+        if (!settings.enabled(group)) return false;
+        TelemetryConfig.Adaptive rules = settings.adaptive;
+        return switch (group) {
+            case TelemetryConfig.TEMPERATURES -> rules.temperatureC() == 0
+                    || (batteryCelsius != null && batteryCelsius >= rules.temperatureC() - (previouslyShown ? 2 : 0));
+            case TelemetryConfig.POWER_CURRENT -> !rules.chargingOnly()
+                    || (charging && (currentMilliamps != null || powerWatts != null));
+            case TelemetryConfig.NET_SPEED -> rules.speedKb() == 0 || (speedValid
+                    && Math.max(txBytesPerSecond, rxBytesPerSecond)
+                    >= rules.speedKb() * 1024L * (previouslyShown ? 4 : 5) / 5);
+            default -> false;
+        };
     }
 
     static long speed(long currentBytes, long previousBytes, long elapsedMillis) {

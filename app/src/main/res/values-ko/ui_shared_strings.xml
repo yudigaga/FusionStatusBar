@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">&quot;냉각 팬 잠금 해제(UI)&quot;</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">&quot;충전 기능 잠금 해제&quot;</string>
     <string name="ui_shared_1ed667a339" formatted="false">&quot;10초 대기 건너뛰기&quot;</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">&quot;기타&quot;</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">&quot;도구 상자의 조준선 메뉴를 표시하며 효과는 게임과 기기에 따라 달라집니다&quot;</string>
     <string name="ui_shared_21fccda712" formatted="false">&quot;기기 자체 감지 센서가 필요합니다. 감지를 자동으로 켜거나 개인정보 약관에 자동 동의하지 않습니다&quot;</string>
     <string name="ui_shared_238c876296" formatted="false">&quot;절전&quot;</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">&quot;개인정보 보호 및 보안&quot;</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">&quot;배터리 정보 페이지에 마지막 완전 충전 이후의 참고 통계를 표시하며 표시 단위를 조절할 수 있습니다&quot;</string>
     <string name="ui_shared_4c17aca43f" formatted="false">&quot;보안 앱 설정에 스마트 엿보기 방지 메뉴를 표시합니다. 실제 효과는 화면과 시스템 서비스에 따라 달라집니다&quot;</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">&quot;호스트에서 읽을 수 있는 실제 데이터를 표시하며 알 수 없는 값은 --로 표시합니다&quot;</string>
+    <string name="ui_shared_4d557baa9b">&quot;호스트에서 읽을 수 있는 실제 데이터를 표시하며 알 수 없는 값은 %1$s로 표시합니다&quot;</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">&quot;모바일 핫스팟&quot;</string>
     <string name="ui_shared_599fbf62ae" formatted="false">&quot;비행기 모드&quot;</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">&quot;독립 디스플레이 칩 강화 잠금 해제(UI)&quot;</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">&quot;기기 자체 실행 가속 경로를 사용합니다. 실제 진입 시간은 기기와 게임에 따라 달라집니다&quot;</string>
     <string name="ui_shared_76e92ed58d" formatted="false">&quot;바이패스 충전 Plus 잠금 해제&quot;</string>
     <string name="ui_shared_7764d15031" formatted="false">&quot;화면만 표시하며 실제 음향 효과는 기기 구현에 따라 달라집니다&quot;</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">&quot;설정&quot;</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">&quot;동영상 도구 상자&quot;</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">&quot;현재 선택&quot;</string>
     <string name="ui_shared_8007bed79c" formatted="false">&quot;시네마 모드 잠금 해제&quot;</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">&quot;초해상도 잠금 해제&quot;</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">&quot;블루투스&quot;</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">&quot;왼쪽 둘째 줄&quot;</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">&quot;알림 패널&quot;</string>
     <string name="ui_shared_cb42d4c338" formatted="false">&quot;실제 표시 효과는 패널과 게임에 따라 달라집니다&quot;</string>
     <string name="ui_shared_cdf423572b" formatted="false">&quot;기기 자체 충전 설정을 표시하며 실제 충전 기능은 하드웨어에 따라 달라집니다&quot;</string>
     <string name="ui_shared_cfa348a535" formatted="false">&quot;손전등&quot;</string>
@@ -93,6 +90,5 @@
     <string name="ui_shared_ee63545459" formatted="false">&quot;3초 게임 실행 잠금 해제(王者荣耀)&quot;</string>
     <string name="ui_shared_f20e26a53c" formatted="false">&quot;자동차 사고 감지 잠금 해제&quot;</string>
     <string name="ui_shared_f62b976896" formatted="false">&quot;, 접힘&quot;</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">&quot;상태 표시줄&quot;</string>
 </resources>
 

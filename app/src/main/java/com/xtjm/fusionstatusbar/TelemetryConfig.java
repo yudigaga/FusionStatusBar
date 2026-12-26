@@ -3,6 +3,8 @@ package com.xtjm.fusionstatusbar;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import java.util.Arrays;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 
 /** Immutable settings for three two-line status-bar readouts. */
 final class TelemetryConfig {
@@ -49,19 +51,96 @@ final class TelemetryConfig {
     private final int[] verticalOffsetDp;
     private final boolean[] bold;
     private final int[] lineSpacingDp;
+    final Adaptive adaptive;
+
+    record Space(int priority, int minimumDp) {
+        Space {
+            priority = Math.max(0, Math.min(2, priority));
+            minimumDp = Math.max(8, Math.min(100, minimumDp));
+        }
+    }
+
+    record Adaptive(boolean stable, boolean dynamic, boolean prioritize, boolean contrast, boolean fold,
+            boolean chargingOnly, int speedKb, int temperatureC, Space temperature, Space power, Space speed) {
+        private static final String KEY = "telemetry_adaptive_";
+        static final Adaptive OFF = new Adaptive(false, false, false, false, false, false, 0, 0,
+                new Space(0, 24), new Space(1, 28), new Space(2, 32));
+
+        Adaptive {
+            speedKb = Math.max(0, Math.min(2048, speedKb));
+            temperatureC = Math.max(0, Math.min(95, temperatureC));
+        }
+
+        Space space(int group) {
+            return switch (group) {
+                case TEMPERATURES -> temperature;
+                case POWER_CURRENT -> power;
+                case NET_SPEED -> speed;
+                default -> throw new IllegalArgumentException("unknown telemetry group");
+            };
+        }
+
+        Adaptive withSpace(int group, Space space) {
+            return new Adaptive(stable, dynamic, prioritize, contrast, fold, chargingOnly, speedKb,
+                    temperatureC, group == TEMPERATURES ? space : temperature,
+                    group == POWER_CURRENT ? space : power, group == NET_SPEED ? space : speed);
+        }
+
+        Adaptive withConditions(boolean onlyCharging, int minSpeed, int minTemperature) {
+            return new Adaptive(stable, dynamic, prioritize, contrast, fold, onlyCharging, minSpeed,
+                    minTemperature, temperature, power, speed);
+        }
+
+        Adaptive withOptions(boolean stabilize, boolean varyRefresh, boolean smartWidth,
+                boolean improveContrast, boolean foldIcons) {
+            return new Adaptive(stabilize, varyRefresh, smartWidth, improveContrast, foldIcons,
+                    chargingOnly, speedKb, temperatureC, temperature, power, speed);
+        }
+
+        private static Adaptive read(BiFunction<String, Boolean, Boolean> bool,
+                BiFunction<String, Integer, Integer> number) {
+            Space[] spaces = new Space[COUNT];
+            for (int group = 0; group < COUNT; group++) {
+                Space defaults = OFF.space(group);
+                spaces[group] = new Space(number.apply(KEY + "priority_" + group, defaults.priority),
+                        number.apply(KEY + "minimum_" + group, defaults.minimumDp));
+            }
+            return new Adaptive(bool.apply(KEY + "stable", false), bool.apply(KEY + "dynamic", false),
+                    bool.apply(KEY + "prioritize", false), bool.apply(KEY + "contrast", false),
+                    bool.apply(KEY + "fold", false), bool.apply(KEY + "charging_only", false),
+                    number.apply(KEY + "speed_kb", 0), number.apply(KEY + "temperature_c", 0),
+                    spaces[0], spaces[1], spaces[2]);
+        }
+
+        private void write(BiConsumer<String, Boolean> bool, BiConsumer<String, Integer> number) {
+            bool.accept(KEY + "stable", stable);
+            bool.accept(KEY + "dynamic", dynamic);
+            bool.accept(KEY + "prioritize", prioritize);
+            bool.accept(KEY + "contrast", contrast);
+            bool.accept(KEY + "fold", fold);
+            bool.accept(KEY + "charging_only", chargingOnly);
+            number.accept(KEY + "speed_kb", speedKb);
+            number.accept(KEY + "temperature_c", temperatureC);
+            for (int group = 0; group < COUNT; group++) {
+                number.accept(KEY + "priority_" + group, space(group).priority);
+                number.accept(KEY + "minimum_" + group, space(group).minimumDp);
+            }
+        }
+    }
 
     private TelemetryConfig(boolean[] enabled, int[] positions, boolean dualSpeed,
             boolean currentInMilliamps, boolean currentPositive, int textSizeSp) {
         this(enabled, positions, dualSpeed, currentInMilliamps, currentPositive, textSizeSp,
                 uniformInt(textSizeSp), new int[COUNT], new int[COUNT], new int[COUNT],
-                new int[COUNT], new int[COUNT], new boolean[COUNT], new int[COUNT]);
+                new int[COUNT], new int[COUNT], new boolean[COUNT], new int[COUNT], Adaptive.OFF);
     }
 
     private TelemetryConfig(boolean[] enabled, int[] positions, boolean dualSpeed,
             boolean currentInMilliamps, boolean currentPositive, int textSizeSp,
             int[] groupTextSizeSp, int[] alignment, int[] fixedWidthDp,
             int[] leftMarginDp, int[] rightMarginDp, int[] verticalOffsetDp,
-            boolean[] bold, int[] lineSpacingDp) {
+            boolean[] bold, int[] lineSpacingDp, Adaptive adaptive) {
+        this.adaptive = adaptive;
         this.enabled = enabled.clone();
         this.positions = positions.clone();
         this.groupTextSizeSp = groupTextSizeSp.clone();
@@ -95,6 +174,7 @@ final class TelemetryConfig {
 
     boolean sameAs(TelemetryConfig other) {
         return this == other || other != null
+                && adaptive.equals(other.adaptive)
                 && dualSpeed == other.dualSpeed
                 && currentInMilliamps == other.currentInMilliamps
                 && currentPositive == other.currentPositive
@@ -188,6 +268,12 @@ final class TelemetryConfig {
             return Math.min(requestedSize, Math.max(5f, rowHeight - 3f));
         }
         return Math.min(requestedSize, Math.max(4f, rowHeight / 2f - 2f));
+    }
+
+    TelemetryConfig withAdaptive(Adaptive value) {
+        return new TelemetryConfig(enabled, positions, dualSpeed, currentInMilliamps, currentPositive,
+                textSizeSp, groupTextSizeSp, alignment, fixedWidthDp, leftMarginDp, rightMarginDp,
+                verticalOffsetDp, bold, lineSpacingDp, value);
     }
 
     TelemetryConfig withEnabled(int group, boolean value) {
@@ -332,7 +418,7 @@ final class TelemetryConfig {
             }
             migrate(oldEnabled, oldPositions, enabled, positions);
         } else {
-            return fallback;
+            return fallback.withAdaptive(Adaptive.read(values::getBoolean, values::getInt));
         }
         int textSize = values.getInt(KEY_TEXT_SIZE, fallback.textSizeSp);
         int[] groupTextSize = new int[COUNT];
@@ -358,10 +444,11 @@ final class TelemetryConfig {
                 values.getBoolean(KEY_CURRENT_MA, fallback.currentInMilliamps),
                 values.getBoolean(KEY_CURRENT_POSITIVE, fallback.currentPositive),
                 textSize, groupTextSize, alignment, fixedWidth, leftMargin, rightMargin,
-                verticalOffset, bold, lineSpacing);
+                verticalOffset, bold, lineSpacing, Adaptive.read(values::getBoolean, values::getInt));
     }
 
     void writeTo(Bundle values) {
+        adaptive.write(values::putBoolean, values::putInt);
         for (int i = 0; i < COUNT; i++) {
             values.putBoolean(KEY_GROUP_ENABLED + i, enabled[i]);
             values.putInt(KEY_GROUP_POSITION + i, positions[i]);
@@ -406,7 +493,7 @@ final class TelemetryConfig {
             }
             migrate(oldEnabled, oldPositions, enabled, positions);
         } else {
-            return fallback;
+            return fallback.withAdaptive(Adaptive.read(values::getBoolean, values::getInt));
         }
         int textSize = values.getInt(KEY_TEXT_SIZE, fallback.textSizeSp);
         int[] groupTextSize = new int[COUNT];
@@ -432,10 +519,11 @@ final class TelemetryConfig {
                 values.getBoolean(KEY_CURRENT_MA, fallback.currentInMilliamps),
                 values.getBoolean(KEY_CURRENT_POSITIVE, fallback.currentPositive),
                 textSize, groupTextSize, alignment, fixedWidth, leftMargin, rightMargin,
-                verticalOffset, bold, lineSpacing);
+                verticalOffset, bold, lineSpacing, Adaptive.read(values::getBoolean, values::getInt));
     }
 
     void writeTo(SharedPreferences.Editor editor) {
+        adaptive.write(editor::putBoolean, editor::putInt);
         for (int i = 0; i < COUNT; i++) {
             editor.putBoolean(KEY_GROUP_ENABLED + i, enabled[i]);
             editor.putInt(KEY_GROUP_POSITION + i, positions[i]);
@@ -477,14 +565,14 @@ final class TelemetryConfig {
         return Math.max(0, Math.min(3, value));
     }
 
-    private static TelemetryConfig copy(boolean[] enabled, int[] positions, boolean dualSpeed,
+    private TelemetryConfig copy(boolean[] enabled, int[] positions, boolean dualSpeed,
             boolean currentInMilliamps, boolean currentPositive, int textSizeSp,
             int[] groupTextSizeSp, int[] alignment, int[] fixedWidthDp,
             int[] leftMarginDp, int[] rightMarginDp, int[] verticalOffsetDp,
             boolean[] bold, int[] lineSpacingDp) {
         return new TelemetryConfig(enabled, positions, dualSpeed, currentInMilliamps,
                 currentPositive, textSizeSp, groupTextSizeSp, alignment, fixedWidthDp,
-                leftMarginDp, rightMarginDp, verticalOffsetDp, bold, lineSpacingDp);
+                leftMarginDp, rightMarginDp, verticalOffsetDp, bold, lineSpacingDp, adaptive);
     }
 
     private static int[] uniformInt(int value) {

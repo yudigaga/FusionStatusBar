@@ -1,6 +1,7 @@
 package com.xtjm.fusionstatusbar;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.RectF;
@@ -96,7 +97,7 @@ final class DualRowStatusBarLayout {
             }
         }
         if (state == null) {
-            if (!config.doubleRow && !config.telemetry.anyEnabled()) {
+            if (!config.doubleRow && !config.telemetry.anyEnabled() && !config.telemetry.adaptive.fold()) {
                 return;
             }
             state = install(root);
@@ -123,12 +124,36 @@ final class DualRowStatusBarLayout {
         }
     }
 
+    static void widthSettled(StatusPairView view) {
+        if (view.getParent() instanceof StatusSlotLayout slot && slot.canRelayoutFixedSlot()) {
+            slot.layoutLiveReadouts();
+        } else {
+            view.requestLayout();
+        }
+    }
+
+    static void onTint(View battery) {
+        for (View parent = battery; parent != null;
+                parent = parent.getParent() instanceof View view ? view : null) {
+            if (parent.getTag(R.id.dual_row_layout_state) instanceof State state) {
+                state.tintSource = battery;
+                if (state.telemetryConfig.adaptive.contrast() || state.telemetryConfig.adaptive.fold()) {
+                    state.refreshTint();
+                }
+                return;
+            }
+        }
+    }
+
     static boolean showsTelemetry(ViewGroup root, int type) {
         if (root == null || type < 0 || type >= TelemetryConfig.COUNT) return false;
         WeakReference<State> reference = STATES.get(root);
         State state = reference == null ? null : reference.get();
         if (state == null || !state.telemetryConfig.enabled(type)) return false;
         View view = state.telemetryViews[type];
+        // Keep the native meter suppressed while our speed threshold intentionally hides it.
+        if (type == TelemetryConfig.NET_SPEED && state.telemetryConfig.adaptive.speedKb() > 0
+                && view != null && view.getParent() != null) return true;
         while (view != null && view != root) {
             if (view.getVisibility() != View.VISIBLE) return false;
             view = view.getParent() instanceof View parent ? parent : null;
@@ -162,7 +187,7 @@ final class DualRowStatusBarLayout {
             ModuleLog.w("FusionStatusBar", "HyperOS status-bar hierarchy differs; rows not installed");
             return null;
         }
-        int statusIconsId = root.getResources().getIdentifier(
+        int statusIconsId = HostResourceIds.find(root.getResources(),
                 "statusIcons", "id", "com.android.systemui");
         if (statusIconsId == 0 || batteryContainer.findViewById(statusIconsId) == null) {
             ModuleLog.w("FusionStatusBar", "Native statusIcons missing from battery container; rows not installed");
@@ -240,7 +265,7 @@ final class DualRowStatusBarLayout {
             return null;
         }
         try {
-            int id = root.getResources().getIdentifier(name, "id", "com.android.systemui");
+            int id = HostResourceIds.find(root.getResources(), name, "id", "com.android.systemui");
             return id == 0 ? null : root.findViewById(id);
         } catch (Throwable ignored) {
             return null;
@@ -306,6 +331,10 @@ final class DualRowStatusBarLayout {
                 new StatusPairView[TelemetryConfig.COUNT];
         private final int[] preferredWidths = new int[TelemetryConfig.COUNT];
         private final int[] allocatedWidths = new int[TelemetryConfig.COUNT];
+        private final int[] metrics = new int[TelemetryConfig.COUNT];
+        private TelemetryConfig widthSettings;
+        private StatusNotificationOverflow notifications;
+        private StatusNotificationOverflow fullscreen;
         private final long[] allocationRemainders = new long[TelemetryConfig.COUNT];
         private final int[] iconLocation = new int[2];
         private final int[] slotLocation = new int[2];
@@ -360,7 +389,7 @@ final class DualRowStatusBarLayout {
             gapAlarm = null;
             gapAlarmVisibleState = null;
             gapAlarmAppearAmount = null;
-            gapStateId = gapRail == null ? 0 : getResources().getIdentifier(
+            gapStateId = gapRail == null ? 0 : HostResourceIds.find(getResources(),
                     "status_bar_view_state_tag", "id", "com.android.systemui");
             privacyState = gapRail == null ? null : RuntimeReflection.field(
                     priorityChild.getClass(), "mPrivacyState");
@@ -372,13 +401,43 @@ final class DualRowStatusBarLayout {
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             startAlarmGapPass();
+            if (notifications != null) notifications.start();
+            if (fullscreen != null) fullscreen.start();
         }
 
         @Override protected void onDetachedFromWindow() {
+            if (notifications != null) notifications.stop();
+            if (fullscreen != null) fullscreen.stop();
             stopAlarmGapPass();
             resetPrivacyExit();
             if (gapReadout != null && gapReadout.getParent() == this) gapReadout.setTranslationX(0);
             super.onDetachedFromWindow();
+        }
+
+        void foldNotifications(View normal, View full, boolean enabled) {
+            notifications = bindOverflow(notifications, enabled ? normal : null);
+            fullscreen = bindOverflow(fullscreen, enabled ? full : null);
+        }
+
+        private StatusNotificationOverflow bindOverflow(StatusNotificationOverflow previous, View area) {
+            if (previous != null && previous.area == area && area.getParent() == this) return previous;
+            if (previous != null) previous.stop();
+            if (area == null || area.getParent() != this) return null;
+            var overlay = new StatusNotificationOverflow(this, area);
+            overlay.start();
+            return overlay;
+        }
+
+        @Override protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+            var fold = notifications != null && child == notifications.area ? notifications
+                    : fullscreen != null && child == fullscreen.area ? fullscreen : null;
+            if (fold == null || fold.hiddenCount() == 0) return super.drawChild(canvas, child, drawingTime);
+            int save = canvas.save();
+            fold.clip(canvas);
+            boolean animating = super.drawChild(canvas, child, drawingTime);
+            canvas.restoreToCount(save);
+            fold.draw(canvas);
+            return animating;
         }
 
         private void startAlarmGapPass() {
@@ -600,13 +659,16 @@ final class DualRowStatusBarLayout {
         void updateLiveSpeed(StatusPairView readout, String text, boolean autoWidth) {
             if (!canRelayoutFixedSlot()) {
                 readout.setLines(text);
-                if (autoWidth) readout.setPreferredWidth(readout.naturalWidth());
+                if (autoWidth) readout.setPreferredWidth(readout.measuredPreference());
                 return;
             }
             readout.setLinesForLocalLayout(text);
-            boolean widthChanged = autoWidth && readout.updatePreferredWidth(readout.naturalWidth());
+            boolean widthChanged = autoWidth && readout.updatePreferredWidth(readout.measuredPreference());
             if (!widthChanged && !readout.isLayoutRequested()) return;
+            layoutLiveReadouts();
+        }
 
+        private void layoutLiveReadouts() {
             forceLayout();
             measure(lastWidthMeasureSpec, lastHeightMeasureSpec);
             layout(getLeft(), getTop(), getRight(), getBottom());
@@ -633,12 +695,17 @@ final class DualRowStatusBarLayout {
         private void allocateReadouts(int readoutCount, int availableWidth) {
             for (int index = 0; index < readoutCount; index++) {
                 StatusPairView readout = readoutBuffer[index];
+                metrics[index] = readout.metric();
                 preferredWidths[index] = readout.preferredWidth()
                         + readout.preferredLeftMargin() + readout.preferredRightMargin();
             }
-            StatusBarWidthAllocator.allocateInto(
-                    availableWidth,
-                    preferredWidths, readoutCount, allocatedWidths, allocationRemainders);
+            if (widthSettings != null && widthSettings.adaptive.prioritize()) {
+                StatusBarWidthAllocator.allocateByPriority(availableWidth, preferredWidths, metrics, readoutCount,
+                        allocatedWidths, widthSettings, getResources().getDisplayMetrics().density);
+            } else {
+                StatusBarWidthAllocator.allocateInto(availableWidth,
+                        preferredWidths, readoutCount, allocatedWidths, allocationRemainders);
+            }
             for (int index = 0; index < readoutCount; index++) {
                 LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)
                         readoutBuffer[index].getLayoutParams();
@@ -888,6 +955,8 @@ final class DualRowStatusBarLayout {
         final View fullscreenNotifications;
         final List<View> systemChildren;
         final StatusPairView[] telemetryViews = new StatusPairView[TelemetryConfig.COUNT];
+        final boolean[] displayed = new boolean[TelemetryConfig.COUNT];
+        View tintSource;
         TelemetryConfig telemetryConfig = TelemetryConfig.defaults();
         int telemetryHeight = -1;
         boolean telemetryDoubleRow;
@@ -912,7 +981,7 @@ final class DualRowStatusBarLayout {
             this.dripNotifications = dripNotifications;
             this.fullscreenNotifications = fullscreenNotifications;
             this.systemChildren = systemChildren;
-            this.clockId = root.getResources().getIdentifier("clock", "id", "com.android.systemui");
+            this.clockId = HostResourceIds.find(root.getResources(), "clock", "id", "com.android.systemui");
         }
 
         void apply(FusionConfig config) {
@@ -960,6 +1029,11 @@ final class DualRowStatusBarLayout {
                 applyNativeIconScales(config, plan);
                 updateFusionReservations(config, plan);
                 syncTelemetry(config, plan);
+                for (Row row : leftRows) row.start.foldNotifications(
+                        dripNotifications, fullscreenNotifications, config.telemetry.adaptive.fold());
+                for (Row row : rightRows) row.end.foldNotifications(
+                        dripNotifications, fullscreenNotifications, config.telemetry.adaptive.fold());
+                refreshTint();
             }
             if (configChanged) {
                 TelemetrySampler.configure(root.getContext(), config.telemetry);
@@ -988,6 +1062,7 @@ final class DualRowStatusBarLayout {
 
         private void syncTelemetry(FusionConfig config, StatusBarLayoutPlan plan) {
             TelemetryConfig settings = config.telemetry;
+            if (!settings.sameAs(telemetryConfig)) java.util.Arrays.fill(displayed, false);
             boolean styleChanged = telemetryConfig != settings
                     || telemetryHeight != config.statusBarHeight
                     || telemetryDoubleRow != plan.doubleRow;
@@ -1004,16 +1079,18 @@ final class DualRowStatusBarLayout {
                 if (created) {
                     view = new StatusPairView(root.getContext());
                     telemetryViews[metric] = view;
+                    view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                        if (telemetryConfig.adaptive.contrast()) updateTint((StatusPairView) v, clockTint());
+                    });
                 }
                 int position = settings.position(metric);
                 int side = TelemetryConfig.side(position);
                 int row = plan.telemetryRow(position);
                 StatusSlotLayout target = side == TelemetryConfig.SIDE_LEFT
                         ? leftRows[row].start : rightRows[row].end;
-                int width = settings.fixedWidth(metric) > 0
-                        ? dp(settings.fixedWidth(metric))
-                        : Math.max(1, view.naturalWidth());
-                view.setPreferredWidth(width);
+                target.widthSettings = settings;
+                view.configureWidth(metric, settings);
+                if (settings.fixedWidth(metric) > 0) view.setPreferredWidth(dp(settings.fixedWidth(metric)));
                 LinearLayout.LayoutParams params =
                         view.getLayoutParams() instanceof LinearLayout.LayoutParams existing
                                 ? existing : null;
@@ -1203,21 +1280,51 @@ final class DualRowStatusBarLayout {
             view.setPivotY(view.getMeasuredHeight() / 2f);
         }
 
-        void updateTelemetryText(TelemetryReadings readings, boolean liveUpdate) {
-            boolean visible = TelemetrySampler.isInteractive();
+        private int clockTint() {
             View clock = clockId == 0 ? null : root.findViewById(clockId);
-            int tint = clock instanceof TextView textView
+            return clock instanceof TextView textView
                     ? textView.getCurrentTextColor() : Color.WHITE;
+        }
+
+        private void updateTint(StatusPairView view, int fallback) {
+            boolean adaptive = telemetryConfig.adaptive.contrast();
+            int color = adaptive && tintSource != null && view.isLaidOut()
+                    ? SystemUiHooks.resolveReadoutTint(tintSource, view, fallback) : fallback;
+            view.setTint(color, adaptive);
+        }
+
+        private void refreshTint() {
+            if (tintSource == null) tintSource = find(root, "battery");
+            int fallback = clockTint();
+            for (StatusPairView view : telemetryViews) {
+                if (view != null && view.getParent() != null) updateTint(view, fallback);
+            }
+            updateNotificationTint(dripNotifications, fallback);
+            updateNotificationTint(fullscreenNotifications, fallback);
+        }
+
+        private void updateNotificationTint(View area, int fallback) {
+            if (area == null || !(area.getParent() instanceof StatusSlotLayout slot)) return;
+            var badge = area == dripNotifications ? slot.notifications : slot.fullscreen;
+            if (badge == null) return;
+            badge.tint(tintSource == null ? fallback : SystemUiHooks.resolveReadoutTint(tintSource, area, fallback));
+        }
+
+        void updateTelemetryText(TelemetryReadings readings, boolean liveUpdate) {
+            boolean interactive = TelemetrySampler.isInteractive();
+            int tint = clockTint();
             for (int metric = 0; metric < TelemetryConfig.COUNT; metric++) {
                 StatusPairView view = telemetryViews[metric];
                 if (view == null || view.getParent() == null || !telemetryConfig.enabled(metric)) {
                     continue;
                 }
+                boolean visible = interactive && readings.shouldShow(metric, telemetryConfig, displayed[metric]);
+                displayed[metric] = visible;
                 if (view.getVisibility() != (visible ? View.VISIBLE : View.GONE)) {
                     view.setVisibility(visible ? View.VISIBLE : View.GONE);
                 }
                 if (visible) {
-                    view.setTint(tint);
+                    if (!liveUpdate || !telemetryConfig.adaptive.contrast()) updateTint(view, tint);
                     String text = readings.textFor(metric, telemetryConfig, java.util.Locale.getDefault());
                     boolean autoWidth = telemetryConfig.fixedWidth(metric) == 0;
                     if (liveUpdate && metric == TelemetryConfig.NET_SPEED
@@ -1225,7 +1332,7 @@ final class DualRowStatusBarLayout {
                         slot.updateLiveSpeed(view, text, autoWidth);
                     } else {
                         view.setLines(text);
-                        if (autoWidth) view.setPreferredWidth(view.naturalWidth());
+                        if (autoWidth) view.setPreferredWidth(view.measuredPreference());
                     }
                 }
             }

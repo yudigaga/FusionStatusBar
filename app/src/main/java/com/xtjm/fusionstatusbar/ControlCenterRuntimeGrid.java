@@ -88,9 +88,13 @@ final class ControlCenterRuntimeGrid {
         synchronized (STATES) {
             for (WeakReference<GridState> reference : STATES.values()) {
                 GridState state = reference.get();
-                if (state != null && state.layoutPlan.equals(settings.layoutPlan)) {
+                if (state != null && !state.disposed && !state.failed
+                        && state.layoutPlan.equals(settings.planFor(state.horizontal))) {
                     state.materialSettings = settings;
-                    if (state.grid != null) state.grid.updateDecorations(settings);
+                    GridView grid = state.grid;
+                    if (grid != null && RuntimeConfigDiff.materialsChanged(grid.materialSettings, settings)) {
+                        state.guardPresentation(() -> grid.updateDecorations(settings));
+                    }
                 }
             }
         }
@@ -135,12 +139,12 @@ final class ControlCenterRuntimeGrid {
         Object currentMode = hostState.mode;
         Object currentStyle = hostState.style;
         boolean horizontal = "HORIZONTAL".equals(String.valueOf(currentStyle));
-        if (!settings.enabled || settings.layoutPlan.isEmpty()
+        if (!settings.enabled || settings.planFor(horizontal).isEmpty()
                 || !"NORMAL".equals(String.valueOf(currentMode))) {
             trace(Log.INFO, "runtime grid bypass mode=" + currentMode
                     + " style=" + currentStyle
                     + " enabled=" + settings.enabled
-                    + " plan=" + (settings.layoutPlan.isEmpty() ? "empty" : "present"));
+                    + " plan=" + (settings.planFor(horizontal).isEmpty() ? "empty" : "present"));
             clear(adapter, false, "mode_or_config_bypass");
             return false;
         }
@@ -160,12 +164,13 @@ final class ControlCenterRuntimeGrid {
             LinkedHashMap<Object, List<Object>> sources = host.sources;
             LinkedHashMap<String, Object> sourceTiles = collectTiles(sources, listOwner,
                     settings);
-            ControlCenterLayoutPlan plan = ControlCenterLayoutPlan.fromConfig(settings, new ArrayList<>(sourceTiles.keySet()));
+            ControlCenterLayoutPlan plan = ControlCenterLayoutPlan.fromConfig(settings,
+                    new ArrayList<>(sourceTiles.keySet()), horizontal);
             boolean compact = plan.runtimeUsesCompact(nativeCompact);
             ControlCenterLayoutPlan.Mode mode = plan.mode(compact);
             if (horizontal) {
                 mode = ControlCenterLandscapeLayout.forPanel(settings, mode,
-                        host.isRightAdapter(), host.rightTileSpecs(), host.componentSides());
+                        host.isRightAdapter(), host.rightTileSpecs(), host.componentSides(), compact);
             }
             GridState previous = stateFor(adapter);
             ControlCenterAppTileSource.acquire(mode.items, sourceTiles,
@@ -183,12 +188,16 @@ final class ControlCenterRuntimeGrid {
             LinkedHashMap<String, ComponentSource> sourceComponents =
                     collectComponents(sources, itemInterface, settings);
             ArrayList<String> availableSpecs = new ArrayList<>(sourceTiles.keySet());
+            var shortcuts = ShortcutTileConfig.read(settings.shortcutActions);
+            for (String spec : shortcuts.keySet()) {
+                if (ShortcutTileConfig.isCustom(spec) && !settings.isHidden(spec)) availableSpecs.add(spec);
+            }
             for (String spec : sourceComponents.keySet()) {
                 if (!availableSpecs.contains(spec)) availableSpecs.add(spec);
             }
             trace(Log.INFO, "runtime grid input mode=" + currentMode
                     + " style=" + currentStyle
-                    + " plan=" + (settings.layoutPlan.isEmpty() ? "empty" : "present")
+                    + " plan=" + (settings.planFor(horizontal).isEmpty() ? "empty" : "present")
                     + " nativeTiles=" + sourceTiles.size()
                     + " nativeComponents=" + (sourceComponents.size()
                             - (sourceComponents.containsKey(ControlCenterComponentSpec.FIVE_G) ? 1 : 0))
@@ -216,7 +225,12 @@ final class ControlCenterRuntimeGrid {
                         return abort(adapter, original);
                     }
                 } else {
-                    for (String member : item.specs()) if (!sourceTiles.containsKey(member)) return abort(adapter, original);
+                    for (String member : item.specs()) {
+                        if (!sourceTiles.containsKey(member)
+                                && !(ShortcutTileConfig.isCustom(member) && shortcuts.containsKey(member))) {
+                            return abort(adapter, original);
+                        }
+                    }
                 }
                 items.add(item);
                 lastRow = Math.max(lastRow, item.y + item.height);
@@ -540,6 +554,8 @@ final class ControlCenterRuntimeGrid {
         final boolean compact;
         final boolean horizontal;
         final String layoutPlan;
+        final String shortcutActions;
+        final Map<String, ShortcutTileConfig.Binding> shortcuts;
         final List<ControlCenterLayoutPlan.Item> items;
         final LinkedHashMap<String, Object> sourceTiles;
         final LinkedHashMap<String, ComponentSource> sourceComponents;
@@ -586,7 +602,9 @@ final class ControlCenterRuntimeGrid {
             this.radiusDp = settings.cornerRadius;
             this.compact = compact;
             this.horizontal = isHorizontal(adapter);
-            this.layoutPlan = settings.layoutPlan;
+            this.layoutPlan = settings.planFor(horizontal);
+            this.shortcutActions = settings.shortcutActions;
+            this.shortcuts = ShortcutTileConfig.read(shortcutActions);
             this.items = new ArrayList<>(items);
             this.sourceTiles = new LinkedHashMap<>(sourceTiles);
             this.sourceComponents = new LinkedHashMap<>(sourceComponents);
@@ -599,6 +617,7 @@ final class ControlCenterRuntimeGrid {
                         requiredSpecs.addAll(placement.specs());
                 }
                 for (String spec : requiredSpecs) {
+                    if (ShortcutTileConfig.isCustom(spec) && shortcuts.containsKey(spec)) continue;
                     Object tile = sourceTiles.get(spec);
                     if (tile == null) throw new IllegalStateException("Missing grid tile " + spec);
                     boolean card = hostPanel.hasCardsOwner() && usesCardView(items, spec);
@@ -632,7 +651,10 @@ final class ControlCenterRuntimeGrid {
                     || materialSettings.borderWidthDp != settings.borderWidthDp
                     || materialSettings.tileScale != settings.tileScale
                     || spacingDp != settings.spacing || radiusDp != settings.cornerRadius
-                    || !layoutPlan.equals(settings.layoutPlan)
+                    || !layoutPlan.equals(settings.planFor(horizontal))
+                    || !shortcutActions.equals(settings.shortcutActions)
+                    || horizontal && !materialSettings.landscapeSides.equals(settings.landscapeSides)
+                    || materialSettings.collapseMedia != settings.collapseMedia
                     || items.size() != nextItems.size()
                     || sourceTiles.size() != nextTiles.size()
                     || sourceComponents.size() != nextComponents.size()) return false;
@@ -758,10 +780,16 @@ final class ControlCenterRuntimeGrid {
                 throws ReflectiveOperationException {
             View view = createTile(target, created, spec);
             target.addTile(view, placement, half);
+            target.shortcuts.bind(view, spec, shortcuts.get(spec), materialSettings);
         }
 
         private View createTile(ViewGroup target, List<TileBinding> created, String spec)
                 throws ReflectiveOperationException {
+            if (ShortcutTileConfig.isCustom(spec) && shortcuts.containsKey(spec)) {
+                ShortcutTileView shortcut = new ShortcutTileView(target.getContext());
+                shortcut.bind(shortcuts.get(spec));
+                return shortcut;
+            }
             Object record = records.get(spec);
             if (record == null) throw new IllegalStateException("Missing record " + spec);
             ControlCenterHostAdapter.HolderBinding binding = hostPanel.bindTile(target, record,
@@ -774,13 +802,16 @@ final class ControlCenterRuntimeGrid {
             ControlCenterGroupView group = new ControlCenterGroupView(target.getContext(), placement, radiusDp, member -> {
                 try {
                     View tile = createTile(target, created, member.spec);
-                    ControlCenterGroupEntry entry = new ControlCenterGroupEntry(target.getContext(), tile, member.showLabel, true, member.iconScale, () -> {
+                    boolean custom = tile instanceof ShortcutTileView;
+                    ControlCenterGroupEntry entry = new ControlCenterGroupEntry(target.getContext(), tile, member.showLabel, !custom, member.iconScale, () -> {
+                        if (custom) return new String[]{shortcuts.get(member.spec).name(), ""};
                         Object state = readField(tile, "state");
                         Object label = readField(state, "label"), subtitle = readField(state, "secondaryLabel");
                         return new String[] {label instanceof CharSequence ? label.toString() : member.spec,
                                 subtitle instanceof CharSequence ? subtitle.toString() : ""};
                     });
-                    created.get(created.size() - 1).groupEntry = entry;
+                    if (!custom) created.get(created.size() - 1).groupEntry = entry;
+                    target.shortcuts.bind(entry, member.spec, shortcuts.get(member.spec), materialSettings);
                     return entry;
                 } catch (ReflectiveOperationException error) { throw new IllegalStateException("Group tile bind failed", error); }
             });
@@ -800,6 +831,7 @@ final class ControlCenterRuntimeGrid {
                 view.setShape(placement.shape, placement.cornerRadius);
                 created.add(TileBinding.moduleView(view));
                 target.addTile(view, placement, -1);
+                target.shortcuts.bind(view, placement.firstSpec, shortcuts.get(placement.firstSpec), materialSettings);
                 return;
             }
             ControlCenterHostAdapter.HolderBinding nativeBinding =
@@ -851,6 +883,9 @@ final class ControlCenterRuntimeGrid {
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             gridViewport = new ControlCenterScaleViewport(view.getContext(), nextGrid,
                     nextGrid::scalePercent);
+            nextGrid.mediaHeightChanged = () -> {
+                if (grid == nextGrid && outerView == view) guardPresentation(() -> enforceOuterHeight(view, nextGrid));
+            };
             view.addView(gridViewport, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, nextGrid.renderedHeight()));
             outerLayoutListener = (changedView, left, top, right, bottom,
@@ -907,6 +942,12 @@ final class ControlCenterRuntimeGrid {
         private void pinOuterHeight(ViewGroup view, GridView child) {
             ViewGroup.LayoutParams params = view.getLayoutParams();
             int target = child.renderedHeight();
+            if (gridViewport != null && gridViewport.getLayoutParams() != null
+                    && gridViewport.getLayoutParams().height != target) {
+                ViewGroup.LayoutParams viewport = gridViewport.getLayoutParams();
+                viewport.height = target;
+                gridViewport.setLayoutParams(viewport);
+            }
             if (params != null && params.height != target) {
                 params.height = target;
                 view.setLayoutParams(params);
@@ -914,7 +955,8 @@ final class ControlCenterRuntimeGrid {
             // QSTileItemView.changeExpand() can restore its native one-row
             // height after the proxy is mounted. The minimum keeps the
             // RecyclerView item large enough for every custom-grid row.
-            if (view.getMinimumHeight() < target) view.setMinimumHeight(target);
+            if (view.getMinimumHeight() < target || child.foldedRows != null && view.getMinimumHeight() > target)
+                view.setMinimumHeight(target);
             // Both setters above request layout when needed. An unconditional request
             // from the layout-change listener schedules redundant traversals.
         }
@@ -939,6 +981,7 @@ final class ControlCenterRuntimeGrid {
             }
             for (int index = 0; index < grid.getChildCount(); index++) {
                 View child = grid.getChildAt(index);
+                if (grid.foldedRows != null && child == grid.mediaView) continue;
                 if (child.getVisibility() != View.VISIBLE) {
                     child.setVisibility(View.VISIBLE);
                     changed = true;
@@ -1010,6 +1053,7 @@ final class ControlCenterRuntimeGrid {
         }
 
         private void detach() {
+            if (grid != null) grid.shortcuts.detach();
             if (bindings == null) return;
             for (TileBinding binding : bindings) {
                 if (binding.moduleOwned) continue;
@@ -1296,10 +1340,12 @@ final class ControlCenterRuntimeGrid {
         private final int rowCount;
         private final int rowHeight;
         private final ArrayList<Slot> slots = new ArrayList<>();
+        private final ShortcutTileController shortcuts = new ShortcutTileController();
         private final Map<View, Slot> slotsByView = new IdentityHashMap<>();
         private final Map<View, Path> pairClips = new IdentityHashMap<>();
         private final Map<View, Path> slotClips = new IdentityHashMap<>();
         private final Map<String, Decoration> decorations = new LinkedHashMap<>();
+        private long materialFrame;
         private final Map<View, ActiveTileBackground> activeTileBackgrounds = new IdentityHashMap<>();
         private final Matrix surfaceMatrix = new Matrix();
         private final RectF surfaceBounds = new RectF();
@@ -1307,6 +1353,11 @@ final class ControlCenterRuntimeGrid {
         private int lastMeasuredWidth = -1;
         private int lastMeasuredHeight = -1;
         private ControlCenterLayoutPlan.Mode editorMode;
+        private ControlCenterPlayback playback;
+        private View mediaView;
+        private Map<String, Integer> foldedRows;
+        private int foldedHeight;
+        private Runnable mediaHeightChanged;
         private boolean materialsReleased;
         private boolean syncingMaterials;
         private boolean firstDrawSampled;
@@ -1365,7 +1416,7 @@ final class ControlCenterRuntimeGrid {
         }
 
         int contentHeight() {
-            return ControlCenterGridGeometry.contentHeightPx(rowCount, rowHeight, gap);
+            return ControlCenterGridGeometry.contentHeightPx(foldedRows == null ? rowCount : foldedHeight, rowHeight, gap);
         }
 
         int scalePercent() { return materialSettings.enabled ? materialSettings.tileScale : 100; }
@@ -1374,15 +1425,51 @@ final class ControlCenterRuntimeGrid {
 
         ControlCenterLayoutPlan.Mode captureMode() {
             if (editorMode != null) return editorMode;
+            return placedItems();
+        }
+
+        private ControlCenterLayoutPlan.Mode placedItems() {
             LinkedHashMap<String, ControlCenterLayoutPlan.Item> items = new LinkedHashMap<>();
             for (Slot slot : slots) items.putIfAbsent(slot.item.id, slot.item);
             return new ControlCenterLayoutPlan.Mode(columns, new ArrayList<>(items.values()));
         }
 
+        void setMediaFolded(boolean fold) {
+            if (mediaView == null || fold == (foldedRows != null)) return;
+            if (fold) {
+                var projection = ControlCenterMediaLayout.folded(placedItems());
+                foldedRows = new LinkedHashMap<>();
+                foldedHeight = 0;
+                for (var item : projection.items) {
+                    foldedRows.put(item.id, item.y);
+                    foldedHeight = Math.max(foldedHeight, item.y + item.height);
+                }
+            } else {
+                foldedRows = null;
+            }
+            mediaView.setVisibility(fold ? GONE : VISIBLE);
+            requestLayout();
+            if (mediaHeightChanged != null) mediaHeightChanged.run();
+        }
+
+        private void syncPlayback() {
+            if (!materialSettings.enabled || !materialSettings.collapseMedia || mediaView == null || materialsReleased) {
+                if (playback != null) playback.close();
+                playback = null;
+                setMediaFolded(false);
+            } else if (isAttachedToWindow() && playback == null) {
+                playback = new ControlCenterPlayback(this::setMediaFolded);
+                playback.start(getContext());
+            }
+        }
+
         int captureSpacing() { return Math.round(gap / getResources().getDisplayMetrics().density); }
 
         void releaseMaterials() {
+            shortcuts.release();
             materialsReleased = true;
+            mediaHeightChanged = null;
+            syncPlayback();
             removeCallbacks(materialProbe);
             for (Slot slot : slots) {
                 if (slot.view.getParent() == this)
@@ -1421,12 +1508,20 @@ final class ControlCenterRuntimeGrid {
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             if (materialsReleased) return;
+            syncPlayback();
             markAllMaterialsDirty();
             scheduleMaterialProbes();
         }
 
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+            return shortcuts.dispatch(event) || super.dispatchTouchEvent(event);
+        }
+
         @Override protected void onDetachedFromWindow() {
+            shortcuts.detach();
             removeCallbacks(materialProbe);
+            if (playback != null) playback.close();
+            playback = null;
             super.onDetachedFromWindow();
         }
 
@@ -1484,7 +1579,7 @@ final class ControlCenterRuntimeGrid {
             for (Slot slot : slots) {
                 if (slot.item.type != ControlCenterLayoutPlan.Type.TILE
                         && slot.item.type != ControlCenterLayoutPlan.Type.PAIR) continue;
-                decorations.computeIfAbsent(slot.item.id, ignored -> {
+                Decoration decoration = decorations.computeIfAbsent(slot.item.id, ignored -> {
                     View overlay = new DecorationView(getContext());
                     overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     applyShape(overlay, slot.item);
@@ -1504,6 +1599,7 @@ final class ControlCenterRuntimeGrid {
                             LayoutParams.MATCH_PARENT));
                     return new Decoration(overlay, slot.item);
                 });
+                decoration.bind(slot);
             }
             updateDecorations(settings);
             syncingMaterials = false;
@@ -1514,6 +1610,7 @@ final class ControlCenterRuntimeGrid {
             boolean contentScaleChanged = materialSettings.tileScale != settings.tileScale
                     || materialSettings.enabled != settings.enabled;
             materialSettings = settings;
+            syncPlayback();
             // Decoration overlays use the grid's resources, which may differ from
             // a native component or the window hosting this reused grid.
             ControlCenterMaterials.observeTheme(this, settings);
@@ -1535,8 +1632,7 @@ final class ControlCenterRuntimeGrid {
                 ControlCenterSoftGlass.apply(overlay, surface, settings.enabled && !editing
                         && surface.hasSoftGlassReflection(), strength);
                 ControlCenterGlobalBorder.apply(overlay, settings.enabled && !editing
-                        && settings.borderEnabled, settings.borderWidthDp,
-                        surface.resolve(overlay.getContext()).neutralForeground() == 0xff202124);
+                        && settings.borderEnabled, settings.borderWidthDp, surface);
             }
             if (contentScaleChanged) requestLayout();
             // Some surfaces are owned by drawable wrappers and refresh only in dispatchDraw.
@@ -1546,6 +1642,7 @@ final class ControlCenterRuntimeGrid {
         @Override
         protected void dispatchDraw(Canvas canvas) {
             if (!materialsReleased) {
+                materialFrame++;
                 syncingMaterials = true;
                 syncNativeSurfaceDrawables();
                 syncActiveTileBackgrounds();
@@ -1640,10 +1737,9 @@ final class ControlCenterRuntimeGrid {
                 decoration.diagnosed = true;
                 try {
                     StringBuilder layers = new StringBuilder(ControlCenterMaterials.describeTileSurface(view));
-                    for (Slot slot : slots) {
-                        if (slot.half < 0 && slot.item.id.equals(decoration.item.id))
-                            layers.append(" backing=").append(ControlCenterMaterials.describeTileSurface(slot.view));
-                    }
+                    Slot backing = decoration.primary == null ? null : decoration.primary.backing;
+                    if (backing != null && backing.view.getParent() == this)
+                        layers.append(" backing=").append(ControlCenterMaterials.describeTileSurface(backing.view));
                     trace(Log.INFO, "tile decoration layers spec=" + decoration.item.firstSpec + " " + layers);
                 } catch (RuntimeException error) {
                     trace(Log.WARN, "tile decoration inspection unavailable", error);
@@ -1653,6 +1749,7 @@ final class ControlCenterRuntimeGrid {
 
         private void syncNativeSurfaceDrawables() {
             for (Slot slot : slots) {
+                if (slot.view.getParent() != this) continue;
                 // Components can install a fresh background when attached, after
                 // the initial material pass completed during holder creation.
                 if (slot.item.type == ControlCenterLayoutPlan.Type.COMPONENT) {
@@ -1668,10 +1765,9 @@ final class ControlCenterRuntimeGrid {
                 if (slot.item.type != ControlCenterLayoutPlan.Type.TILE
                         && slot.item.type != ControlCenterLayoutPlan.Type.PAIR) continue;
                 View view = slot.view;
-                if ((slot.item.type == ControlCenterLayoutPlan.Type.TILE
-                        || slot.item.type == ControlCenterLayoutPlan.Type.PAIR)
-                        && slot.item.shape != ControlCenterLayoutPlan.Shape.CIRCLE) {
-                    boolean active = isActiveTile(slot.item);
+                if (slot.item.shape != ControlCenterLayoutPlan.Shape.CIRCLE && slot.decoration != null) {
+                    slot.decoration.sampleState(this, materialFrame);
+                    boolean active = slot.decoration.active;
                     if (!slot.materialActiveKnown || slot.materialActive != active) {
                         slot.materialActiveKnown = true;
                         slot.materialActive = active;
@@ -1718,12 +1814,9 @@ final class ControlCenterRuntimeGrid {
                     && slot.item.shape != ControlCenterLayoutPlan.Shape.CIRCLE;
             boolean managed = ControlCenterMaterials.syncTileView(slot.view, materialSettings, external);
             View backing = null;
-            if (external) {
-                for (Slot candidate : slots) {
-                    if (candidate.half < 0 && candidate.item.id.equals(slot.item.id)
-                            && ControlCenterMaterials.applyTileBacking(candidate.view, slot.view, materialSettings))
-                        backing = candidate.view;
-                }
+            if (external && slot.backing != null && slot.backing.view.getParent() == this
+                    && ControlCenterMaterials.applyTileBacking(slot.backing.view, slot.view, materialSettings)) {
+                backing = slot.backing.view;
             }
             boolean inspectLayers = !slot.materialDiagnosed && diagnosticTile(slot.item.firstSpec);
             boolean sampleExternal = !externalMaterialSampled && external && backing != null
@@ -1783,26 +1876,23 @@ final class ControlCenterRuntimeGrid {
         private void syncActiveTileBackgrounds() {
             for (Decoration decoration : decorations.values()) {
                 if (decoration.item.shape != ControlCenterLayoutPlan.Shape.CIRCLE) continue;
-                View tile = tileSlot(decoration.item);
-                if (tile == null) continue;
-                Slot tileSlot = slotsByView.get(tile);
-                boolean active = isActiveTile(decoration.item);
+                decoration.sampleState(this, materialFrame);
+                Slot tileSlot = decoration.stateOwner;
+                if (tileSlot == null) continue;
+                View tile = tileSlot.view;
+                boolean active = decoration.active;
                 ActiveTileBackground wrapper = activeTileBackgrounds.get(tile);
-                boolean stable = false;
-                if (tileSlot != null) {
-                    boolean stateChanged = !tileSlot.materialActiveKnown
-                            || tileSlot.materialActive != active;
-                    tileSlot.materialActiveKnown = true;
-                    tileSlot.materialActive = active;
-                    stable = !tileSlot.materialDirty && !stateChanged && !tileSlot.materialFallbackSuspended
-                            && (active || wrapper == null);
-                }
+                boolean stateChanged = !tileSlot.materialActiveKnown || tileSlot.materialActive != active;
+                tileSlot.materialActiveKnown = true;
+                tileSlot.materialActive = active;
+                boolean stable = !tileSlot.materialDirty && !stateChanged && !tileSlot.materialFallbackSuspended
+                        && (active || wrapper == null);
                 // Ordinary ImageView tiles already own their material. Keep the
                 // settled-frame shortcut ahead of reflective native-mode queries.
                 // A fallback still needs a live mode check so EDIT can release it.
                 if (materialSettings.enabled && stable && wrapper == null) continue;
                 boolean editing = materialSettings.enabled && ControlCenterNativeMode.isEditing(tile);
-                if (tileSlot != null) tileSlot.materialFallbackSuspended = !materialSettings.enabled || editing;
+                tileSlot.materialFallbackSuspended = !materialSettings.enabled || editing;
                 if (!materialSettings.enabled || editing || nativeTile(tile)
                         && ControlCenterMaterials.nativeFallback(materialSettings, ControlCenterMaterials.Layer.TILE, editing)) {
                     // The deferred slot pass can already have cleared the dirty flag.
@@ -1822,11 +1912,9 @@ final class ControlCenterRuntimeGrid {
                 // Apply it before the stable-state shortcut, including after drawable registration.
                 if (wrapper != null && tile.getBackground() == wrapper) wrapper.setSurfaceColor(surfaceColor);
                 if (stable) continue;
-                if (tileSlot != null) {
-                    // A suspended fallback survives the earlier dirty-slot pass,
-                    // so NORMAL or re-enabling can recreate its active fill.
-                    tileSlot.materialDirty = true;
-                }
+                // A suspended fallback survives the earlier dirty-slot pass,
+                // so NORMAL or re-enabling can recreate its active fill.
+                tileSlot.materialDirty = true;
                 if (ControlCenterMaterials.syncTileView(tile, materialSettings)) {
                     // The OEM ImageView owns the visible background. Do not add
                     // a second surface to the padded QSTileItemView wrapper.
@@ -1838,44 +1926,20 @@ final class ControlCenterRuntimeGrid {
                 if (active) {
                     if (tile.getBackground() instanceof ActiveTileBackground current) {
                         current.setSurfaceColor(surfaceColor);
-                        if (tileSlot != null) tileSlot.materialDirty = false;
+                        tileSlot.materialDirty = false;
                         continue;
                     }
                     Drawable nativeBackground = tile.getBackground();
                     wrapper = new ActiveTileBackground(nativeBackground, surfaceColor);
                     activeTileBackgrounds.put(tile, wrapper);
                     tile.setBackground(wrapper);
-                    if (tileSlot != null) tileSlot.materialDirty = false;
+                    tileSlot.materialDirty = false;
                 } else if (wrapper != null && tile.getBackground() == wrapper) {
                     tile.setBackground(wrapper.nativeBackground);
                     activeTileBackgrounds.remove(tile);
-                    if (tileSlot != null) tileSlot.materialDirty = false;
+                    tileSlot.materialDirty = false;
                 }
             }
-        }
-
-        private View tileSlot(ControlCenterLayoutPlan.Item item) {
-            for (Slot slot : slots) {
-                if (slot.item.id.equals(item.id) && tileState(slot.view) != null)
-                    return slot.view;
-            }
-            return null;
-        }
-
-        private Object tileState(View tile) {
-            for (String field : new String[] {"state", "customizeState", "tileState"}) {
-                Object value = readField(tile, field);
-                if (value != null) return value;
-            }
-            return null;
-        }
-
-        private boolean isActiveTile(ControlCenterLayoutPlan.Item item) {
-            View tile = tileSlot(item);
-            if (tile == null) return false;
-            Object state = tileState(tile);
-            Object value = state instanceof Number ? state : readField(state, "state");
-            return value instanceof Number number && number.intValue() == 2;
         }
 
         void addTile(View child, ControlCenterLayoutPlan.Item placement, int half) {
@@ -1886,6 +1950,7 @@ final class ControlCenterRuntimeGrid {
                 ControlCenterSliderLayout sliderLayout) {
             // Native circles/cards/components already paint their stateful surface.
             // A full-slot backing plate behind a padded native circle creates a halo.
+            Slot backingSlot = null;
             if (half <= 0 && needsBackingSurface(child, placement)) {
                 View background = new View(getContext());
                 GradientDrawable shape = new GradientDrawable();
@@ -1893,7 +1958,7 @@ final class ControlCenterRuntimeGrid {
                 configureShape(shape, placement);
                 background.setBackground(shape);
                 background.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                Slot backingSlot = new Slot(background, placement, -1);
+                backingSlot = new Slot(background, placement, -1);
                 slots.add(backingSlot);
                 slotsByView.put(background, backingSlot);
                 slotClips.put(background, new Path());
@@ -1901,6 +1966,10 @@ final class ControlCenterRuntimeGrid {
                         LayoutParams.MATCH_PARENT));
             }
             Slot childSlot = new Slot(child, placement, half, sliderLayout);
+            childSlot.backing = backingSlot;
+            Decoration existing = decorations.get(placement.id);
+            if (existing != null) existing.bind(childSlot);
+            if (ControlCenterComponentSpec.MEDIA.equals(placement.firstSpec)) mediaView = child;
             slots.add(childSlot);
             slotsByView.put(child, childSlot);
             // Ordinary singleton tiles arrive with half == 0 too; half is only
@@ -1983,6 +2052,7 @@ final class ControlCenterRuntimeGrid {
             int width = MeasureSpec.getSize(widthMeasureSpec);
             int unit = ControlCenterGridGeometry.columnUnitPx(width, columns, gap);
             for (Slot slot : slots) {
+                if (foldedRows != null && slot.view == mediaView) continue;
                 Rect rect = bounds(slot, unit);
                 if (slot.sliderLayout != null) slot.sliderLayout.measure(rect.width, rect.height);
                 slot.view.measure(MeasureSpec.makeMeasureSpec(rect.width, MeasureSpec.EXACTLY),
@@ -2008,6 +2078,10 @@ final class ControlCenterRuntimeGrid {
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             int unit = Math.max(1, (getWidth() - gap * (columns - 1)) / columns);
             for (Slot slot : slots) {
+                if (foldedRows != null && slot.view == mediaView) {
+                    slot.view.layout(0, 0, 0, 0);
+                    continue;
+                }
                 Rect rect = bounds(slot, unit);
                 slot.view.layout(rect.x, rect.y, rect.x + rect.width,
                         rect.y + rect.height);
@@ -2099,24 +2173,22 @@ final class ControlCenterRuntimeGrid {
         }
 
         private boolean positionNativeDecoration(Decoration decoration) {
-            for (Slot slot : slots) {
-                if (!slot.item.id.equals(decoration.item.id) || !nativeCircle(slot.view, slot.item)) continue;
-                View surface = ControlCenterMaterials.tileSurface(slot.view);
-                if (surface == null || surface.getWidth() <= 0 || surface.getHeight() <= 0) return false;
-                slot.view.setClipToOutline(false);
-                int size = Math.min(surface.getWidth(), surface.getHeight());
-                float left = (surface.getWidth() - size) / 2f;
-                float top = (surface.getHeight() - size) / 2f;
-                surfaceBounds.set(left, top, left + size, top + size);
-                surfaceMatrix.reset();
-                surface.transformMatrixToGlobal(surfaceMatrix);
-                transformMatrixToLocal(surfaceMatrix);
-                surfaceMatrix.mapRect(surfaceBounds);
-                positionDecoration(decoration.view, surfaceBounds.left, surfaceBounds.top,
-                        size, size, surfaceBounds.width() / size, surfaceBounds.height() / size);
-                return true;
-            }
-            return false;
+            Slot slot = decoration.nativeSlot;
+            if (slot == null || slot.view.getParent() != this) return false;
+            View surface = ControlCenterMaterials.tileSurface(slot.view);
+            if (surface == null || surface.getWidth() <= 0 || surface.getHeight() <= 0) return false;
+            if (slot.view.getClipToOutline()) slot.view.setClipToOutline(false);
+            int size = Math.min(surface.getWidth(), surface.getHeight());
+            float left = (surface.getWidth() - size) / 2f;
+            float top = (surface.getHeight() - size) / 2f;
+            surfaceBounds.set(left, top, left + size, top + size);
+            surfaceMatrix.reset();
+            surface.transformMatrixToGlobal(surfaceMatrix);
+            transformMatrixToLocal(surfaceMatrix);
+            surfaceMatrix.mapRect(surfaceBounds);
+            positionDecoration(decoration.view, surfaceBounds.left, surfaceBounds.top,
+                    size, size, surfaceBounds.width() / size, surfaceBounds.height() / size);
+            return true;
         }
 
         private static void positionDecoration(View view, float x, float y, int width, int height,
@@ -2126,13 +2198,16 @@ final class ControlCenterRuntimeGrid {
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
             }
             int left = (int) Math.floor(x), top = (int) Math.floor(y);
-            view.layout(left, top, left + width, top + height);
-            view.setPivotX(0f);
-            view.setPivotY(0f);
-            view.setTranslationX(x - left);
-            view.setTranslationY(y - top);
-            view.setScaleX(scaleX);
-            view.setScaleY(scaleY);
+            if (view.isLayoutRequested() || view.getLeft() != left || view.getTop() != top
+                    || view.getWidth() != width || view.getHeight() != height) {
+                view.layout(left, top, left + width, top + height);
+            }
+            if (view.getPivotX() != 0f) view.setPivotX(0f);
+            if (view.getPivotY() != 0f) view.setPivotY(0f);
+            if (view.getTranslationX() != x - left) view.setTranslationX(x - left);
+            if (view.getTranslationY() != y - top) view.setTranslationY(y - top);
+            if (view.getScaleX() != scaleX) view.setScaleX(scaleX);
+            if (view.getScaleY() != scaleY) view.setScaleY(scaleY);
         }
 
         @Override
@@ -2152,7 +2227,8 @@ final class ControlCenterRuntimeGrid {
 
         private Rect fullBounds(ControlCenterLayoutPlan.Item item, int unit) {
             int x = item.x * (unit + gap);
-            int y = (item.y - firstRow) * (rowHeight + gap);
+            int row = foldedRows == null ? item.y : foldedRows.getOrDefault(item.id, item.y);
+            int y = (row - firstRow) * (rowHeight + gap);
             int width = ControlCenterGridGeometry.spanPx(unit, gap, item.width);
             int height = ControlCenterGridGeometry.spanPx(rowHeight, gap, item.height);
             if (item.shape == ControlCenterLayoutPlan.Shape.CIRCLE) {
@@ -2214,6 +2290,8 @@ final class ControlCenterRuntimeGrid {
     }
 
     private static final class Slot {
+        Slot backing;
+        Decoration decoration;
         boolean materialDiagnosed;
         boolean materialRouteSampled;
         boolean materialDirty = true;
@@ -2241,12 +2319,48 @@ final class ControlCenterRuntimeGrid {
 
     private static final class Decoration {
         boolean diagnosed;
+        Slot primary, secondary, nativeSlot, stateOwner;
+        long sampledAt = -1;
+        boolean active;
         final View view;
         final ControlCenterLayoutPlan.Item item;
 
         Decoration(View view, ControlCenterLayoutPlan.Item item) {
             this.view = view;
             this.item = item;
+        }
+
+        void bind(Slot slot) {
+            slot.decoration = this;
+            if (slot.half < 0) return;
+            if (slot.half == 1) secondary = slot;
+            else {
+                primary = slot;
+                nativeSlot = GridView.nativeCircle(slot.view, slot.item) ? slot : null;
+                if (slot.backing != null) slot.backing.decoration = this;
+            }
+            sampledAt = -1;
+        }
+
+        // The background and both halves can query one tile in a frame. State itself is live.
+        void sampleState(GridView grid, long frame) {
+            if (sampledAt == frame) return;
+            sampledAt = frame;
+            Object state = readState(grid, primary);
+            stateOwner = primary;
+            if (state == null) {
+                state = readState(grid, secondary);
+                stateOwner = state == null ? null : secondary;
+            }
+            Object value = state == null || state instanceof Number ? state : readField(state, "state");
+            active = value instanceof Number number && number.intValue() == 2;
+        }
+
+        private static Object readState(GridView grid, Slot slot) {
+            if (slot == null || slot.view.getParent() != grid) return null;
+            Object value = readField(slot.view, "state");
+            if (value == null) value = readField(slot.view, "customizeState");
+            return value == null ? readField(slot.view, "tileState") : value;
         }
     }
 

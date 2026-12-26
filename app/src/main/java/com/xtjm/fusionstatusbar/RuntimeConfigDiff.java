@@ -58,11 +58,12 @@ final class RuntimeConfigDiff {
                 || old.style != value.style || !old.layout.equals(value.layout)
                 || !old.layoutPlan.equals(value.layoutPlan)
                 || !old.componentOrder.equals(value.componentOrder)
-                || !old.componentPlacement.equals(value.componentPlacement);
-        boolean appearance = old.tileScale != value.tileScale || old.cornerRadius != value.cornerRadius
-                || old.surface != value.surface || old.borderEnabled != value.borderEnabled
-                || old.borderWidthDp != value.borderWidthDp || old.backgroundBlur != value.backgroundBlur
-                || old.cardBlur != value.cardBlur || old.tileBlur != value.tileBlur;
+                || !old.componentPlacement.equals(value.componentPlacement)
+                || !old.landscapePlan.equals(value.landscapePlan)
+                || !old.landscapeSides.equals(value.landscapeSides)
+                || !old.shortcutActions.equals(value.shortcutActions)
+                || old.collapseMedia != value.collapseMedia;
+        boolean appearance = appearanceChanged(old, value);
         boolean header = old.hideDate != value.hideDate || old.hideCarrier != value.hideCarrier;
         SystemSurfaceConfig oldSurfaces = old.systemSurfaces;
         SystemSurfaceConfig surfaces = value.systemSurfaces;
@@ -79,6 +80,17 @@ final class RuntimeConfigDiff {
     }
 
     boolean controlCenter() { return controlCenterLayout || controlCenterMaterials; }
+
+    static boolean materialsChanged(ControlCenterConfig old, ControlCenterConfig value) {
+        return old == null || old.enabled != value.enabled || appearanceChanged(old, value);
+    }
+
+    private static boolean appearanceChanged(ControlCenterConfig old, ControlCenterConfig value) {
+        return old.tileScale != value.tileScale || old.cornerRadius != value.cornerRadius
+                || old.surface != value.surface || old.borderEnabled != value.borderEnabled
+                || old.borderWidthDp != value.borderWidthDp || old.backgroundBlur != value.backgroundBlur
+                || old.cardBlur != value.cardBlur || old.tileBlur != value.tileBlur;
+    }
 
     private static boolean sameNotificationClock(NotificationClockConfig old, NotificationClockConfig next) {
         Bundle a = new Bundle();

@@ -1,0 +1,37 @@
+<resources>
+    <string name="shortcut_tile_title">ショートカットタイル</string>
+    <string name="shortcut_tile_add">ショートカットタイルを追加</string>
+    <string name="shortcut_tile_actions">タイルの操作</string>
+    <string name="shortcut_tile_copy">タイルを複製</string>
+    <string name="shortcut_tile_single">タップ</string>
+    <string name="shortcut_tile_double">ダブルタップ</string>
+    <string name="shortcut_tile_hold">長押し</string>
+    <string name="shortcut_tile_name">タイル名</string>
+    <string name="shortcut_tile_icon">タイルアイコン</string>
+    <string name="shortcut_tile_color">背景色</string>
+    <string name="shortcut_tile_auto">操作のアイコン</string>
+    <string name="shortcut_tile_link">Intent または SEVO リンク</string>
+    <string name="shortcut_tile_preset">システム操作</string>
+    <string name="shortcut_tile_brightness">明るさの自動調整を切り替え</string>
+    <string name="shortcut_tile_rotation">自動回転を切り替え</string>
+    <string name="shortcut_tile_busy">実行中…</string>
+    <string name="shortcut_tile_completed">完了</string>
+    <string name="shortcut_tile_submitted">リクエストを送信しました</string>
+    <string name="shortcut_tile_failed">失敗しました。アプリと権限を確認してください。</string>
+    <string name="shortcut_tile_timeout">タイムアウトしました。再試行してください。</string>
+    <string name="shortcut_tile_unavailable">操作できません。ロックを解除して設定を確認してください。</string>
+    <string name="shortcut_tile_size_error">容量を超えました。リンクを短くするかアイコンを変更してください。</string>
+    <string name="shortcut_tile_required">タップ操作を選んでください</string>
+    <string name="shortcut_tile_search">アプリまたはショートカットを検索</string>
+    <string name="shortcut_tile_test">テスト</string>
+    <string name="shortcut_tile_none">未設定</string>
+    <string name="shortcut_tile_loading">読み込み中…</string>
+    <string name="shortcut_tile_link_help">リンクを貼り付けてアプリを選択</string>
+    <string name="shortcut_tile_label_status">%1$s、%2$s</string>
+    <string name="shortcut_tile_star">星</string>
+    <string name="shortcut_tile_scan">スキャン</string>
+    <string name="shortcut_tile_camera">カメラ</string>
+    <string name="shortcut_tile_search_icon">検索</string>
+    <string name="shortcut_tile_location">位置情報</string>
+    <string name="shortcut_tile_calendar">カレンダー</string>
+</resources>

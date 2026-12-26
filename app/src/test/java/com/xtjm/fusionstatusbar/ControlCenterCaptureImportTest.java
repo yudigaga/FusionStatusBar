@@ -3,6 +3,8 @@ package com.xtjm.fusionstatusbar;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -30,10 +32,11 @@ public class ControlCenterCaptureImportTest {
         String captured = new JSONObject().put("version", 3).put("iconSampling", 2)
                 .put("bounds", "v1|180|120|" + encoded + ",0,0,90,90")
                 .put("styles", new JSONObject().put(full, style.toJson())).toString();
-        var editor = new ControlCenterActualEditor(RuntimeEnvironment.getApplication(), null);
+        var editor = new ControlCenterActualEditor(RuntimeEnvironment.getApplication());
         Bitmap screenshot = Bitmap.createBitmap(180, 120, Bitmap.Config.ARGB_8888);
         screenshot.eraseColor(Color.MAGENTA);
         editor.setPreview(screenshot, captured);
+        assertFalse(touch(editor, MotionEvent.ACTION_DOWN, 30, 30));
         assertNotNull(editor.capturedStyle(shortSpec));
         assertEquals("Legacy native tile", editor.capturedStyle(shortSpec).label);
         assertEquals(2, editor.capturedStyle(full).state);
@@ -44,6 +47,41 @@ public class ControlCenterCaptureImportTest {
     }
     private String bounds = "v2|440|900|86|188|290|392|d2lmaQ==,24,120,188,86|Y2VsbA==,228,120,188,86"
             + "|YnQ=,24,222,86,86|YWlycGxhbmU=,126,222,86,86|bXV0ZQ==,228,222,86,86|Zmxhc2hsaWdodA==,330,222,86,86";
+
+    @Test public void scaledCaptureRoutesTapsAndAccessibilityToTheChosenTileOnly() {
+        var clicks = new java.util.ArrayList<String>();
+        var editor = new ControlCenterActualEditor(RuntimeEnvironment.getApplication(),
+                new ControlCenterActualEditor.Listener() {
+                    @Override public void onTileClicked(String spec) { clicks.add(spec); }
+                    @Override public void onTileMoved(String source, String target) { fail(); }
+                    @Override public void onTileMovedToEnd(String source) { fail(); }
+                });
+        editor.setPreview(Bitmap.createBitmap(440, 900, Bitmap.Config.ARGB_8888), bounds);
+        editor.measure(View.MeasureSpec.makeMeasureSpec(220, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(450, View.MeasureSpec.EXACTLY));
+        editor.layout(0, 0, 220, 450);
+        assertTrue(touch(editor, MotionEvent.ACTION_DOWN, 40, 75));
+        assertTrue(touch(editor, MotionEvent.ACTION_CANCEL, 40, 75));
+        assertTrue(clicks.isEmpty());
+        assertTrue(touch(editor, MotionEvent.ACTION_DOWN, 145, 75));
+        assertTrue(touch(editor, MotionEvent.ACTION_UP, 145, 75));
+        assertEquals(java.util.List.of("cell"), clicks);
+        int wifi = editor.createAccessibilityNodeInfo().getActionList().stream()
+                .filter(action -> "wifi".equals(action.getLabel()))
+                .findFirst().orElseThrow().getId();
+        assertTrue(editor.performAccessibilityAction(wifi, null));
+        assertEquals(java.util.List.of("cell", "wifi"), clicks);
+        editor.setEditingEnabled(false);
+        assertFalse(touch(editor, MotionEvent.ACTION_DOWN, 40, 75));
+        assertFalse(editor.performAccessibilityAction(wifi, null));
+        assertEquals(2, clicks.size());
+    }
+
+    private static boolean touch(View editor, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(0, 0, action, x, y, 0);
+        try { return editor.dispatchTouchEvent(event); }
+        finally { event.recycle(); }
+    }
 
     @Test public void styleEnvelopeKeepsLegacyBoundsAndNativeState() throws Exception {
         ControlCenterCapturedStyle style = new ControlCenterCapturedStyle(ControlCenterLayoutPlan.Shape.CAPSULE,

@@ -29,6 +29,90 @@ import static org.junit.Assert.*;
 public class ControlCenterTileAlignmentTest {
     @After public void clear() { ControlCenterMaterials.clearForTest(); }
 
+    @Test public void stableDecorationSkipsSlotScansAndLayoutWritesForSixtyDraws() throws Exception {
+        Fixture fixture = new Fixture(2);
+        var slotField = fixture.grid.getClass().getDeclaredField("slots");
+        slotField.setAccessible(true);
+        class Slots extends java.util.ArrayList<Object> {
+            int scans;
+            @Override public java.util.Iterator<Object> iterator() {
+                for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+                    String method = frame.getMethodName();
+                    if (method.equals("positionNativeDecoration") || method.equals("tileSlot")
+                            || method.equals("isActiveTile") || method.equals("syncTileSurface")
+                            || method.equals("diagnoseDecorationSurfaces")) {
+                        scans++;
+                        break;
+                    }
+                }
+                return super.iterator();
+            }
+        }
+        Slots slots = new Slots();
+        slots.addAll((java.util.List<?>) slotField.get(fixture.grid));
+        slotField.set(fixture.grid, slots);
+        var decorations = fixture.grid.getClass().getDeclaredField("decorations");
+        decorations.setAccessible(true);
+        Object decoration = ((java.util.Map<?, ?>) decorations.get(fixture.grid)).values().iterator().next();
+        var viewField = decoration.getClass().getDeclaredField("view");
+        viewField.setAccessible(true);
+        class Border extends View {
+            int layouts;
+            Border() { super(fixture.activity); }
+            @Override public void layout(int left, int top, int right, int bottom) {
+                layouts++;
+                super.layout(left, top, right, bottom);
+            }
+        }
+        Border border = new Border();
+        fixture.grid.removeView(fixture.border());
+        fixture.grid.addView(border);
+        viewField.set(decoration, border);
+        for (int i = 0; i < 3; i++) fixture.draw().recycle();
+        assertEquals(fixture.icon.getWidth(), border.getWidth());
+        border.layouts = slots.scans = 0;
+        for (int i = 0; i < 60; i++) fixture.draw().recycle();
+        System.out.println("[decoration-budget] frames=60 slotScans=" + slots.scans
+                + " layoutWrites=" + border.layouts);
+        assertEquals(0, slots.scans);
+        assertEquals(0, border.layouts);
+        fixture.frame.setTranslationX(6.5f);
+        fixture.draw().recycle();
+        assertEquals(fixture.surfaceBounds().left, border.getX(), 0.01f);
+        assertEquals(1, border.layouts);
+    }
+
+    @Test public void rebindingTheSameIdReadsTheNewHolderAndTracksChangesWithoutRelayout() {
+        Fixture fixture = new Fixture(2);
+        fixture.draw().recycle();
+        View border = fixture.border();
+        fixture.grid.removeView(fixture.tile);
+        FallbackTile replacement = new FallbackTile(fixture.activity);
+        Drawable original = new ColorDrawable(0xff224466);
+        replacement.setBackground(original);
+        var item = ControlCenterLayoutPlan.Item.tile("bt", 0, 0, 1, 1)
+                .withShape(ControlCenterLayoutPlan.Shape.CIRCLE, 0);
+        fixture.grid.addTile(replacement, item, 0);
+        fixture.grid.applyMaterials(ControlCenterConfig.defaults().withEnabled(true).withGlobalBorder(true, 2));
+        fixture.grid.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST));
+        fixture.grid.layout(0, 0, fixture.grid.getMeasuredWidth(), fixture.grid.getMeasuredHeight());
+        fixture.draw().recycle();
+        assertSame(original, replacement.getBackground());
+        assertEquals(replacement.getLeft(), border.getLeft());
+        replacement.customizeState = 2;
+        fixture.draw().recycle();
+        assertNotSame(original, replacement.getBackground());
+        replacement.customizeState = 1;
+        fixture.draw().recycle();
+        assertSame(original, replacement.getBackground());
+    }
+
+    private static final class FallbackTile extends View {
+        int customizeState = 1;
+        FallbackTile(Activity owner) { super(owner); }
+    }
+
     @Test public void borderFollowsInsetNativeSurfaceInBothTileStates() {
         for (int state : new int[] {1, 2}) {
             Fixture fixture = new Fixture(state);

@@ -16,10 +16,21 @@ final class StatusPairView extends LinearLayout {
     private final TextView second;
     private String lastText = "";
     private int tint = Color.WHITE;
+    private int shadowColor;
     private int preferredWidth;
     private int preferredLeftMargin;
     private int preferredRightMargin;
     private boolean layingOutLiveTextLocally;
+    private static final long HOLD_WIDTH_MS = 4_000L;
+    private boolean stableWidth;
+    private int shrinkTarget;
+    private int metric;
+    private final Runnable shrink = () -> {
+        shrinkTarget = 0;
+        if (stableWidth && getVisibility() == VISIBLE && updatePreferredWidth(naturalWidth())) {
+            DualRowStatusBarLayout.widthSettled(this);
+        }
+    };
 
     @Override public void requestLayout() {
         if (layingOutLiveTextLocally) {
@@ -40,6 +51,43 @@ final class StatusPairView extends LinearLayout {
 
     int preferredLeftMargin() { return preferredLeftMargin; }
     int preferredRightMargin() { return preferredRightMargin; }
+    int metric() { return metric; }
+
+    void configureWidth(int group, TelemetryConfig settings) {
+        metric = group;
+        boolean requested = settings.adaptive.stable() && settings.fixedWidth(group) == 0;
+        if (stableWidth != requested) cancelShrink();
+        stableWidth = requested;
+    }
+
+    int measuredPreference() {
+        int width = naturalWidth();
+        if (!stableWidth || width >= preferredWidth || getVisibility() != VISIBLE) {
+            cancelShrink();
+            return width;
+        }
+        if (shrinkTarget != width) {
+            cancelShrink();
+            shrinkTarget = width;
+            postDelayed(shrink, HOLD_WIDTH_MS);
+        }
+        return preferredWidth;
+    }
+
+    private void cancelShrink() {
+        if (shrinkTarget > 0) removeCallbacks(shrink);
+        shrinkTarget = 0;
+    }
+
+    @Override protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (changedView == this && visibility != VISIBLE) cancelShrink();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        cancelShrink();
+        super.onDetachedFromWindow();
+    }
 
 
     StatusPairView(Context context) {
@@ -96,10 +144,21 @@ final class StatusPairView extends LinearLayout {
     }
 
     void setTint(int color) {
-        if (tint == color) return;
-        tint = color;
-        first.setTextColor(color);
-        second.setTextColor(color);
+        setTint(color, false);
+    }
+
+    void setTint(int color, boolean adaptive) {
+        if (tint != color) {
+            tint = color;
+            first.setTextColor(color);
+            second.setTextColor(color);
+        }
+        int shadow = adaptive ? StatusBarContrast.shadow(color) : Color.TRANSPARENT;
+        if (shadowColor == shadow) return;
+        shadowColor = shadow;
+        StatusBarContrast.apply(first, shadow);
+        StatusBarContrast.apply(second, shadow);
+        invalidate();
     }
 
     void setSize(float sp) {
@@ -110,7 +169,8 @@ final class StatusPairView extends LinearLayout {
     int naturalWidth() {
         float width = Math.max(first.getPaint().measureText(
                         String.valueOf(first.getText())),
-                second.getPaint().measureText(String.valueOf(second.getText())));
+                second.getVisibility() == GONE ? 0f
+                        : second.getPaint().measureText(String.valueOf(second.getText())));
         return Math.max(1, (int) Math.ceil(width));
     }
 

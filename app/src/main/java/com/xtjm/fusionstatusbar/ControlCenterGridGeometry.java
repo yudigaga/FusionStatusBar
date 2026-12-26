@@ -24,13 +24,13 @@ final class ControlCenterGridGeometry {
 
     static int rowHeightPx(Context context) {
         Resources resources = pluginResources(context);
-        int id = resources.getIdentifier(ROW_DIMEN, "dimen", PLUGIN_PACKAGE);
+        int id = HostResourceIds.find(resources, ROW_DIMEN, "dimen", PLUGIN_PACKAGE);
         if (id == 0 && resources != context.getResources()) {
             resources = context.getResources();
-            id = resources.getIdentifier(ROW_DIMEN, "dimen", PLUGIN_PACKAGE);
+            id = HostResourceIds.find(resources, ROW_DIMEN, "dimen", PLUGIN_PACKAGE);
         }
         if (id == 0) {
-            id = resources.getIdentifier(ROW_DIMEN, "dimen", context.getPackageName());
+            id = HostResourceIds.find(resources, ROW_DIMEN, "dimen", context.getPackageName());
         }
         if (id != 0) {
             try {

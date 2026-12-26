@@ -22,6 +22,7 @@ final class ControlCenterSettingsPage {
                 java.util.function.UnaryOperator<ControlCenterLayoutPlan.Item> update);
         Button addPageButton(LinearLayout content, String title, boolean enabled, Runnable action);
         void showPairCreation();
+        void editTileAction(String id, String spec, boolean duplicate);
         String tileLabel(String spec);
         boolean suppressPageSelection();
         void persistPageSelection();
@@ -50,6 +51,18 @@ final class ControlCenterSettingsPage {
     ControlCenterConfig draft() { return session.draft(); }
     String selection() { return session.selection(); }
     boolean compact() { return session.compact(); }
+    boolean landscape() { return session.landscape(); }
+    boolean portraitCompact() { return session.portraitCompact(); }
+    void selectLandscape(boolean landscape, Host host) {
+        session.selectLandscape(landscape);
+        host.onPageDraftChanged();
+    }
+
+    ControlCenterConfig withCanvasPlan(ControlCenterConfig source, String encoded) {
+        ControlCenterConfig changed = landscape()
+                ? source.withLandscapePlan(encoded) : source.withLayoutPlan(encoded);
+        return ShortcutTileConfig.retainPlaced(changed);
+    }
     boolean isDirty() { return session.isDirty(); }
     boolean canUndo() { return session.canUndo(); }
     boolean canRedo() { return session.canRedo(); }
@@ -127,6 +140,35 @@ final class ControlCenterSettingsPage {
                 ? host.addPageGroupEditor(content, id) : null;
         boolean selectedCompact = compact();
         int columns = host.currentGridPlan().mode(selectedCompact).columns;
+        if (selected.type == ControlCenterLayoutPlan.Type.TILE
+                || selected.type == ControlCenterLayoutPlan.Type.PAIR
+                || selected.type == ControlCenterLayoutPlan.Type.GROUP
+                || ControlCenterComponentSpec.FIVE_G.equals(selected.firstSpec)) {
+            for (String spec : selected.specs()) {
+                String label = tr(host, R.string.shortcut_tile_actions);
+                if (selected.specs().size() > 1) label += " · " + host.tileLabel(spec);
+                host.addPageButton(content, label, true, () -> host.editTileAction(id, spec, false));
+                if (ShortcutTileConfig.isCustom(spec)) {
+                    host.addPageButton(content, tr(host, R.string.shortcut_tile_copy), true,
+                            () -> host.editTileAction(id, spec, true));
+                }
+            }
+        }
+        if (landscape()) {
+            String side = draft().landscapeSide(selectedCompact, id);
+            host.addPageChoice(content, tr(host, R.string.cc_panel_side),
+                    new String[]{tr(host, R.string.cc_side_auto), tr(host, R.string.cc_side_left),
+                            tr(host, R.string.cc_side_right)},
+                    "left".equals(side) ? 1 : "right".equals(side) ? 2 : 0, choice -> {
+                        GridEditTarget target = findGridEditTarget(id, selectedCompact, host);
+                        if (target == null || target.stored.locked) {
+                            host.rejectPageEdit(tr(host, R.string.ui_control_page_locked_error));
+                            return;
+                        }
+                        update(host, draft().withLandscapeSide(selectedCompact, target.stored.id,
+                                choice == 1 ? "left" : choice == 2 ? "right" : ""));
+                    });
+        }
         host.addPageSlider(content, tr(host, R.string.ui_control_page_width), tr(host, R.string.ui_control_page_width_summary), 1, columns,
                 selected.width, tr(host, R.string.ui_control_page_columns_suffix), value -> editGridItem(id, item -> item.withSize(value,
                         item.height), false, host));
@@ -208,7 +250,7 @@ final class ControlCenterSettingsPage {
             host.rejectPageEdit(tr(host, R.string.ui_control_page_placement_error));
             return false;
         }
-        ControlCenterConfig next = draft().withLayoutPlan(plan.withMode(selectedCompact, placed).encode());
+        ControlCenterConfig next = withCanvasPlan(draft(), plan.withMode(selectedCompact, placed).encode());
         if (!edit(next)) return false;
         host.onPageDraftChanged();
         return true;
@@ -375,7 +417,7 @@ final class ControlCenterSettingsPage {
     }
 
     private boolean publishPlan(ControlCenterLayoutPlan plan, Host host) {
-        ControlCenterConfig next = draft().withLayoutPlan(plan.encode());
+        ControlCenterConfig next = withCanvasPlan(draft(), plan.encode());
         if (!edit(next)) return false;
         host.onPageDraftChanged();
         return true;
@@ -393,8 +435,22 @@ final class ControlCenterSettingsPage {
                     initialPlan.mode(selectedCompact).columns, tr(host, R.string.ui_control_page_columns_suffix), value -> {
                         ControlCenterConfig current = draft();
                         ControlCenterLayoutPlan plan = host.currentGridPlan();
-                        update(host, current.withLayoutPlan(plan.withMode(selectedCompact,
+                        update(host, withCanvasPlan(current, plan.withMode(selectedCompact,
                                 plan.mode(selectedCompact).withColumns(value)).encode()));
+                    });
+
+            host.addPageToggle(content, tr(host, R.string.cc_snap_guides), tr(host, R.string.cc_snap_summary),
+                    settings.snapGuides, value -> update(host, draft().withSnapGuides(value)));
+            host.addPageToggle(content, tr(host, R.string.cc_collapse_media), tr(host, R.string.cc_media_summary),
+                    settings.collapseMedia, value -> update(host, draft().withCollapseMedia(value)));
+            host.addPageToggle(content, tr(host, R.string.cc_separate_landscape),
+                    tr(host, R.string.cc_landscape_summary), !settings.landscapePlan.isEmpty(), value -> {
+                        if (value && draft().landscapePlan.isEmpty()) {
+                            ControlCenterLayoutPlan copy = host.currentGridPlan().forPublication(session.portraitCompact());
+                            update(host, draft().withLandscapePlan(copy.encode()));
+                        } else if (!value && !draft().landscapePlan.isEmpty()) {
+                            update(host, ShortcutTileConfig.retainPlaced(draft().withLandscapePlan("")));
+                        }
                     });
 
             host.addPageSectionLabel(content, tr(host, R.string.ui_control_page_header_info));

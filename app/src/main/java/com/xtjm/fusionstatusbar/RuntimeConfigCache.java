@@ -11,7 +11,8 @@ final class RuntimeConfigCache {
     private static final String TAG = "FusionStatusBar";
     private static final String PREFS = "fusion_statusbar_runtime";
     private static final String KEY_SNAPSHOT = "config_snapshot_v1";
-    private static final int MAX_BYTES = 256 * 1024;
+    private static final String KEY_REVISION = "config_snapshot_revision";
+    private static final int MAX_BYTES = FusionConfigStore.MAX_BYTES;
 
     private RuntimeConfigCache() { }
 
@@ -32,11 +33,16 @@ final class RuntimeConfigCache {
             SharedPreferences preferences = preferences(context);
             String snapshot = FusionConfigStore.encode(config);
             if (snapshot.length() > MAX_BYTES) return false;
-            return preferences.edit().putString(KEY_SNAPSHOT, snapshot).commit();
+            return preferences.edit().putString(KEY_SNAPSHOT, snapshot)
+                    .putLong(KEY_REVISION, config.revision).commit();
         } catch (JSONException | RuntimeException error) {
             ModuleLog.w(TAG, "host config snapshot write failed: " + error.getClass().getSimpleName());
             return false;
         }
+    }
+
+    static long revision(Context context) {
+        return preferences(context).getLong(KEY_REVISION, -1L);
     }
 
     static boolean settingsPackageDisabled(Context context) {

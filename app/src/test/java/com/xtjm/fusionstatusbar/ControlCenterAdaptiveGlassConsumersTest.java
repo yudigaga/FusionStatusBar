@@ -73,6 +73,72 @@ public class ControlCenterAdaptiveGlassConsumersTest {
         assertCenter(panel, Color.GRAY);
     }
 
+    @Test public void wallpaperChangeRetintsAnAttachedGridBorderWithoutRebinding() {
+        var activity = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().visible();
+        Context context = activity.get();
+        var grid = new ControlCenterRuntimeGrid.GridView(context, 4, 8, 12, 0, 1);
+        View tile = new View(context);
+        tile.setBackgroundColor(Color.GRAY);
+        grid.addTile(tile, ControlCenterLayoutPlan.Item.tile("wifi", 0, 0, 1, 1), 0);
+        try {
+            activity.get().setContentView(grid);
+            grid.applyMaterials(adaptive().withSurface(ControlCenterSurface.ADAPTIVE_GLASS)
+                    .withGlobalBorder(true, 3).withBlur(0, 0, 0));
+            render(grid, 400, 120).recycle();
+            View border = grid.getChildAt(grid.getChildCount() - 1);
+            for (int color : new int[]{Color.WHITE, Color.BLACK, Color.WHITE}) {
+                ControlCenterWallpaperTone.update(new android.app.WallpaperColors(Color.valueOf(color), null, null));
+                grid.getRootView().getViewTreeObserver().dispatchOnPreDraw();
+                Bitmap bitmap = Bitmap.createBitmap(border.getWidth(), border.getHeight(), Bitmap.Config.ARGB_8888);
+                border.draw(new Canvas(bitmap));
+                int stroke = bitmap.getPixel(1, bitmap.getHeight() / 2);
+                bitmap.recycle();
+                assertTrue(Color.alpha(stroke) > 0);
+                assertEquals(color == Color.WHITE ? 0 : 255, Color.red(stroke));
+                assertSame(border, grid.getChildAt(grid.getChildCount() - 1));
+            }
+        } finally {
+            grid.releaseMaterials();
+            ControlCenterWallpaperTone.update(null);
+            activity.pause().stop().destroy();
+        }
+    }
+
+    @Test public void wallpaperChangeRepaintsTheExistingSoftwareTileAndItsLabel() {
+        var activity = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().visible();
+        Context context = activity.get();
+        var grid = new ControlCenterRuntimeGrid.GridView(context, 4, 8, 12, 0, 2);
+        var panel = new MediaPlayerPanel(context);
+        var background = new GradientDrawable();
+        background.setColor(Color.GRAY);
+        panel.setBackground(background);
+        var label = new TextView(context);
+        label.setTextColor(Color.WHITE);
+        panel.addView(label);
+        grid.addTile(panel, ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.MEDIA,
+                0, 0, 2, 2), -1);
+        var settings = adaptive().withSurface(ControlCenterSurface.ADAPTIVE_GLASS);
+        try {
+            activity.get().setContentView(grid);
+            grid.applyMaterials(settings);
+            ControlCenterWallpaperTone.update(new android.app.WallpaperColors(Color.valueOf(Color.WHITE), null, null));
+            grid.getRootView().getViewTreeObserver().dispatchOnPreDraw();
+            render(grid, 400, 240).recycle();
+            assertCenter(panel, ControlCenterSurface.ADAPTIVE_GLASS.color);
+            assertTrue(Color.luminance(label.getCurrentTextColor()) < .15f);
+            ControlCenterWallpaperTone.update(new android.app.WallpaperColors(Color.valueOf(Color.BLACK), null, null));
+            grid.getRootView().getViewTreeObserver().dispatchOnPreDraw();
+            render(grid, 400, 240).recycle();
+            assertCenter(panel, ControlCenterSurface.SOFT_GLASS.color);
+            assertTrue(Color.luminance(label.getCurrentTextColor()) > .75f);
+        } finally {
+            grid.releaseMaterials();
+            ControlCenterWallpaperTone.update(null);
+            activity.pause().stop().destroy();
+        }
+        assertCenter(panel, Color.GRAY);
+    }
+
     @Test public void dayGlassRetainsWallpaperColorWhileNightGlassDarkensIt() {
         FrameLayout surface = new FrameLayout(context(false));
         SystemSurfaceStyle.apply(surface, adaptive(), true);

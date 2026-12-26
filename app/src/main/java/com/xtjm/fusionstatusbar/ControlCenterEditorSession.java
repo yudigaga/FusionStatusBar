@@ -17,6 +17,7 @@ final class ControlCenterEditorSession {
     private ControlCenterConfig baseline;
     private ControlCenterConfig draft;
     private boolean compact;
+    private boolean landscape;
     private String selection = "";
     private final ArrayDeque<State> undo = new ArrayDeque<>();
     private final ArrayDeque<State> redo = new ArrayDeque<>();
@@ -24,9 +25,10 @@ final class ControlCenterEditorSession {
     private static final class State {
         final ControlCenterConfig config;
         final boolean compact;
+        final boolean landscape;
         final String selection;
-        State(ControlCenterConfig config, boolean compact, String selection) {
-            this.config = config; this.compact = compact; this.selection = selection;
+        State(ControlCenterConfig config, boolean compact, boolean landscape, String selection) {
+            this.config = config; this.compact = compact; this.landscape = landscape; this.selection = selection;
         }
     }
 
@@ -39,7 +41,21 @@ final class ControlCenterEditorSession {
 
     ControlCenterConfig draft() { return draft; }
     ControlCenterConfig baseline() { return baseline; }
-    boolean compact() { return compact; }
+    boolean compact() {
+        if (!landscape) return compact;
+        ControlCenterLayoutPlan plan = ControlCenterLayoutPlan.decode(draft.landscapePlan);
+        return plan != null && plan.runtimeUsesCompact(false);
+    }
+    boolean portraitCompact() { return compact; }
+    boolean landscape() { return landscape; }
+
+    void selectLandscape(boolean value) {
+        boolean next = value && !draft.landscapePlan.isEmpty();
+        if (next == landscape) return;
+        landscape = next;
+        selection = "";
+        touch();
+    }
     String selection() { return selection; }
     int undoCount() { return undo.size(); }
     boolean canUndo() { return !undo.isEmpty(); }
@@ -54,6 +70,14 @@ final class ControlCenterEditorSession {
     }
 
     void selectMode(boolean value) {
+        if (landscape) {
+            ControlCenterLayoutPlan plan = ControlCenterLayoutPlan.decode(draft.landscapePlan);
+            if (plan != null && plan.runtimeUsesCompact(false) != value) {
+                edit(draft.withLandscapePlan(plan.forPublication(value).encode()));
+                selection = "";
+            }
+            return;
+        }
         if (compact != value) { compact = value; selection = ""; touch(); }
     }
 
@@ -68,6 +92,10 @@ final class ControlCenterEditorSession {
         while (undo.size() > MAX_HISTORY) undo.removeLast();
         redo.clear();
         draft = next;
+        if (landscape && draft.landscapePlan.isEmpty()) {
+            landscape = false;
+            selection = "";
+        }
         touch();
         return true;
     }
@@ -87,6 +115,7 @@ final class ControlCenterEditorSession {
         redo.clear();
         draft = next;
         compact = compactMode;
+        landscape = false;
         selection = "";
         touch();
         return true;
@@ -117,9 +146,10 @@ final class ControlCenterEditorSession {
         touch();
     }
 
-    private State state() { return new State(draft, compact, selection); }
+    private State state() { return new State(draft, compact, landscape, selection); }
     private void restore(State value) {
         draft = value.config; compact = value.compact; selection = value.selection;
+        landscape = value.landscape && !draft.landscapePlan.isEmpty();
     }
 
     String serialize() {
@@ -159,6 +189,7 @@ final class ControlCenterEditorSession {
                     : current.config.withLayoutPlan(plan.forPublication(current.compact).encode());
             if (!sameConfig(previousBaseline, saved) && sameConfig(publication, saved)) {
                 session.selectMode(current.compact);
+                session.selectLandscape(current.landscape);
                 session.select(current.selection);
                 return session;
             }
@@ -224,13 +255,14 @@ final class ControlCenterEditorSession {
 
     private static JSONObject stateJson(State value) throws JSONException {
         return new JSONObject().put("config", configJson(value.config))
-                .put("compact", value.compact).put("selection", value.selection);
+                .put("compact", value.compact).put("landscape", value.landscape).put("selection", value.selection);
     }
 
     private static State stateFromJson(JSONObject value) throws JSONException {
         String selected = value.optString("selection", "");
         if (selected.length() > 256) selected = "";
-        return new State(configFromJson(value.getJSONObject("config")), value.optBoolean("compact"), selected);
+        return new State(configFromJson(value.getJSONObject("config")), value.optBoolean("compact"),
+                value.optBoolean("landscape"), selected);
     }
 
     private static JSONArray historyJson(ArrayDeque<State> values) throws JSONException {

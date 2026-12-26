@@ -99,6 +99,7 @@ final class ControlCenterSoftGlass {
         private int shaderStrength = -1;
         private float shaderDensity = Float.NaN;
         private boolean highlight, daylight, shaderHighlight, shaderDaylight;
+        private ControlCenterSurface style = ControlCenterSurface.DEFAULT;
         private int drawableAlpha = 255;
         private float edgeWidth;
 
@@ -118,7 +119,8 @@ final class ControlCenterSoftGlass {
 
         private void configure(View view, int value, ControlCenterSurface surface, boolean viewBounds) {
             strength = Math.max(0, Math.min(100, value));
-            highlight = surface == ControlCenterSurface.HIGHLIGHT_GLASS;
+            style = surface;
+            highlight = surface.followsTheme();
             if (viewBounds) updateBounds(view);
             else updateSize(view, Math.max(0, width), Math.max(0, height));
         }
@@ -129,8 +131,7 @@ final class ControlCenterSoftGlass {
 
         private void updateSize(View view, int nextWidth, int nextHeight) {
             // Resolve at the consumer even when its root changed configuration earlier.
-            daylight = highlight && ControlCenterSurface.HIGHLIGHT_GLASS.resolve(view.getContext())
-                    == ControlCenterSurface.HIGHLIGHT_GLASS;
+            daylight = highlight && style.resolve(view.getContext()) != ControlCenterSurface.SOFT_GLASS;
             float nextDensity = view.getResources().getDisplayMetrics().density;
             if (nextWidth == width && nextHeight == height && strength == shaderStrength
                     && daylight == shaderDaylight && highlight == shaderHighlight

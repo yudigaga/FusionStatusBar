@@ -167,6 +167,18 @@ public class RuntimeConfigExchangeTest {
         assertEquals(2, module.unregistered.size());
     }
 
+    @Test public void latePublicationsCannotRollBackTheSameSourcesFrozenSnapshot() {
+        RecordingContext host = new RecordingContext(module, "com.android.systemui");
+        RuntimeConfigExchange.publish(module);
+        Intent initial = module.broadcasts.get(0);
+        Intent current = new Intent(initial).putExtra(FusionConfig.KEY_REVISION, 42L)
+                .putExtra(FusionConfig.KEY_ICON_SCALE, 123);
+        assertTrue(RuntimeConfigExchange.receiveHostConfig(host, host.getPackageName(), current, null));
+        assertFalse(RuntimeConfigExchange.receiveHostConfig(host, host.getPackageName(), initial, null));
+        assertEquals(42L, FusionConfig.read(host).revision);
+        assertEquals(123, FusionConfig.read(host).iconScale);
+    }
+
     @Test public void reportsFromTheSameRuntimeSessionPreserveAllFeatureStates() {
         long revision = FusionConfigStore.read(module).revision;
         assertTrue(RuntimeConfigExchange.receiveSettingsReport(module,

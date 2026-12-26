@@ -13,6 +13,11 @@ import java.util.Set;
 
 /** User-owned control-center tile composition and visual parameters. */
 final class ControlCenterConfig {
+    static final String KEY_LANDSCAPE_PLAN = "control_center_landscape_plan";
+    static final String KEY_LANDSCAPE_SIDES = "control_center_landscape_sides";
+    static final String KEY_COLLAPSE_MEDIA = "control_center_collapse_media";
+    static final String KEY_SNAP_GUIDES = "control_center_snap_guides";
+    static final String KEY_SHORTCUT_ACTIONS = "control_center_shortcut_actions";
     static final String KEY_ENABLED = "control_center_custom_enabled";
     static final String KEY_ORDER = "control_center_tile_order";
     static final String KEY_HIDDEN = "control_center_hidden_tiles";
@@ -57,6 +62,13 @@ final class ControlCenterConfig {
     final SystemSurfaceConfig systemSurfaces;
     final boolean hideDate;
     final boolean hideCarrier;
+    final String landscapePlan;
+    final String landscapeSides;
+    private final Map<String, String> panelOverrides;
+    final boolean collapseMedia;
+    final boolean snapGuides;
+    final String shortcutActions;
+
 
     ControlCenterConfig resolveSurface(android.content.Context context) {
         ControlCenterSurface resolved = surface.resolve(context);
@@ -111,7 +123,7 @@ final class ControlCenterConfig {
             boolean borderEnabled, int borderWidthDp, SystemSurfaceConfig systemSurfaces) {
         this(enabled, order, hidden, columns, tileScale, cornerRadius, spacing, style, layout,
                 layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur, tileBlur,
-                surface, borderEnabled, borderWidthDp, systemSurfaces, false, false);
+                surface, borderEnabled, borderWidthDp, systemSurfaces, false, false, "", "", false, false, "");
     }
 
     private ControlCenterConfig(boolean enabled, String order, String hidden, int columns,
@@ -119,7 +131,8 @@ final class ControlCenterConfig {
             String layoutPlan, String componentOrder, String componentPlacement,
             int backgroundBlur, int cardBlur, int tileBlur, ControlCenterSurface surface,
             boolean borderEnabled, int borderWidthDp, SystemSurfaceConfig systemSurfaces,
-            boolean hideDate, boolean hideCarrier) {
+            boolean hideDate, boolean hideCarrier, String landscapePlan, String landscapeSides,
+            boolean collapseMedia, boolean snapGuides, String shortcutActions) {
         this.enabled = enabled;
         this.order = normalizeList(order, DEFAULT_ORDER);
         this.hidden = normalizeList(hidden, "");
@@ -141,6 +154,12 @@ final class ControlCenterConfig {
         this.systemSurfaces = systemSurfaces == null ? SystemSurfaceConfig.defaults() : systemSurfaces;
         this.hideDate = hideDate;
         this.hideCarrier = hideCarrier;
+        this.landscapePlan = ControlCenterLayoutPlan.normalize(landscapePlan);
+        panelOverrides = parsePanelOverrides(this.landscapePlan, landscapeSides);
+        this.landscapeSides = serializePlacement(panelOverrides);
+        this.collapseMedia = collapseMedia;
+        this.snapGuides = snapGuides;
+        this.shortcutActions = ShortcutTileConfig.normalize(shortcutActions);
     }
 
     static ControlCenterConfig defaults() {
@@ -166,7 +185,10 @@ final class ControlCenterConfig {
                 ControlCenterSurface.fromOrdinal(values.getInt(KEY_SURFACE, 0)),
                 values.getBoolean(KEY_BORDER_ENABLED, false), values.getInt(KEY_BORDER_WIDTH, 1),
                 SystemSurfaceConfig.fromBundle(values), values.getBoolean(KEY_HIDE_DATE, false),
-                values.getBoolean(KEY_HIDE_CARRIER, false));
+                values.getBoolean(KEY_HIDE_CARRIER, false),
+                values.getString(KEY_LANDSCAPE_PLAN, ""), values.getString(KEY_LANDSCAPE_SIDES, ""),
+                values.getBoolean(KEY_COLLAPSE_MEDIA, false), values.getBoolean(KEY_SNAP_GUIDES, false),
+                values.getString(KEY_SHORTCUT_ACTIONS, ""));
     }
 
     static ControlCenterConfig read(SharedPreferences values) {
@@ -187,7 +209,10 @@ final class ControlCenterConfig {
                 ControlCenterSurface.fromOrdinal(values.getInt(KEY_SURFACE, 0)),
                 values.getBoolean(KEY_BORDER_ENABLED, false), values.getInt(KEY_BORDER_WIDTH, 1),
                 SystemSurfaceConfig.read(values), values.getBoolean(KEY_HIDE_DATE, false),
-                values.getBoolean(KEY_HIDE_CARRIER, false));
+                values.getBoolean(KEY_HIDE_CARRIER, false),
+                values.getString(KEY_LANDSCAPE_PLAN, ""), values.getString(KEY_LANDSCAPE_SIDES, ""),
+                values.getBoolean(KEY_COLLAPSE_MEDIA, false), values.getBoolean(KEY_SNAP_GUIDES, false),
+                values.getString(KEY_SHORTCUT_ACTIONS, ""));
     }
 
     void writeTo(Bundle values) {
@@ -211,6 +236,11 @@ final class ControlCenterConfig {
         values.putInt(KEY_BORDER_WIDTH, borderWidthDp);
         values.putBoolean(KEY_HIDE_DATE, hideDate);
         values.putBoolean(KEY_HIDE_CARRIER, hideCarrier);
+        values.putString(KEY_LANDSCAPE_PLAN, landscapePlan);
+        values.putString(KEY_LANDSCAPE_SIDES, landscapeSides);
+        values.putBoolean(KEY_COLLAPSE_MEDIA, collapseMedia);
+        values.putBoolean(KEY_SNAP_GUIDES, snapGuides);
+        values.putString(KEY_SHORTCUT_ACTIONS, shortcutActions);
         systemSurfaces.writeTo(values);
     }
 
@@ -235,7 +265,77 @@ final class ControlCenterConfig {
         editor.putInt(KEY_BORDER_WIDTH, borderWidthDp);
         editor.putBoolean(KEY_HIDE_DATE, hideDate);
         editor.putBoolean(KEY_HIDE_CARRIER, hideCarrier);
+        editor.putString(KEY_LANDSCAPE_PLAN, landscapePlan);
+        editor.putString(KEY_LANDSCAPE_SIDES, landscapeSides);
+        editor.putBoolean(KEY_COLLAPSE_MEDIA, collapseMedia);
+        editor.putBoolean(KEY_SNAP_GUIDES, snapGuides);
+        editor.putString(KEY_SHORTCUT_ACTIONS, shortcutActions);
         systemSurfaces.writeTo(editor);
+    }
+
+    ControlCenterConfig withLandscapePlan(String value) {
+        return options(value, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+    }
+
+    ControlCenterConfig withLandscapeSides(String value) {
+        return options(landscapePlan, value, collapseMedia, snapGuides, shortcutActions);
+    }
+
+    private static Map<String, String> parsePanelOverrides(String encoded, String sides) {
+        LinkedHashMap<String, String> result = new LinkedHashMap<>();
+        if (sides == null || sides.isEmpty() || encoded.isEmpty()) return result;
+        ControlCenterLayoutPlan plan = ControlCenterLayoutPlan.decode(encoded);
+        if (plan == null) return result;
+        Set<String> ids = new LinkedHashSet<>();
+        for (boolean compact : new boolean[]{false, true}) {
+            for (var item : plan.mode(compact).items) ids.add(panelKey(compact, item.id));
+        }
+        for (String assignment : sides.split(",")) {
+            String[] pair = assignment.split("=", 2);
+            if (pair.length == 2 && ids.contains(pair[0])
+                    && ("left".equals(pair[1]) || "right".equals(pair[1]))) result.put(pair[0], pair[1]);
+        }
+        return result;
+    }
+
+    private static String panelKey(boolean compact, String id) {
+        return (compact ? "c:" : "r:") + id;
+    }
+
+    String landscapeSide(boolean compact, String id) {
+        return panelOverrides.getOrDefault(panelKey(compact, id), "");
+    }
+
+    ControlCenterConfig withLandscapeSide(boolean compact, String id, String side) {
+        Map<String, String> next = new LinkedHashMap<>(panelOverrides);
+        String key = panelKey(compact, id);
+        if ("left".equals(side) || "right".equals(side)) next.put(key, side);
+        else next.remove(key);
+        return withLandscapeSides(serializePlacement(next));
+    }
+
+    ControlCenterConfig withCollapseMedia(boolean value) {
+        return options(landscapePlan, landscapeSides, value, snapGuides, shortcutActions);
+    }
+
+    ControlCenterConfig withSnapGuides(boolean value) {
+        return options(landscapePlan, landscapeSides, collapseMedia, value, shortcutActions);
+    }
+
+    ControlCenterConfig withShortcutActions(String value) {
+        return options(landscapePlan, landscapeSides, collapseMedia, snapGuides, value);
+    }
+
+    private ControlCenterConfig options(String landscapePlan, String landscapeSides,
+            boolean collapseMedia, boolean snapGuides, String shortcutActions) {
+        return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
+                spacing, style, layout, layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur,
+                tileBlur, surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+    }
+
+    String planFor(boolean horizontal) {
+        return horizontal && !landscapePlan.isEmpty() ? landscapePlan : layoutPlan;
     }
 
     ControlCenterConfig withEnabled(boolean value) {
@@ -282,54 +382,62 @@ final class ControlCenterConfig {
     ControlCenterConfig withLayoutPlan(String value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, value, componentOrder, componentPlacement, backgroundBlur, cardBlur, tileBlur,
-                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier);
+                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withComponentOrder(String value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, value, componentPlacement, backgroundBlur, cardBlur, tileBlur,
-                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier);
+                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withBlur(int background, int card, int tile) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement, background, card, tile,
-                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier);
+                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withSurface(ControlCenterSurface value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, value, borderEnabled, borderWidthDp,
-                systemSurfaces, hideDate, hideCarrier);
+                systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withGlobalBorder(boolean enabled, int widthDp) {
         return new ControlCenterConfig(this.enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, enabled, widthDp, systemSurfaces,
-                hideDate, hideCarrier);
+                hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withSystemSurfaces(SystemSurfaceConfig value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp, value,
-                hideDate, hideCarrier);
+                hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withHideDate(boolean value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
-                systemSurfaces, value, hideCarrier);
+                systemSurfaces, value, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withHideCarrier(boolean value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
-                systemSurfaces, hideDate, value);
+                systemSurfaces, hideDate, value,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     ControlCenterConfig withComponentSide(String spec, String side) {
@@ -372,7 +480,7 @@ final class ControlCenterConfig {
     }
 
     boolean hasLayoutPlanOverride() {
-        return !layoutPlan.isEmpty();
+        return !layoutPlan.isEmpty() || !landscapePlan.isEmpty();
     }
 
     boolean hasGridOverride() {
@@ -459,13 +567,15 @@ final class ControlCenterConfig {
         return new ControlCenterConfig(nextEnabled, nextOrder, nextHidden, nextColumns,
                 nextScale, nextRadius, nextSpacing, nextStyle, nextLayout, layoutPlan, componentOrder,
                 componentPlacement, backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
-                systemSurfaces, hideDate, hideCarrier);
+                systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     private ControlCenterConfig withComponentPlacement(String value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, value, backgroundBlur, cardBlur, tileBlur,
-                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier);
+                surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
     }
 
     private static String normalizeList(String value, String fallback) {

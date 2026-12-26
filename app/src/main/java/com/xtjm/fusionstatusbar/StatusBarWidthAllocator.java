@@ -1,6 +1,6 @@
 package com.xtjm.fusionstatusbar;
 
-/** Proportionally fits optional readouts into space left by native status elements. */
+/** Fits optional readouts into the space left by native status elements. */
 final class StatusBarWidthAllocator {
     private StatusBarWidthAllocator() {
     }
@@ -10,6 +10,48 @@ final class StatusBarWidthAllocator {
         allocateInto(availableWidth, preferredWidths, result.length, result,
                 new long[result.length]);
         return result;
+    }
+
+    static int[] allocatePreview(int availableWidth, int[] preferredWidths, int[] groups,
+            TelemetryConfig settings, float density) {
+        if (!settings.adaptive.prioritize()) return allocate(availableWidth, preferredWidths);
+        int[] result = new int[preferredWidths.length];
+        allocateByPriority(availableWidth, preferredWidths, groups, groups.length, result, settings, density);
+        return result;
+    }
+
+    static void allocateByPriority(int availableWidth, int[] preferred, int[] groups, int count,
+            int[] result, TelemetryConfig settings, float density) {
+        // At most three readouts. A tie always favors the same metric, even on reversed rails.
+        int remaining = Math.max(0, availableWidth);
+        for (int i = 0; i < count; i++) result[i] = 0;
+        for (int rank = 2; rank >= 0; rank--) {
+            for (int group = TelemetryConfig.NET_SPEED; group >= 0; group--) {
+                TelemetryConfig.Space space = settings.adaptive.space(group);
+                if (space.priority() != rank) continue;
+                for (int i = 0; i < count; i++) {
+                    if (groups[i] != group) continue;
+                    int margins = Math.round(settings.leftMargin(group) * density)
+                            + Math.round(settings.rightMargin(group) * density);
+                    int minimum = settings.fixedWidth(group) > 0 ? preferred[i]
+                            : Math.min(preferred[i], Math.round(space.minimumDp() * density) + margins);
+                    if (remaining < minimum) continue;
+                    result[i] = minimum;
+                    remaining -= minimum;
+                }
+            }
+        }
+        for (int rank = 2; rank >= 0 && remaining > 0; rank--) {
+            for (int group = TelemetryConfig.NET_SPEED; group >= 0; group--) {
+                if (settings.adaptive.space(group).priority() != rank) continue;
+                for (int i = 0; i < count; i++) {
+                    if (groups[i] != group || result[i] == 0) continue;
+                    int extra = Math.min(remaining, preferred[i] - result[i]);
+                    result[i] += extra;
+                    remaining -= extra;
+                }
+            }
+        }
     }
 
     /** Fills caller-owned buffers for layout hot paths where allocation matters. */

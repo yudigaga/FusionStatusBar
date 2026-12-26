@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">Adaptive display</string>
+    <string name="status_adaptive_stable">Stabilize number widths</string>
+    <string name="status_adaptive_stable_hint">Expand to fit immediately. Shrink after 4 seconds of shorter text.</string>
+    <string name="status_adaptive_dynamic">Adaptive refresh</string>
+    <string name="status_adaptive_dynamic_hint">Update each reading less often while its value is stable.</string>
+    <string name="status_adaptive_priority">Fit by priority</string>
+    <string name="status_adaptive_priority_hint">Hide lower priority readings first when space is tight.</string>
+    <string name="status_adaptive_temperature">Battery temperature threshold</string>
+    <string name="status_adaptive_temperature_hint">Show at this temperature and hide 2 °C below it. Set to 0 to always show.</string>
+    <string name="status_adaptive_charging">Only while charging</string>
+    <string name="status_adaptive_charging_hint">Hide power and current when charging stops.</string>
+    <string name="status_adaptive_speed">Network speed threshold</string>
+    <string name="status_adaptive_speed_hint">Show when either direction reaches the threshold. Hide when both fall below 80 percent. Set to 0 to always show.</string>
+    <string name="status_adaptive_rank">Display priority</string>
+    <string name="status_adaptive_low">Low</string>
+    <string name="status_adaptive_normal">Medium</string>
+    <string name="status_adaptive_high">High</string>
+    <string name="status_adaptive_minimum">Minimum readable width</string>
+    <string name="status_adaptive_minimum_hint">Hide if the reading cannot fit at this width. Fixed widths keep their own limit.</string>
+    <string name="status_adaptive_fold">Count hidden notifications</string>
+    <string name="status_adaptive_fold_hint">Show +N for notification icons that do not fit.</string>
+    <string name="status_adaptive_contrast">Adaptive contrast</string>
+    <string name="status_adaptive_contrast_hint">Follow system tint regions and add a subtle shadow to readings and icon text.</string>
+</resources>

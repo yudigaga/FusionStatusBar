@@ -314,6 +314,36 @@ public class ControlCenterSettingsPageTest {
         assertEquals(1, host.rejectedEdits);
     }
 
+    @Test public void landscapeChoicesAndCanvasEditsLeaveThePortraitCopyAlone() {
+        var initial = ControlCenterLayoutPlan.blank(4)
+                .withItem(false, ControlCenterLayoutPlan.Item.tile("wifi", 0, 0, 1, 1)).forPublication(false);
+        var page = new ControlCenterSettingsPage(new ControlCenterEditorSession(
+                baseline().withLayoutPlan(initial.encode())));
+        var host = new FakeHost(page);
+        page.showAppearanceDialog(host);
+        host.toggles.get("独立横屏布局").accept(true);
+        host.toggles.get("拖动吸附").accept(true);
+        host.toggles.get("自动折叠音乐卡片").accept(true);
+        host.choices.get("全局容器背景").accept(ControlCenterSurface.ADAPTIVE_GLASS.ordinal());
+        assertTrue(page.draft().snapGuides);
+        assertTrue(page.draft().collapseMedia);
+        assertEquals(ControlCenterSurface.ADAPTIVE_GLASS, page.draft().surface);
+        page.selectLandscape(true, host);
+        assertTrue(page.commitGridGesture("wifi", 3, 1, 1, 1, host));
+        host.expectedTitle = "wifi";
+        page.showItemProperties("wifi", host);
+        host.choices.get("横屏分区").accept(1);
+        assertEquals("left", page.draft().landscapeSide(false, "wifi"));
+        assertEquals(3, host.resolvedGridMode(false).items.get(0).x);
+        page.selectLandscape(false, host);
+        assertEquals(initial.encode(), page.draft().layoutPlan);
+        assertEquals(0, host.resolvedGridMode(false).items.get(0).x);
+        host.toggles.get("独立横屏布局").accept(false);
+        assertEquals("", page.draft().landscapePlan);
+        assertTrue(page.undoCanvas(host));
+        assertEquals("left", page.draft().landscapeSide(false, "wifi"));
+    }
+
     private static final class FakeHost implements ControlCenterSettingsPage.Host {
         @Override public Context pageContext() { return context; }
         private final ControlCenterSettingsPage page;
@@ -325,16 +355,17 @@ public class ControlCenterSettingsPageTest {
         private int draftChanges;
         private int rejectedEdits;
         private String rejectionReason;
+        private String expectedTitle = "布局与外观";
 
         FakeHost(ControlCenterSettingsPage page) { this.page = page; }
 
         @Override public void showPageDialog(String title, ControlCenterSettingsPage.ContentBuilder builder) {
-            assertEquals("布局与外观", title);
+            assertEquals(expectedTitle, title);
             builder.build(new LinearLayout(context));
         }
 
         @Override public ControlCenterLayoutPlan currentGridPlan() {
-            return ControlCenterLayoutPlan.decode(page.draft().layoutPlan);
+            return ControlCenterLayoutPlan.decode(page.draft().planFor(page.landscape()));
         }
 
         @Override public ControlCenterLayoutPlan.Mode resolvedGridMode(boolean compact) {
@@ -375,6 +406,7 @@ public class ControlCenterSettingsPageTest {
 
         @Override public void showPairCreation() { }
         @Override public String tileLabel(String spec) { return spec; }
+        @Override public void editTileAction(String id, String spec, boolean duplicate) { }
         @Override public boolean suppressPageSelection() { return false; }
         @Override public void persistPageSelection() { }
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_portrait_canvas">竖屏</string>
+    <string name="cc_landscape_canvas">横屏</string>
+    <string name="cc_landscape_preview">预览横屏左右分区</string>
+    <string name="cc_separate_landscape">独立横屏布局</string>
+    <string name="cc_landscape_summary">首次开启复制当前画布。关闭后横屏沿用竖屏布局。</string>
+    <string name="cc_panel_side">横屏分区</string>
+    <string name="cc_side_auto">跟随系统</string>
+    <string name="cc_side_left">左侧</string>
+    <string name="cc_side_right">右侧</string>
+    <string name="cc_snap_guides">拖动吸附</string>
+    <string name="cc_snap_summary">靠近边缘、中心线或等距位置时对齐并显示参考线</string>
+    <string name="cc_collapse_media">自动折叠音乐卡片</string>
+    <string name="cc_media_summary">未播放时收起音乐卡片，播放时恢复原位</string>
+    <string name="cc_adaptive_glass">自适应玻璃（随壁纸）</string>
+    <string name="cc_media_preview">预览未播放时的布局</string>
+</resources>

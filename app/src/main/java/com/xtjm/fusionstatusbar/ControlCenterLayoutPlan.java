@@ -500,7 +500,12 @@ final class ControlCenterLayoutPlan {
 
     static ControlCenterLayoutPlan fromConfig(ControlCenterConfig config,
             List<String> availableSpecs) {
-        ControlCenterLayoutPlan stored = decode(config.layoutPlan);
+        return fromConfig(config, availableSpecs, false);
+    }
+
+    static ControlCenterLayoutPlan fromConfig(ControlCenterConfig config,
+            List<String> availableSpecs, boolean horizontal) {
+        ControlCenterLayoutPlan stored = decode(config.planFor(horizontal));
         if (stored != null) return stored;
         if (!config.hasLegacyLayoutOverride()) {
             return blank(config.columns);

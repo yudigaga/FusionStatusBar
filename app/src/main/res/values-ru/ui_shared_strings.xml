@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">"Разблокировать вентилятор охлаждения (UI)"</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">"Разблокировать функции зарядки"</string>
     <string name="ui_shared_1ed667a339" formatted="false">"Пропустить десять секунд"</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">"Разное"</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">"Показать прицел в игровой панели; результат зависит от игры и устройства"</string>
     <string name="ui_shared_21fccda712" formatted="false">"Нужен штатный датчик. Обнаружение и согласие с условиями конфиденциальности не включаются автоматически"</string>
     <string name="ui_shared_238c876296" formatted="false">"Энергосбережение"</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">"Конфиденциальность и безопасность"</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">"Показать справочную статистику с последней полной зарядки на странице батареи; шаг отображения настраивается"</string>
     <string name="ui_shared_4c17aca43f" formatted="false">"Показать защиту от подглядывания в настройках «Безопасности»; результат зависит от экрана и системных служб"</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">"Показать фактические данные, доступные приложению; неизвестные значения — --"</string>
+    <string name="ui_shared_4d557baa9b">"Показать фактические данные, доступные приложению; неизвестные значения — %1$s"</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">"Точка доступа"</string>
     <string name="ui_shared_599fbf62ae" formatted="false">"Режим полёта"</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">"Разблокировать улучшение отдельным видеочипом (UI)"</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">"Включить штатный механизм ускоренного запуска; фактическое время входа зависит от устройства и игры"</string>
     <string name="ui_shared_76e92ed58d" formatted="false">"Разблокировать обходную зарядку Plus"</string>
     <string name="ui_shared_7764d15031" formatted="false">"Только интерфейс; фактические звуковые эффекты зависят от устройства"</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">"Настройки"</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">"Видеопанель"</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">"Текущий выбор"</string>
     <string name="ui_shared_8007bed79c" formatted="false">"Разблокировать режим кинотеатра"</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">"Разблокировать суперразрешение"</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">"Bluetooth"</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">"Слева, второй ряд"</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">"Панель уведомлений"</string>
     <string name="ui_shared_cb42d4c338" formatted="false">"Фактический эффект зависит от экрана и игры"</string>
     <string name="ui_shared_cdf423572b" formatted="false">"Показать штатные настройки зарядки; реальные возможности зависят от оборудования"</string>
     <string name="ui_shared_cfa348a535" formatted="false">"Фонарик"</string>
@@ -93,5 +90,4 @@
     <string name="ui_shared_ee63545459" formatted="false">"Разблокировать запуск игры за три секунды (王者荣耀)"</string>
     <string name="ui_shared_f20e26a53c" formatted="false">"Разблокировать обнаружение ДТП"</string>
     <string name="ui_shared_f62b976896" formatted="false">", свёрнуто"</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">"Строка состояния"</string>
 </resources>

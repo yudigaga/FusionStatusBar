@@ -151,9 +151,7 @@ final class DesktopAppListAdapter extends BaseAdapter {
         boolean selected = checked == null ? sourceIndex == selectedSourceIndex : checked[sourceIndex];
         holder.icon.setImageDrawable(icon(app.packageName));
         holder.title.setText(app.label);
-        int stateLabel = app.stateLabel();
-        holder.subtitle.setText(app.packageName
-                + (stateLabel == 0 ? "" : " \u00b7 " + context.getString(stateLabel)));
+        holder.subtitle.setText(app.subtitle(context));
         holder.choice.setChecked(selected);
         row.setSelected(selected);
         row.setContentDescription(app.displayLabel(context));

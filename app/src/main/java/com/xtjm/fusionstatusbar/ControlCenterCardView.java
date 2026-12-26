@@ -248,6 +248,11 @@ final class ControlCenterCardView extends FrameLayout {
 
     private View content(String spec, String label, boolean active, boolean large) {
         ControlCenterCapturedStyle captured = Objects.equals(spec, model.spec) ? model.firstStyle : model.secondStyle;
+        if (captured != null && captured.shortcut != null) {
+            ShortcutTileView shortcut = new ShortcutTileView(getContext());
+            shortcut.bind(captured.shortcut);
+            return shortcut;
+        }
         if (ControlCenterComponentSpec.FIVE_G.equals(spec))
             return new FiveGPreview(getContext(), active, model.scale, containerSurface);
         if (ControlCenterComponentSpec.BRIGHTNESS.equalsIgnoreCase(spec)
@@ -270,7 +275,7 @@ final class ControlCenterCardView extends FrameLayout {
         FiveGPreview(Context context, boolean active, int scale, ControlCenterSurface surface) {
             super(context);
             this.scale = scale;
-            setText("5G");
+            setText(ControlCenterComponentSpec.label(context, ControlCenterComponentSpec.FIVE_G));
             setGravity(Gravity.CENTER);
             setIncludeFontPadding(false);
             setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -371,6 +376,12 @@ final class ControlCenterCardView extends FrameLayout {
         material.setShape(item.shape == ControlCenterLayoutPlan.Shape.CIRCLE ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
         surface.addView(new ControlCenterGroupView(getContext(), item, defaultRadius, member -> {
             ControlCenterCapturedStyle style = styles.get(member.spec);
+            if (style != null && style.shortcut != null) {
+                ShortcutTileView shortcut = new ShortcutTileView(getContext());
+                shortcut.bind(style.shortcut);
+                return new ControlCenterGroupEntry(getContext(), shortcut, member.showLabel, false,
+                        member.iconScale, () -> new String[]{style.shortcut.name(), ""});
+            }
             boolean active = style != null && style.state >= 0 ? style.state == 2
                     : member.spec.equals("wifi") || member.spec.equals("bt") || member.spec.equals("cell");
             View icon = new ControlCenterPreviewTile(getContext(), member.spec, "", "",

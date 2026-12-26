@@ -20,8 +20,8 @@ public class ModuleStringsTest {
     }
     @Test public void settingsUseTheirOwnResourcesAndFormatting() {
         Context app = RuntimeEnvironment.getApplication();
-        assertEquals(app.getString(R.string.desktop_hidden_apps_count, 3),
-                ModuleStrings.get(app, R.string.desktop_hidden_apps_count, 3));
+        assertEquals(app.getString(R.string.language_notification_offset, 3),
+                ModuleStrings.get(app, R.string.language_notification_offset, 3));
     }
 
     @Test public void hostResourceIdCollisionsCannotReplaceTheModuleLabel() {

@@ -12,9 +12,20 @@ final class ControlCenterCapturedStyle {
     final String label, subtitle;
     final float level;
     final Bitmap icon;
+    final ShortcutTileConfig.Binding shortcut;
+
+    ControlCenterCapturedStyle(ShortcutTileConfig.Binding binding) {
+        this(ControlCenterLayoutPlan.Shape.RECTANGLE, 0, -1, binding.name(), "", -1, null, binding);
+    }
 
     ControlCenterCapturedStyle(ControlCenterLayoutPlan.Shape shape, int radiusDp, int state,
             String label, String subtitle, float level, Bitmap icon) {
+        this(shape, radiusDp, state, label, subtitle, level, icon, null);
+    }
+
+    private ControlCenterCapturedStyle(ControlCenterLayoutPlan.Shape shape, int radiusDp, int state,
+            String label, String subtitle, float level, Bitmap icon, ShortcutTileConfig.Binding shortcut) {
+        this.shortcut = shortcut;
         this.shape = shape;
         this.radiusDp = Math.max(0, Math.min(64, radiusDp));
         this.state = state;

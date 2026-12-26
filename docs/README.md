@@ -4,6 +4,7 @@
 
 ## 使用与版本
 
+- [0.5.40：状态栏、控制中心与场景切换](release-notes-v0.5.40.md)
 - [0.5.39：隐藏全面屏手势提示条](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.39)
 - [0.5.38：模块日志、状态栏时钟与高光玻璃](release-notes-v0.5.38.md)
 - [0.5.36：闹钟图标淡出与隐私提示退出后的网速布局](release-notes-v0.5.36.md)
@@ -34,6 +35,8 @@
 - [构建、签名与发布](building.md)
 - [R8 交付约定](2026-11-09_r8-release-builds.md)
 - [模块关系与维护](development.md)
+- [状态栏与控制中心优化计划（2026-12-26）](optimization-plan-20261226.md)
+- [0.5.40 本地候选版实施记录](optimization-implementation-20261226.md) · [集中测试清单](status-control-0.5.40-checklist.md)
 - [优化计划](optimization-plan-20261001.md)
 - [2026-10-01 实施记录](optimization-implementation-20261001.md)
 - [后续优化计划](optimization-plan-20261005.md)

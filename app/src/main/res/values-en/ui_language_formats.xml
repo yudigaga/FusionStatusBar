@@ -2,10 +2,22 @@
 <resources>
     <string name="language_fusion_summary">Size %1$d%% · Stroke %2$d%% · %3$s</string>
     <string name="language_layout_summary">%1$s · Fusion: %2$s · System: %3$s · Total height %4$d dp</string>
-    <string name="language_telemetry_summary">%1$d enabled · Adjust text size, alignment, and spacing independently</string>
-    <string name="language_control_summary">%1$d columns · Content %2$d%% · Corners %3$d dp · Spacing %4$d dp</string>
-    <string name="language_canvas_summary">%1$s · %2$d columns · %3$d shown</string>
-    <string name="language_canvas_summary_hidden">%1$s · %2$d columns · %3$d shown · %4$d hidden</string>
+    <plurals name="language_telemetry_summary">
+        <item quantity="one">%1$d reading enabled · Adjust text size, alignment, and spacing independently</item>
+        <item quantity="other">%1$d readings enabled · Adjust text size, alignment, and spacing independently</item>
+    </plurals>
+    <plurals name="language_control_summary">
+        <item quantity="one">%1$d column · Content %2$d%% · Corners %3$d dp · Spacing %4$d dp</item>
+        <item quantity="other">%1$d columns · Content %2$d%% · Corners %3$d dp · Spacing %4$d dp</item>
+    </plurals>
+    <plurals name="language_canvas_summary">
+        <item quantity="one">%1$s · %2$d column · %3$d shown</item>
+        <item quantity="other">%1$s · %2$d columns · %3$d shown</item>
+    </plurals>
+    <plurals name="language_canvas_summary_hidden">
+        <item quantity="one">%1$s · %2$d column · %3$d shown · %4$d hidden</item>
+        <item quantity="other">%1$s · %2$d columns · %3$d shown · %4$d hidden</item>
+    </plurals>
     <string name="language_pending_mode">Pending changes · Will apply the current %1$s</string>
     <string name="language_notification_pattern">Custom format · %1$s</string>
     <string name="language_notification_offset">Down %1$d dp</string>

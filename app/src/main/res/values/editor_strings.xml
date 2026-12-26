@@ -11,10 +11,8 @@
     <string name="editor_glass_compatibility">高光玻璃兼容模式，原生模糊未验证</string>
     <string name="editor_waiting_mount">已保存，等待控制中心展开后应用</string>
     <string name="editor_draft_restored">已恢复未推送的草稿</string>
-    <string name="editor_restore_draft">恢复上次草稿</string>
     <string name="editor_nothing_to_undo">没有可撤销的修改</string>
     <string name="editor_nothing_to_redo">没有可重做的修改</string>
-    <string name="editor_preview_loading">正在读取真实布局</string>
     <string name="editor_preview_failed">读取真实布局失败，请重新拉取</string>
     <string name="editor_preview_ready">已拉取真实布局 · 点按标题展开参考图</string>
     <string name="editor_done">完成</string>

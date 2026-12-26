@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">"解鎖散熱風扇（UI）"</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">"解鎖充電功能"</string>
     <string name="ui_shared_1ed667a339" formatted="false">"跳過十秒"</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">"其他設定"</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">"顯示工具箱準星入口，效果取決於遊戲和裝置"</string>
     <string name="ui_shared_21fccda712" formatted="false">"仍需原生偵測感應器；不會自動開啟偵測或同意隱私條款"</string>
     <string name="ui_shared_238c876296" formatted="false">"省電"</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">"隱私與安全"</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">"在電池資訊頁顯示自上次充滿以來的參考統計，顯示粒度可調整"</string>
     <string name="ui_shared_4c17aca43f" formatted="false">"顯示手機管家設定中的智慧防窺入口，實際效果取決於螢幕和系統服務"</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">"顯示手機管家可讀取的真實資料，未知值顯示 --"</string>
+    <string name="ui_shared_4d557baa9b">"顯示手機管家可讀取的真實資料，未知值顯示 %1$s"</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">"個人熱點"</string>
     <string name="ui_shared_599fbf62ae" formatted="false">"飛航模式"</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">"解鎖獨立顯示晶片增強（UI）"</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">"啟用原生啟動加速流程，實際進入時間依裝置和遊戲而定"</string>
     <string name="ui_shared_76e92ed58d" formatted="false">"解鎖旁路充電 Plus"</string>
     <string name="ui_shared_7764d15031" formatted="false">"僅顯示介面，實際音效取決於裝置實作"</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">"設定"</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">"影片工具箱"</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">"目前選擇"</string>
     <string name="ui_shared_8007bed79c" formatted="false">"解鎖影院模式"</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">"解鎖超解析度"</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">"藍牙"</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">"左側第二列"</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">"通知欄"</string>
     <string name="ui_shared_cb42d4c338" formatted="false">"實際顯示效果取決於面板和遊戲"</string>
     <string name="ui_shared_cdf423572b" formatted="false">"顯示原生充電設定，實際充電能力取決於硬體"</string>
     <string name="ui_shared_cfa348a535" formatted="false">"手電筒"</string>
@@ -93,5 +90,4 @@
     <string name="ui_shared_ee63545459" formatted="false">"解鎖三秒進遊戲（王者榮耀）"</string>
     <string name="ui_shared_f20e26a53c" formatted="false">"解鎖車禍偵測"</string>
     <string name="ui_shared_f62b976896" formatted="false">"，已收合"</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">"狀態列"</string>
 </resources>

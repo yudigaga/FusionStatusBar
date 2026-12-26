@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_adaptive_controls">Адаптивный режим</string>
+    <string name="status_adaptive_stable">Стабильная ширина чисел</string>
+    <string name="status_adaptive_stable_hint">Автоширина растёт сразу и сужается через 4 секунды.</string>
+    <string name="status_adaptive_dynamic">Адаптивное обновление</string>
+    <string name="status_adaptive_dynamic_hint">Стабильные показатели обновляются реже.</string>
+    <string name="status_adaptive_priority">Приоритет показа</string>
+    <string name="status_adaptive_priority_hint">При нехватке места сначала скрываются менее важные показатели.</string>
+    <string name="status_adaptive_temperature">Порог температуры батареи</string>
+    <string name="status_adaptive_temperature_hint">Показывать при достижении порога, скрывать на 2 °C ниже. 0 — всегда показывать.</string>
+    <string name="status_adaptive_charging">Только при зарядке</string>
+    <string name="status_adaptive_charging_hint">После остановки зарядки скрывать мощность и ток.</string>
+    <string name="status_adaptive_speed">Порог скорости сети</string>
+    <string name="status_adaptive_speed_hint">Показывать при достижении порога в любом направлении. Скрывать, когда обе скорости ниже 80 процентов порога. 0 — всегда показывать.</string>
+    <string name="status_adaptive_rank">Приоритет</string>
+    <string name="status_adaptive_low">Низкий</string>
+    <string name="status_adaptive_normal">Средний</string>
+    <string name="status_adaptive_high">Высокий</string>
+    <string name="status_adaptive_minimum">Минимальная ширина</string>
+    <string name="status_adaptive_minimum_hint">Скрывать, если места недостаточно. Для фиксированной ширины используется её значение.</string>
+    <string name="status_adaptive_fold">Счётчик скрытых уведомлений</string>
+    <string name="status_adaptive_fold_hint">Показывать +N вместо значков, которые не помещаются.</string>
+    <string name="status_adaptive_contrast">Адаптивный контраст</string>
+    <string name="status_adaptive_contrast_hint">Учитывать системные области цвета и слегка оттенять показатели и текст значка.</string>
+</resources>

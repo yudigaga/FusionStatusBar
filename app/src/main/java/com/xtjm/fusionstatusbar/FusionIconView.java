@@ -54,6 +54,7 @@ public class FusionIconView extends View {
     private int signalLevel;
     private int signalLevel2;
     private int tint = Color.WHITE;
+    private int shadowColor;
     private FusionConfig displayConfig = FusionConfig.defaults();
     private FusionIconGeometry.ContentLayout contentLayout = FusionIconGeometry.contentLayout(
             displayConfig.fusionContent, displayConfig.strokeScale, showWifi);
@@ -242,6 +243,18 @@ public class FusionIconView extends View {
             return;
         }
         float scale = Math.min(width / DESIGN_W, height / DESIGN_H);
+        int shadow = displayConfig.telemetry.adaptive.contrast()
+                ? StatusBarContrast.shadow(tint) : Color.TRANSPARENT;
+        if (shadowColor != shadow) {
+            shadowColor = shadow;
+            if (shadow == Color.TRANSPARENT) {
+                text.clearShadowLayer();
+                networkText.clearShadowLayer();
+            } else {
+                text.setShadowLayer(5f, 0f, 1f, shadow);
+                networkText.setShadowLayer(5f, 0f, 1f, shadow);
+            }
+        }
         canvas.save();
         canvas.translate((width - DESIGN_W * scale) / 2f, (height - DESIGN_H * scale) / 2f);
         canvas.scale(scale, scale);
@@ -504,6 +517,13 @@ public class FusionIconView extends View {
     private void reloadConfig() {
         if (preview) {
             return;
+        }
+        if ("com.android.systemui".equals(getContext().getPackageName())) {
+            FusionConfig effective = SystemUiHooks.effectiveConfig();
+            if (!effective.scenes.rules.isEmpty()) {
+                setDisplayConfig(effective);
+                return;
+            }
         }
         setDisplayConfig(FusionConfig.read(getContext()));
     }

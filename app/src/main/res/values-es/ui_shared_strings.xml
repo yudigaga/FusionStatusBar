@@ -10,7 +10,6 @@
     <string name="ui_shared_19d7acdcd6" formatted="false">&quot;Desbloquear el ventilador de refrigeración (interfaz)&quot;</string>
     <string name="ui_shared_1aabcab8a6" formatted="false">&quot;Desbloquear funciones de carga&quot;</string>
     <string name="ui_shared_1ed667a339" formatted="false">&quot;Omitir la espera de diez segundos&quot;</string>
-    <string name="ui_shared_1f251c8a07" formatted="false">&quot;Varios&quot;</string>
     <string name="ui_shared_1ff083ea9c" formatted="false">&quot;Muestra la opción de mira en la caja de herramientas; el efecto depende del juego y el dispositivo&quot;</string>
     <string name="ui_shared_21fccda712" formatted="false">&quot;Sigue requiriendo los sensores de detección nativos; no activa la detección ni acepta las condiciones de privacidad automáticamente&quot;</string>
     <string name="ui_shared_238c876296" formatted="false">&quot;Ahorro de batería&quot;</string>
@@ -33,7 +32,7 @@
     <string name="ui_shared_4971bad28a" formatted="false">&quot;Privacidad y seguridad&quot;</string>
     <string name="ui_shared_4bb0bcd111" formatted="false">&quot;Muestra estadísticas de referencia desde la última carga completa en la información de batería, con intervalo de visualización ajustable&quot;</string>
     <string name="ui_shared_4c17aca43f" formatted="false">&quot;Muestra la opción de privacidad inteligente en los ajustes de Seguridad; el efecto depende de la pantalla y los servicios del sistema&quot;</string>
-    <string name="ui_shared_4d557baa9b" formatted="false">&quot;Muestra datos reales que puede leer la aplicación; los valores desconocidos aparecen como --&quot;</string>
+    <string name="ui_shared_4d557baa9b">&quot;Muestra datos reales que puede leer la aplicación; los valores desconocidos aparecen como %1$s&quot;</string>
     <string name="ui_shared_4fcaa2ab50" formatted="false">&quot;Punto de acceso&quot;</string>
     <string name="ui_shared_599fbf62ae" formatted="false">&quot;Modo avión&quot;</string>
     <string name="ui_shared_5acf8ee13d" formatted="false">&quot;Desbloquear la mejora de pantalla dedicada (interfaz)&quot;</string>
@@ -55,7 +54,6 @@
     <string name="ui_shared_74e2750b90" formatted="false">&quot;Activa la aceleración de inicio nativa; el tiempo real de entrada depende del dispositivo y del juego&quot;</string>
     <string name="ui_shared_76e92ed58d" formatted="false">&quot;Desbloquear carga por derivación Plus&quot;</string>
     <string name="ui_shared_7764d15031" formatted="false">&quot;Solo la interfaz; los efectos de sonido reales dependen del dispositivo&quot;</string>
-    <string name="ui_shared_7debf9cb03" formatted="false">&quot;Ajustes&quot;</string>
     <string name="ui_shared_7e4ce1087c" formatted="false">&quot;Caja de herramientas de vídeo&quot;</string>
     <string name="ui_shared_7f06ec27ae" formatted="false">&quot;Selección actual&quot;</string>
     <string name="ui_shared_8007bed79c" formatted="false">&quot;Desbloquear el modo cine&quot;</string>
@@ -80,7 +78,6 @@
     <string name="ui_shared_bf481fe8e3" formatted="false">&quot;Desbloquear la superresolución&quot;</string>
     <string name="ui_shared_c4dc12d3de" formatted="false">&quot;Bluetooth&quot;</string>
     <string name="ui_shared_c8cd2e3008" formatted="false">&quot;Izquierda, segunda fila&quot;</string>
-    <string name="ui_shared_c99b62d26b" formatted="false">&quot;Notificaciones&quot;</string>
     <string name="ui_shared_cb42d4c338" formatted="false">&quot;El efecto visual real depende del panel y del juego&quot;</string>
     <string name="ui_shared_cdf423572b" formatted="false">&quot;Muestra los ajustes de carga nativos; las funciones de carga reales dependen del hardware&quot;</string>
     <string name="ui_shared_cfa348a535" formatted="false">&quot;Linterna&quot;</string>
@@ -93,5 +90,4 @@
     <string name="ui_shared_ee63545459" formatted="false">&quot;Desbloquear la entrada al juego en tres segundos (Honor of Kings)&quot;</string>
     <string name="ui_shared_f20e26a53c" formatted="false">&quot;Desbloquear la detección de accidentes de tráfico&quot;</string>
     <string name="ui_shared_f62b976896" formatted="false">&quot;, contraído&quot;</string>
-    <string name="ui_shared_f90aa1fc7e" formatted="false">&quot;Barra de estado&quot;</string>
 </resources>

@@ -83,7 +83,7 @@ class VerifyR8ApkTests(unittest.TestCase):
         (resources / "java_init.list").write_text(ENTRY + "\n", encoding="utf-8")
         (resources / "scope.list").write_text("system\ncom.android.systemui\n", encoding="utf-8")
         (self.root / "app/build.gradle").write_text(
-            'android { namespace "com.xtjm.fusionstatusbar" }\n', encoding="utf-8")
+            'android { namespace = "com.xtjm.fusionstatusbar" }\n', encoding="utf-8")
         source = self.root / "app/src/main/java/com/xtjm/fusionstatusbar/Business.java"
         source.parent.mkdir(parents=True)
         source.write_text("package com.xtjm.fusionstatusbar; class Business {}\n", encoding="utf-8")

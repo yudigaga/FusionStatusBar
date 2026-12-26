@@ -150,18 +150,21 @@ final class PowerMenuExtension {
             float cy = center.getHeight() > 0 ? center.getTop() + height / 2f : availableHeight / 2f;
             float offset = width * originalScaleX * scale + gap;
             int sideHeight = height + Math.round(72 * density);
-            place(left, Math.round(cx - offset - width / 2f), Math.round(cy - sideHeight / 2f), width, sideHeight, scale);
-            place(right, Math.round(cx + offset - width / 2f), Math.round(cy - sideHeight / 2f), width, sideHeight, scale);
+            boolean rtl = parent.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            float centerFromStart = (rtl ? availableWidth - cx : cx) - parent.getPaddingStart();
+            int y = Math.round(cy - sideHeight / 2f);
+            place(rtl ? right : left, Math.round(centerFromStart - offset - width / 2f), y, width, sideHeight, scale);
+            place(rtl ? left : right, Math.round(centerFromStart + offset - width / 2f), y, width, sideHeight, scale);
         }
 
-        private void place(View view, int x, int y, int width, int height, float scale) {
+        private void place(View view, int fromStart, int y, int width, int height, float scale) {
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
-            if (params.leftMargin != x || params.topMargin != y || params.width != width || params.height != height
-                    || params.gravity != (Gravity.TOP | Gravity.LEFT)) {
+            if (params.getMarginStart() != fromStart || params.topMargin != y || params.width != width || params.height != height
+                    || params.gravity != (Gravity.TOP | Gravity.START)) {
                 params.width = width;
                 params.height = height;
-                params.gravity = Gravity.TOP | Gravity.LEFT;
-                params.leftMargin = x;
+                params.gravity = Gravity.TOP | Gravity.START;
+                params.setMarginStart(fromStart);
                 params.topMargin = y;
                 view.setLayoutParams(params);
             }

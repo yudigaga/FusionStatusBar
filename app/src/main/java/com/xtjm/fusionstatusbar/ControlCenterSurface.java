@@ -11,7 +11,8 @@ enum ControlCenterSurface {
     GRAPHITE(R.string.ui_control_surface_graphite, "石墨", 0xe6191b1f), ICE(R.string.ui_control_surface_ice, "冰蓝", 0x704e8eae),
     MINT(R.string.ui_control_surface_mint, "薄荷", 0x70609680), SOFT_GLASS(R.string.ui_control_surface_soft_glass, "柔光玻璃", 0xc03c4149),
     // A neutral, very light lift lets the actual backdrop supply the glass color.
-    HIGHLIGHT_GLASS(R.string.ui_control_surface_highlight_glass, "高光玻璃（兼容·随系统）", 0x18ffffff);
+    HIGHLIGHT_GLASS(R.string.ui_control_surface_highlight_glass, "高光玻璃（兼容·随系统）", 0x18ffffff),
+    ADAPTIVE_GLASS(R.string.cc_adaptive_glass, "自适应玻璃（随壁纸）", 0xced3e0ed);
 
     @Deprecated final String label;
     @androidx.annotation.StringRes final int labelResource;
@@ -31,11 +32,14 @@ enum ControlCenterSurface {
 
     boolean allowsContainerBlur() { return this != CLEAR; }
 
-    boolean hasSoftGlassReflection() { return this == SOFT_GLASS || this == HIGHLIGHT_GLASS; }
+    boolean followsTheme() { return this == HIGHLIGHT_GLASS || this == ADAPTIVE_GLASS; }
+    boolean hasSoftGlassReflection() { return this == SOFT_GLASS || followsTheme(); }
 
     /** Resolve at the consuming view, keeping the saved choice independent of uiMode. */
     ControlCenterSurface resolve(Context context) {
-        if (this == HIGHLIGHT_GLASS && context != null
+        if (this == ADAPTIVE_GLASS && ControlCenterWallpaperTone.bright() != null)
+            return ControlCenterWallpaperTone.bright() ? ADAPTIVE_GLASS : SOFT_GLASS;
+        if (followsTheme() && context != null
                 && (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                         == Configuration.UI_MODE_NIGHT_YES) return SOFT_GLASS;
         return this;
@@ -47,7 +51,7 @@ enum ControlCenterSurface {
         return this == DEFAULT ? ControlCenterCardView.INACTIVE_SURFACE : color;
     }
 
-    int neutralForeground() { return this == LIGHT ? 0xff202124 : 0xffffffff; }
+    int neutralForeground() { return this == LIGHT || this == ADAPTIVE_GLASS ? 0xff202124 : 0xffffffff; }
 
     String label(android.content.Context context) { return ModuleStrings.get(context, labelResource); }
 

@@ -7,6 +7,9 @@ import android.content.IntentFilter;
 import android.app.BroadcastOptions;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,6 +26,7 @@ final class RuntimeConfigExchange {
     private static final String LAUNCHER_PACKAGE = "com.miui.home";
     private static final String TAG = "FusionStatusBar";
     private static final Map<String, Runnable> HOST_CALLBACKS = new HashMap<>();
+    private static Handler snapshotWorker;
 
     private RuntimeConfigExchange() { }
 
@@ -57,15 +61,22 @@ final class RuntimeConfigExchange {
         }
         try {
             Context context = hostContext(source, packageName);
+            if (snapshotWorker == null) {
+                HandlerThread writer = new HandlerThread("fusion-snapshots");
+                writer.start();
+                snapshotWorker = new Handler(writer.getLooper());
+            }
+            Handler main = new Handler(Looper.getMainLooper());
             context.registerReceiver(new BroadcastReceiver() {
                 @Override public void onReceive(Context ignored, Intent intent) {
                     Runnable callback;
                     synchronized (RuntimeConfigExchange.class) {
                         callback = HOST_CALLBACKS.get(packageName);
                     }
-                    receiveHostConfig(context, packageName, intent, callback);
+                    receiveHostConfig(context, packageName, intent,
+                            callback == null ? null : () -> main.post(callback));
                 }
-            }, new IntentFilter(ACTION_PUBLISH), PUBLISH_PERMISSION, null,
+            }, new IntentFilter(ACTION_PUBLISH), PUBLISH_PERMISSION, snapshotWorker,
                     Context.RECEIVER_EXPORTED);
             HOST_CALLBACKS.put(packageName, changed);
             request(context);
@@ -154,10 +165,16 @@ final class RuntimeConfigExchange {
                 || !packageName.equals(intent.getPackage())) return false;
         try {
             Bundle values = intent.getExtras();
-            if (values == null || !DesktopActionBridgeToken.cacheHostToken(host, values)) return false;
-            boolean cached;
+            if (values == null) return false;
             if (SYSTEM_UI_PACKAGE.equals(packageName)) {
                 if (!values.containsKey(FusionConfig.KEY_REVISION)) return false;
+                String source = DesktopActionBridgeToken.cachedToken(host);
+                if (source != null && source.equals(values.getString(DesktopActionBridgeToken.KEY_TOKEN))
+                        && values.getLong(FusionConfig.KEY_REVISION) < RuntimeConfigCache.revision(host)) return false;
+            }
+            if (!DesktopActionBridgeToken.cacheHostToken(host, values)) return false;
+            boolean cached;
+            if (SYSTEM_UI_PACKAGE.equals(packageName)) {
                 cached = RuntimeConfigCache.write(host, FusionConfig.fromBundle(values));
             } else if (LAUNCHER_PACKAGE.equals(packageName)) {
                 if (!values.containsKey("desktop_schema_version")) return false;

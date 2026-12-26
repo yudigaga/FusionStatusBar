@@ -1,0 +1,37 @@
+<resources>
+    <string name="shortcut_tile_title">Mosaico de acceso directo</string>
+    <string name="shortcut_tile_add">Añadir mosaico de acceso directo</string>
+    <string name="shortcut_tile_actions">Acciones del mosaico</string>
+    <string name="shortcut_tile_copy">Duplicar mosaico</string>
+    <string name="shortcut_tile_single">Un toque</string>
+    <string name="shortcut_tile_double">Doble toque</string>
+    <string name="shortcut_tile_hold">Pulsación larga</string>
+    <string name="shortcut_tile_name">Nombre del mosaico</string>
+    <string name="shortcut_tile_icon">Icono del mosaico</string>
+    <string name="shortcut_tile_color">Color de fondo</string>
+    <string name="shortcut_tile_auto">Usar icono de la acción</string>
+    <string name="shortcut_tile_link">Enlace de Intent o SEVO</string>
+    <string name="shortcut_tile_preset">Acción del sistema</string>
+    <string name="shortcut_tile_brightness">Alternar brillo automático</string>
+    <string name="shortcut_tile_rotation">Alternar rotación automática</string>
+    <string name="shortcut_tile_busy">Ejecutando…</string>
+    <string name="shortcut_tile_completed">Hecho</string>
+    <string name="shortcut_tile_submitted">Solicitud enviada</string>
+    <string name="shortcut_tile_failed">Error. Revisa la aplicación y sus permisos.</string>
+    <string name="shortcut_tile_timeout">Tiempo de espera agotado. Inténtalo de nuevo.</string>
+    <string name="shortcut_tile_unavailable">Acción no disponible. Desbloquea el dispositivo y revisa el acceso directo.</string>
+    <string name="shortcut_tile_size_error">Almacenamiento lleno. Acorta enlaces o cambia iconos.</string>
+    <string name="shortcut_tile_required">Elige una acción para un toque</string>
+    <string name="shortcut_tile_search">Buscar aplicación o acceso directo</string>
+    <string name="shortcut_tile_test">Probar</string>
+    <string name="shortcut_tile_none">Sin configurar</string>
+    <string name="shortcut_tile_loading">Cargando…</string>
+    <string name="shortcut_tile_link_help">Pega un enlace y elige una aplicación</string>
+    <string name="shortcut_tile_label_status">%1$s, %2$s</string>
+    <string name="shortcut_tile_star">Estrella</string>
+    <string name="shortcut_tile_scan">Escanear</string>
+    <string name="shortcut_tile_camera">Cámara</string>
+    <string name="shortcut_tile_search_icon">Buscar</string>
+    <string name="shortcut_tile_location">Ubicación</string>
+    <string name="shortcut_tile_calendar">Calendario</string>
+</resources>

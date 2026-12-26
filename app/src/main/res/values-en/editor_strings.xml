@@ -12,10 +12,8 @@
     <string name="editor_glass_compatibility">Highlight Glass compatibility mode. Native blur unverified.</string>
     <string name="editor_waiting_mount">Saved; expand the control center to apply</string>
     <string name="editor_draft_restored">Unpublished draft restored</string>
-    <string name="editor_restore_draft">Restore last draft</string>
     <string name="editor_nothing_to_undo">Nothing to undo</string>
     <string name="editor_nothing_to_redo">Nothing to redo</string>
-    <string name="editor_preview_loading">Reading actual layout</string>
     <string name="editor_preview_failed">Could not read actual layout; fetch it again</string>
     <string name="editor_preview_ready">Actual layout fetched · Tap the title to expand the reference</string>
     <string name="editor_done">Done</string>

@@ -1,0 +1,37 @@
+<resources>
+    <string name="shortcut_tile_title">快捷磁貼</string>
+    <string name="shortcut_tile_add">新增快捷磁貼</string>
+    <string name="shortcut_tile_actions">設定磁貼動作</string>
+    <string name="shortcut_tile_copy">複製磁貼</string>
+    <string name="shortcut_tile_single">按一下</string>
+    <string name="shortcut_tile_double">按兩下</string>
+    <string name="shortcut_tile_hold">長按</string>
+    <string name="shortcut_tile_name">磁貼名稱</string>
+    <string name="shortcut_tile_icon">磁貼圖示</string>
+    <string name="shortcut_tile_color">背景顏色</string>
+    <string name="shortcut_tile_auto">跟隨動作</string>
+    <string name="shortcut_tile_link">Intent 或 SEVO 連結</string>
+    <string name="shortcut_tile_preset">系統操作</string>
+    <string name="shortcut_tile_brightness">切換自動亮度</string>
+    <string name="shortcut_tile_rotation">切換自動旋轉</string>
+    <string name="shortcut_tile_busy">正在執行…</string>
+    <string name="shortcut_tile_completed">已完成</string>
+    <string name="shortcut_tile_submitted">已送出請求</string>
+    <string name="shortcut_tile_failed">執行失敗，請檢查應用程式與權限</string>
+    <string name="shortcut_tile_timeout">操作逾時，請重試</string>
+    <string name="shortcut_tile_unavailable">操作無法使用，請解鎖並檢查快捷項目設定</string>
+    <string name="shortcut_tile_size_error">快捷項目容量已滿，請縮短連結或更換圖示</string>
+    <string name="shortcut_tile_required">請選擇按一下的動作</string>
+    <string name="shortcut_tile_search">搜尋應用程式或快捷方式</string>
+    <string name="shortcut_tile_test">測試</string>
+    <string name="shortcut_tile_none">未設定</string>
+    <string name="shortcut_tile_loading">正在讀取…</string>
+    <string name="shortcut_tile_link_help">貼上快捷連結，選擇開啟它的應用程式</string>
+    <string name="shortcut_tile_label_status">%1$s，%2$s</string>
+    <string name="shortcut_tile_star">星號</string>
+    <string name="shortcut_tile_scan">掃碼</string>
+    <string name="shortcut_tile_camera">相機</string>
+    <string name="shortcut_tile_search_icon">搜尋</string>
+    <string name="shortcut_tile_location">定位</string>
+    <string name="shortcut_tile_calendar">行事曆</string>
+</resources>
