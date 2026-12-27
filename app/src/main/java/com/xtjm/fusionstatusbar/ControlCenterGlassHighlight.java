@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
-import android.util.Log;
 
 /** Directional light along the contour, with a continuous falloff perpendicular to it. */
 final class ControlCenterGlassHighlight {
@@ -72,7 +71,7 @@ final class ControlCenterGlassHighlight {
             return true;
         } catch (RuntimeException | LinkageError error) {
             unavailable = true;
-            Log.w("FusionControlGrid", "Continuous glass highlight unavailable", error);
+            ModuleLog.w("FusionControlGrid", "Continuous glass highlight unavailable", error);
             return false;
         }
     }

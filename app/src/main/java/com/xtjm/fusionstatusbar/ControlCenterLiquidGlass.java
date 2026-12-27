@@ -13,7 +13,6 @@ import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
-import android.util.Log;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import java.lang.ref.WeakReference;
@@ -292,7 +291,7 @@ final class ControlCenterLiquidGlass {
 
     private void disable(Throwable error) {
         failed = true;
-        Log.w("FusionControlGrid", "Glass refraction unavailable on this surface", error);
+        ModuleLog.w("FusionControlGrid", "Glass refraction unavailable on this surface", error);
     }
 
     private static final class Backdrop {
