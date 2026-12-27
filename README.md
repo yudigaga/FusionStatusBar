@@ -4,17 +4,17 @@
 
 # FusionStatusBar
 
-[下载正式版](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.40) · [LSPosed 下载](https://github.com/Xposed-Modules-Repo/io.github.yudigaga.fusionstatusbar/releases/tag/254-0.5.40) · [本版说明](docs/release-notes-v0.5.40.md) · [文档目录](docs/README.md)
+[下载正式版](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.46) · [LSPosed 下载](https://github.com/Xposed-Modules-Repo/io.github.yudigaga.fusionstatusbar/releases/tag/260-0.5.46) · [本版说明](docs/release-notes-v0.5.46.md) · [文档目录](docs/README.md)
 
 面向 MIUI / HyperOS 的 LibXposed 模块，提供融合状态栏、控制中心布局与材质编辑，以及桌面手势和系统界面扩展。
 
 ## 当前版本
 
-**0.5.40（构建号 254）· R8**
+**0.5.46（构建号 260）· R8**
 
-- 状态栏新增监测项优先级、智能避让、动态刷新、通知折叠计数和可选手势。
-- 控制中心新增独立横屏布局、拖动吸附、自适应玻璃、音乐卡片自动折叠和快捷磁贴。
-- 可按应用、方向或时段切换场景，并编辑指纹快捷启动项。沿用原有 LSPosed 作用域。
+- 控制中心的柔光、高光和自适应玻璃可分别调节折射强度；展开时采样背景默认关闭。
+- 完善编辑器里的磁贴名称、预览图标和形状预览。
+- 调整音量条玻璃绘制，避免重叠轨道重复绘制。沿用原有 LSPosed 作用域。
 
 ## 主要功能
 
@@ -46,7 +46,7 @@
 
 ## 文档与开发
 
-- [本版更新与验证](docs/release-notes-v0.5.40.md)
+- [本版更新与验证](docs/release-notes-v0.5.46.md)
 - [构建、签名与发布](docs/building.md)
 - [模块关系与维护](docs/development.md)
 - [历史版本、功能说明与技术报告](docs/README.md)
