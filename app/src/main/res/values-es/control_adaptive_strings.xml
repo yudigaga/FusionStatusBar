@@ -15,4 +15,8 @@
     <string name="cc_media_summary">Oculta la tarjeta si no hay reproducción y la restaura al reanudarla.</string>
     <string name="cc_adaptive_glass">Cristal según el fondo</string>
     <string name="cc_media_preview">Vista previa sin reproducción</string>
+    <string name="cc_sample_glass_backdrop">Muestrear el fondo al abrir</string>
+    <string name="cc_sample_glass_backdrop_summary">Solo para la refracción del cristal. Al abrir el centro de control, se toma una única muestra de la app de fondo a baja resolución, sin contenido protegido. Se difumina en memoria y se borra al cerrar el panel.</string>
+    <string name="cc_refraction_strength">Intensidad de la refracción</string>
+    <string name="cc_refraction_strength_summary" formatted="false">Se guarda por separado para cada estilo de cristal. Al 0 % solo se desactiva la refracción.</string>
 </resources>

@@ -45,6 +45,10 @@ final class ControlCenterLayoutPlan {
     enum Shape { RECTANGLE, CAPSULE, CIRCLE }
     enum RuntimeLayout { AUTOMATIC, REGULAR, COMPACT }
 
+    static boolean isCardTile(int width, int height, Shape shape) {
+        return width > height && shape != Shape.CIRCLE;
+    }
+
     static final class Item {
         final String id;
         final Type type;

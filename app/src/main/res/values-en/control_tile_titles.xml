@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_title_googlehome">Google Home</string>
+    <string name="cc_title_googlepay">Google Pay</string>
+    <string name="cc_title_vowifi1">Wi-Fi calling (SIM 1)</string>
+    <string name="cc_title_vowifi2">Wi-Fi calling (SIM 2)</string>
+    <string name="cc_title_desktop">Workstation</string>
+    <string name="cc_title_scanner">Scanner</string>
+    <string name="cc_title_uwb">Xiaomi Magic Control</string>
+    <string name="cc_title_interpret">Interpret audio</string>
+    <string name="cc_title_conversation">Conversation translation</string>
+    <string name="cc_title_floating_window">Floating windows</string>
+    <string name="cc_title_dolby">Dolby Atmos</string>
+    <string name="cc_title_work">Work apps</string>
+    <string name="cc_title_hearing_assist">Live in-ear monitor</string>
+    <string name="cc_title_active_apps">Active apps</string>
+    <string name="cc_title_camera_grip">Charge via grip</string>
+    <string name="cc_title_motion_relief">Motion sickness relief</string>
+    <string name="cc_title_cast">Cast</string>
+    <string name="cc_title_saver">Data Saver</string>
+    <string name="cc_title_camera_access">Camera access</string>
+    <string name="cc_title_mic_access">Mic access</string>
+    <string name="cc_title_alarm">Alarm</string>
+    <string name="cc_title_dark_theme">Dark theme</string>
+    <string name="cc_title_qr_scanner">QR code scanner</string>
+    <string name="cc_title_record_issue">Record issue</string>
+    <string name="cc_title_notes">Notes</string>
+    <string name="cc_title_inversion">Color inversion</string>
+    <string name="cc_title_reduce_brightness">Extra dim</string>
+    <string name="cc_title_one_handed">One-handed mode</string>
+    <string name="cc_title_color_correction">Color correction</string>
+    <string name="cc_title_screen_saver">Screen saver</string>
+    <string name="cc_title_font_size">Font size</string>
+    <string name="cc_title_hearing_devices">Hearing devices</string>
+    <string name="cc_title_wireless_power">Reverse wireless charging</string>
+    <string name="cc_title_reading">Reading mode</string>
+    <string name="cc_title_mishare">Mi Share</string>
+    <string name="cc_title_milink">Screen mirroring</string>
+    <string name="cc_title_shortx_2">ShortX tile 2</string>
+</resources>

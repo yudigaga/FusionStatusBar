@@ -164,14 +164,45 @@ public class ControlCenterHighlightGlassReflectionTest {
         }
     }
 
-    @Test public void automaticNightUsesTheSoftEdgeInsteadOfTheLegacySoftGlassLine() {
+    @Test public void threeProfilesKeepDistinctHighlightsAndFadeAcrossTheSameContour() {
+        View surface = measuredSurface();
+        try {
+            for (boolean night : new boolean[] {false, true}) {
+                setNight(surface, night);
+                int[] peaks = new int[3];
+                int index = 0;
+                for (ControlCenterSurface style : new ControlCenterSurface[] {ControlCenterSurface.SOFT_GLASS,
+                        ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+                    ControlCenterSoftGlass.apply(surface, style, true, 100);
+                    Bitmap image = draw(surface);
+                    try {
+                        int body = Color.red(0xff353840);
+                        int peak = Color.red(image.getPixel(40, 0));
+                        int shoulder = Color.red(image.getPixel(40, 1));
+                        int tail = Color.red(image.getPixel(40, 3));
+                        peaks[index++] = peak;
+                        assertTrue(style + " needs an inward falloff", peak > shoulder && shoulder > tail && tail > body);
+                        assertTrue(style + " needs a lower-right reflection",
+                                Color.red(image.getPixel(120, 99)) > Color.red(image.getPixel(40, 99)) + 12);
+                        assertEquals(0xff353840, image.getPixel(40, 8));
+                        assertEquals(Color.TRANSPARENT, image.getPixel(1, 1));
+                    } finally { image.recycle(); }
+                }
+                assertTrue("Highlight glass has a brighter crest than soft glass", peaks[1] > peaks[0]);
+                assertTrue("Highlight glass has a pronounced crest in both modes", peaks[1] >= 165);
+                assertNotEquals("Switching to adaptive glass updates the reflection", peaks[1], peaks[2]);
+            }
+        } finally { ControlCenterSoftGlass.apply(surface, false, 0); }
+    }
+
+    @Test public void automaticNightAndManualSoftGlassHaveDistinctReflections() {
         View automatic = measuredSurface(), manual = measuredSurface();
         setNight(automatic, true);
         ControlCenterSoftGlass.apply(automatic, ControlCenterSurface.HIGHLIGHT_GLASS, true, 72);
         ControlCenterSoftGlass.apply(manual, true, 72);
         Bitmap autoImage = draw(automatic), manualImage = draw(manual);
         try {
-            assertFalse("Automatic night glass has its own soft edge; manual soft glass keeps its legacy reflection",
+            assertFalse("Automatic night glass has its own reflection",
                     autoImage.sameAs(manualImage));
         } finally {
             autoImage.recycle(); manualImage.recycle();

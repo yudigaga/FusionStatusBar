@@ -1,6 +1,8 @@
 package com.xtjm.fusionstatusbar;
 
 import android.app.Activity;
+import android.app.WallpaperColors;
+import android.app.WallpaperManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -16,6 +18,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadow.api.Shadow;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
@@ -62,6 +65,78 @@ public class SystemSurfaceStyleTest {
         bitmap.recycle();
         SystemSurfaceStyle.restore(view);
         assertNull(view.getBackground());
+    }
+
+    @Test @Config(shadows = ControlCenterAdaptiveFeaturesTest.Palette.class)
+    public void adaptiveMenuSharesWallpaperUpdatesUntilBothBackgroundAndContentAreReleased() {
+        var activity = Robolectric.buildActivity(Activity.class).setup().visible();
+        FrameLayout host = new FrameLayout(activity.get());
+        activity.get().setContentView(host);
+        ControlCenterAdaptiveFeaturesTest.Palette palette =
+                Shadow.extract(activity.get().getSystemService(WallpaperManager.class));
+        FrameLayout menu = new FrameLayout(activity.get());
+        TextView label = new TextView(activity.get());
+        label.setTextColor(Color.BLUE);
+        label.setTextSize(20);
+        menu.addView(label);
+        ControlCenterConfig config = ControlCenterConfig.defaults().withSurface(ControlCenterSurface.ADAPTIVE_GLASS)
+                .withTileScale(120).withBlur(100, 0, 100);
+        try {
+            SystemSurfaceStyle.applyTrack(menu, config, true);
+            SystemSurfaceStyle.applyContent(menu, config, true);
+            assertNull(palette.listener);
+            host.addView(menu);
+            Drawable material = menu.getBackground();
+            assertEquals(ControlCenterSurface.ADAPTIVE_GLASS.neutralForeground(), label.getCurrentTextColor());
+            assertMenuBody(material, ControlCenterSurface.ADAPTIVE_GLASS);
+            for (int frame = 0; frame < 5; frame++) menu.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1, palette.reads);
+
+            palette.listener.onColorsChanged(new WallpaperColors(Color.valueOf(Color.BLACK), null, null),
+                    WallpaperManager.FLAG_SYSTEM);
+            menu.getViewTreeObserver().dispatchOnPreDraw();
+            assertSame(material, menu.getBackground());
+            assertMenuBody(material, ControlCenterSurface.SOFT_GLASS);
+            assertEquals(Color.WHITE, label.getCurrentTextColor());
+            assertEquals(24f, label.getTextSize(), .01f);
+
+            SystemSurfaceStyle.restore(menu);
+            assertNull(menu.getBackground());
+            assertNotNull(palette.listener);
+            palette.listener.onColorsChanged(new WallpaperColors(Color.valueOf(Color.WHITE), null, null),
+                    WallpaperManager.FLAG_SYSTEM);
+            menu.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(ControlCenterSurface.ADAPTIVE_GLASS.neutralForeground(), label.getCurrentTextColor());
+            SystemSurfaceStyle.applyContent(menu, config, false);
+            assertNull(palette.listener);
+            assertEquals(Color.BLUE, label.getCurrentTextColor());
+            assertEquals(20f, label.getTextSize(), .01f);
+
+            SystemSurfaceStyle.applyContent(menu, config, true);
+            SystemSurfaceStyle.applyTrack(menu, config, true);
+            SystemSurfaceStyle.applyContent(menu, config, false);
+            assertNotNull(palette.listener);
+            host.removeView(menu);
+            assertNull(palette.listener);
+            host.addView(menu);
+            assertNotNull(palette.listener);
+            SystemSurfaceStyle.applyTrack(menu, config.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS), true);
+            assertNull(palette.listener);
+        } finally {
+            SystemSurfaceStyle.restore(menu);
+            SystemSurfaceStyle.applyContent(menu, config, false);
+            activity.pause().stop().destroy();
+        }
+    }
+
+    private static void assertMenuBody(Drawable drawable, ControlCenterSurface style) {
+        Bitmap image = draw(drawable);
+        try {
+            int center = image.getPixel(50, 50);
+            assertEquals(Color.alpha(style.color), Color.alpha(center));
+            assertEquals(Color.red(style.color), Color.red(center), 1);
+            assertTrue(Color.alpha(image.getPixel(50, 0)) > Color.alpha(center));
+        } finally { image.recycle(); }
     }
 
     @Test public void cardAndTrackStrengthsAreIndependentAndBorderDoesNotFillTransparentCenter() {

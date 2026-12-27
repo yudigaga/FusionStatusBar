@@ -113,6 +113,134 @@ public class SystemMenuHooksTest {
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 34, qualifiers = "notnight-mdpi")
+    public void overlappingVolumeLayersPaintOneGlassTrackAndKeepNativeInputAndBlur() throws Throwable {
+        Registry hooks = install(Map.of(SystemMenuHooks.VOLUME_CONTROLLER, VolumeController.class));
+        VolumeController controller = new VolumeController(context);
+        Column column = controller.mColumns.get(0);
+        SeekBar slider = (SeekBar) column.slider;
+        slider.setBackground(new ColorDrawable(Color.DKGRAY));
+        var nativeSlider = slider.getBackground();
+        var nativeTrack = column.progressViewBg.getBackground();
+        var nativeProgress = column.progressView.getBackground();
+        var nativeOutline = column.progressView.getOutlineProvider();
+        var nativeThumb = slider.getThumb();
+        FrameLayout parent = (FrameLayout) column.view;
+        parent.addView(slider, new FrameLayout.LayoutParams(80, 200));
+        parent.addView(column.progressViewBg, new FrameLayout.LayoutParams(80, 200));
+        layoutColumn(parent);
+        ControlCenterConfig base = settings(true, false, false, false)
+                .withGlobalBorder(true, 2).withBlur(100, 90, 60);
+        SystemMenuHooks.updateConfig(base.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS));
+        hooks.call(VolumeController.class, "initPanelView", controller, List.of(), null);
+        for (ControlCenterSurface style : new ControlCenterSurface[] {ControlCenterSurface.HIGHLIGHT_GLASS,
+                ControlCenterSurface.SOFT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+            SystemMenuHooks.updateConfig(base.withSurface(style));
+            Bitmap both = backgrounds(slider, column.progressViewBg);
+            Bitmap track = backgrounds(column.progressViewBg);
+            try {
+                assertTrue("Opacity, border and reflection must match one track", track.sameAs(both));
+                assertEquals(Math.round(Color.alpha(style.resolve(context).color) * .6f),
+                        Color.alpha(both.getPixel(40, 100)));
+            } finally { both.recycle(); track.recycle(); }
+            assertEquals(120, SystemSurfaceStyle.nativeArguments(slider, "setMiBackgroundBlurRadius",
+                    new Object[]{200})[0]);
+            slider.setProgress(72);
+            assertEquals(72, slider.getProgress());
+            assertSame(nativeThumb, slider.getThumb());
+            assertSame(nativeProgress, column.progressView.getBackground());
+        }
+        SystemMenuHooks.updateConfig(base.withSurface(ControlCenterSurface.DARK));
+        assertTrue(visibleBackground(slider));
+        SystemMenuHooks.updateConfig(base.withSurface(ControlCenterSurface.SOFT_GLASS));
+        assertFalse(visibleBackground(slider));
+        SystemMenuHooks.updateConfig(settings(false, false, false, false));
+        assertSame(nativeSlider, slider.getBackground());
+        assertSame(nativeTrack, column.progressViewBg.getBackground());
+        SystemMenuHooks.updateConfig(base.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS));
+        assertFalse(visibleBackground(slider));
+        assertTrue(visibleBackground(column.progressViewBg));
+        column.isNeedShowDialog = false;
+        hooks.call(VolumeController.class, "initPanelView", controller, List.of(), null);
+        assertSame(nativeSlider, slider.getBackground());
+        assertSame(nativeTrack, column.progressViewBg.getBackground());
+        assertSame(nativeOutline, column.progressView.getOutlineProvider());
+        column.isNeedShowDialog = true;
+        hooks.call(VolumeController.class, "initPanelView", controller, List.of(), null);
+        assertFalse(visibleBackground(slider));
+        assertTrue(visibleBackground(column.progressViewBg));
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = 34)
+    public void volumeCoverageFollowsAttachmentLayoutAndVisibilityOfTheMatchingTrack() throws Throwable {
+        Registry hooks = install(Map.of(SystemMenuHooks.VOLUME_CONTROLLER, VolumeController.class));
+        VolumeController controller = new VolumeController(context);
+        Column column = controller.mColumns.get(0);
+        View slider = column.slider, track = column.progressViewBg;
+        FrameLayout parent = (FrameLayout) column.view;
+        SystemMenuHooks.updateConfig(settings(true, false, false, false)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS));
+        hooks.call(VolumeController.class, "initPanelView", controller, List.of(), null);
+        assertTrue("Independent sliders keep their glass", visibleBackground(slider));
+        parent.addView(slider, new FrameLayout.LayoutParams(80, 200));
+        parent.addView(track, new FrameLayout.LayoutParams(80, 200));
+        var activity = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().visible();
+        try {
+            activity.get().setContentView(parent);
+            layoutColumn(parent);
+            assertCoverage(slider, true);
+            track.layout(100, 0, 180, 200);
+            assertCoverage(slider, false);
+            track.layout(0, 0, 80, 200);
+            assertCoverage(slider, true);
+            track.setTranslationX(7f);
+            assertCoverage(slider, false);
+            track.setTranslationX(0f);
+            track.setVisibility(View.INVISIBLE);
+            assertCoverage(slider, false);
+            track.setVisibility(View.VISIBLE);
+            track.setAlpha(0f);
+            assertCoverage(slider, false);
+            track.setAlpha(1f);
+            assertCoverage(slider, true);
+            parent.removeView(slider);
+            assertTrue(visibleBackground(slider));
+            parent.addView(slider, 0, new FrameLayout.LayoutParams(80, 200));
+            layoutColumn(parent);
+            assertCoverage(slider, true);
+            parent.removeView(track);
+            assertCoverage(slider, false);
+        } finally { activity.pause().stop().destroy(); }
+    }
+
+    private static void layoutColumn(FrameLayout parent) {
+        parent.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+        parent.layout(0, 0, 80, 200);
+    }
+
+    private static void assertCoverage(View slider, boolean covered) {
+        slider.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(!covered, visibleBackground(slider));
+    }
+
+    private static boolean visibleBackground(View view) {
+        Bitmap image = backgrounds(view);
+        try { return Color.alpha(image.getPixel(40, 100)) > 0; }
+        finally { image.recycle(); }
+    }
+
+    private static Bitmap backgrounds(View... views) {
+        Bitmap image = Bitmap.createBitmap(80, 200, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(image);
+        for (View view : views) {
+            view.getBackground().setBounds(0, 0, 80, 200);
+            view.getBackground().draw(canvas);
+        }
+        return image;
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void volumeProgressIsInsetInsideThePublishedBorderAndRestoresNativeOutline() throws Throwable {
         Registry hooks = install(Map.of(SystemMenuHooks.VOLUME_CONTROLLER, VolumeController.class,
                 SystemMenuHooks.VOLUME_PROGRESS_VIEW, ProgressView.class));
@@ -369,7 +497,7 @@ public class SystemMenuHooksTest {
         void updateVolumePanelSize() { sizeRefreshes++; }
     }
     private static class Column {
-        final boolean isNeedShowDialog = true;
+        boolean isNeedShowDialog = true;
         final View slider, progressViewBg, view;
         final ProgressView progressView;
         Column(Context context) {

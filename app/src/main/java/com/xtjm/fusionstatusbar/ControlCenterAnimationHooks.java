@@ -1,5 +1,6 @@
 package com.xtjm.fusionstatusbar;
 
+import android.view.View;
 import io.github.libxposed.api.XposedInterface;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -8,12 +9,14 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** Bounds custom panel spring settling while retaining native targets and completion callbacks. */
 final class ControlCenterAnimationHooks {
-    static final String EXPANSION_CLASS =
-            "miui.systemui.controlcenter.windowview.ControlCenterExpandController$expansionAnimator$1";
+    static final String EXPAND_CONTROLLER =
+            "miui.systemui.controlcenter.windowview.ControlCenterExpandController";
+    static final String EXPANSION_CLASS = EXPAND_CONTROLLER + "$expansionAnimator$1";
     static final String BLUR_CLASS =
             "miui.systemui.controlcenter.windowview.BlurController";
     static final float OPEN_RESPONSE_SECONDS = 0.30f;
@@ -77,7 +80,59 @@ final class ControlCenterAnimationHooks {
                 }, unavailable);
         ControlCenterCarrierMotionHooks.Result carrier = ControlCenterCarrierMotionHooks.install(
                 loader, resolver, registrar, settings);
+        installed += installBackdrop(loader, resolver, registrar,
+                window -> ControlCenterBackdrop.open(window, settings.get()), ControlCenterBackdrop::close);
         return new Result(installed, unavailable, carrier.installed, carrier.unavailable);
+    }
+
+    // The controller starts once per visible window, even when a drag reverses its spring target.
+    static int installBackdrop(ClassLoader loader, ControlCenterPluginHookInstaller.ClassResolver resolver,
+            ControlCenterPluginHookInstaller.Registrar registrar, Consumer<View> open, Consumer<View> close) {
+        int installed = 0;
+        try {
+            Class<?> controller = resolver.resolve(EXPAND_CONTROLLER, loader);
+            if (controller == null) return 0;
+            Method getView = controller.getMethod("getView");
+            if (Modifier.isStatic(getView.getModifiers()) || !View.class.isAssignableFrom(getView.getReturnType()))
+                return 0;
+            Method start = lifecycleMethod(controller, "onStart");
+            Method stop = lifecycleMethod(controller, "onStop");
+            Method destroy = lifecycleMethod(controller, "onDestroy");
+            XposedInterface.Hooker end = chain -> {
+                dispatchWindow(getView, chain.getThisObject(), close);
+                return chain.proceed();
+            };
+            if (registrar.install("ControlCenterBackdrop#onStop", stop, end)) installed++;
+            if (registrar.install("ControlCenterBackdrop#onDestroy", destroy, end)) installed++;
+            if (installed == 2 && registrar.install("ControlCenterBackdrop#onStart", start, chain -> {
+                Object owner = chain.getThisObject();
+                dispatchWindow(getView, owner, open);
+                try { return chain.proceed(); }
+                catch (Throwable failure) {
+                    dispatchWindow(getView, owner, close);
+                    throw failure;
+                }
+            })) installed++;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            ModuleLog.w("FusionControlGrid", "Control center window lifecycle unavailable", failure);
+        }
+        return installed;
+    }
+
+    private static Method lifecycleMethod(Class<?> owner, String name) throws NoSuchMethodException {
+        Method method = owner.getDeclaredMethod(name);
+        if (method.getReturnType() != void.class || Modifier.isStatic(method.getModifiers()))
+            throw new NoSuchMethodException(name);
+        method.setAccessible(true);
+        return method;
+    }
+
+    private static void dispatchWindow(Method getView, Object owner, Consumer<View> event) {
+        try {
+            if (getView.invoke(owner) instanceof View window) event.accept(window);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            ModuleLog.w("FusionControlGrid", "Control center window callback failed", failure);
+        }
     }
 
     private static int install(ClassLoader loader,

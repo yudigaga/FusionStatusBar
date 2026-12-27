@@ -1056,7 +1056,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         controlCenterCanvasSummary.setPadding(0, dp(12), 0, dp(10));
         controlCenterGridPanel.addView(controlCenterCanvasSummary, matchWrap());
         controlCenterGridEditor = controlCenterSettingsPage.createGridEditor(this);
-        controlCenterGridPanel.addView(controlCenterGridEditor, matchWrap());
+        controlCenterGridPanel.addView(new ControlCenterScaleViewport(this, controlCenterGridEditor,
+                controlCenterGridEditor::scalePercent), matchWrap());
         landscapePreviewButton = addPageButton(controlCenterGridPanel, getString(R.string.cc_landscape_preview), true,
                 () -> showControlCanvasPreview(false));
         mediaPreviewButton = addPageButton(controlCenterGridPanel, getString(R.string.cc_media_preview), true,
@@ -1657,6 +1658,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (row instanceof LinearLayout linear) setControlCenterSliderEnabled(linear, enabled);
     }
 
+    @Override public void setPageSliderProgress(View row, int progress) {
+        if (row.getTag() instanceof android.widget.SeekBar bar) bar.setProgress(progress);
+    }
+
     private void confirmResetControlCenter() {
         utilitySheets().confirm(getString(R.string.ui_main_f0b955a680), getString(R.string.ui_main_fa89314af4),
                 getString(R.string.backup_restore), () -> { restoreControlCenter(false); return true; });
@@ -1889,6 +1894,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         this.controlCenterGridEditor.setSnapGuides(settings.snapGuides);
         this.controlCenterGridEditor.setGeometry(settings.spacing, settings.cornerRadius);
         this.controlCenterGridEditor.setMaterialStrength(settings.cardBlur, settings.tileBlur);
+        this.controlCenterGridEditor.setRefractionPercent(settings.refractionPercent());
         this.controlCenterGridEditor.setSurface(settings.surface);
         this.controlCenterGridEditor.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
         if (controlCenterWallpaperWorkspace != null) controlCenterWallpaperWorkspace.setBackgroundStrength(settings.backgroundBlur);
@@ -1927,10 +1933,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         preview.setEnabled(false);
         preview.setGeometry(settings.spacing, settings.cornerRadius);
         preview.setMaterialStrength(settings.cardBlur, settings.tileBlur);
+        preview.setRefractionPercent(settings.refractionPercent());
         preview.setSurface(settings.surface);
         preview.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
         preview.setCells(mode.columns, controlGridCells(settings, mode));
-        content.addView(preview, matchWrap());
+        content.addView(new ControlCenterScaleViewport(this, preview, preview::scalePercent), matchWrap());
     }
 
     private java.util.ArrayList<ControlCenterGridEditor.Cell> controlGridCells(
@@ -2214,9 +2221,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (spec == null || spec.isEmpty()) {
             icon = getDrawable(android.R.drawable.ic_menu_add).mutate();
             icon.setTint(textPrimaryColor());
-        } else if (ControlCenterComponentSpec.isSpecial(spec)) {
-            icon = getDrawable(android.R.drawable.ic_menu_manage).mutate();
-            icon.setTint(textPrimaryColor());
         } else {
             ControlCenterCapturedStyle style = controlTileStyle(spec);
             ControlCenterIcons.Artwork artwork = new ControlCenterIcons.Artwork(this, spec, false,
@@ -2489,25 +2493,26 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             var shortcut = ShortcutTileConfig.read(controlCenterSettings().shortcutActions).get(spec);
             return shortcut == null ? getString(R.string.shortcut_tile_title) : shortcut.name();
         }
-        ControlCenterAppTiles.Entry applicationTile = ControlCenterAppTiles.find(controlCenterAppTiles, spec);
-        if (applicationTile != null) return applicationTile.label + (applicationTile.application.equals(applicationTile.label)
-                ? "" : " · " + applicationTile.application);
+        String key = ControlCenterConfig.canonicalSpec(spec);
+        ControlCenterAppTiles.Entry applicationTile = ControlCenterAppTiles.find(controlCenterAppTiles, key);
+        if (applicationTile != null && ControlCenterTileTitles.isTitle(key, applicationTile.label)) {
+            String app = applicationTile.application;
+            return applicationTile.label + (app.equals(applicationTile.label) || !ControlCenterTileTitles.isTitle(key, app)
+                    ? "" : " · " + app);
+        }
         java.lang.String componentLabel = com.xtjm.fusionstatusbar.ControlCenterComponentSpec.label(this, spec);
         if (!componentLabel.isEmpty()) {
             return componentLabel;
         }
-        int index = tileIndex(spec);
+        int index = tileIndex(key);
         if (index >= 0) return getString(CONTROL_TILE_LABELS[index]);
         ControlCenterCapturedStyle captured = controlCenterActualPreview == null ? null
-                : controlCenterActualPreview.capturedStyle(spec);
-        if (captured != null && !captured.label.trim().isEmpty()) return captured.label;
-        switch (ControlCenterConfig.canonicalSpec(spec)) {
-            case "aitranslate": return getString(R.string.ui_main_23141370a4);
-            case "aisubtitles": return getString(R.string.ui_main_ac8a8db039);
-            case "dnd": return getString(R.string.ui_main_ed0eea8f20);
-            case "modes_dnd": return getString(R.string.ui_main_0194696b2b);
-            default: break;
-        }
+                : controlCenterActualPreview.capturedStyle(key);
+        if (captured != null && ControlCenterTileTitles.isTitle(key, captured.label)) return captured.label;
+        int title = ControlCenterTileTitles.resource(this, key);
+        if (title != 0) return getString(title);
+        if (applicationTile != null && ControlCenterTileTitles.isTitle(key, applicationTile.application))
+            return applicationTile.application;
         return spec;
     }
 

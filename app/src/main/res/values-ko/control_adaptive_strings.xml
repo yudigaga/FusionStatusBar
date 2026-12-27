@@ -15,4 +15,8 @@
     <string name="cc_media_summary">재생하지 않을 때 카드를 숨기고 재생 시 원래 위치로 복원합니다.</string>
     <string name="cc_adaptive_glass">배경화면 맞춤 유리</string>
     <string name="cc_media_preview">재생 중지 상태 미리보기</string>
+    <string name="cc_sample_glass_backdrop">열 때 배경 샘플링</string>
+    <string name="cc_sample_glass_backdrop_summary">유리 굴절에만 사용합니다. 제어 센터를 열 때마다 보호된 콘텐츠를 제외하고 뒤에 있는 앱 화면을 저해상도로 한 번 샘플링합니다. 메모리에서 흐리게 처리하고 닫으면 삭제합니다.</string>
+    <string name="cc_refraction_strength">굴절 강도</string>
+    <string name="cc_refraction_strength_summary" formatted="false">유리 스타일별로 저장됩니다. 0%로 설정하면 굴절만 꺼집니다.</string>
 </resources>

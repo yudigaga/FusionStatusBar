@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_title_googlehome">Google 智慧家庭</string>
+    <string name="cc_title_googlepay">Google 支付</string>
+    <string name="cc_title_vowifi1">WLAN 通話（SIM 1）</string>
+    <string name="cc_title_vowifi2">WLAN 通話（SIM 2）</string>
+    <string name="cc_title_desktop">工作台</string>
+    <string name="cc_title_scanner">掃一掃</string>
+    <string name="cc_title_uwb">一指連</string>
+    <string name="cc_title_interpret">同步口譯</string>
+    <string name="cc_title_conversation">對話翻譯</string>
+    <string name="cc_title_floating_window">迷你小窗</string>
+    <string name="cc_title_dolby">杜比全景聲</string>
+    <string name="cc_title_work">工作應用程式</string>
+    <string name="cc_title_hearing_assist">耳機輔助收聽</string>
+    <string name="cc_title_active_apps">執行中的應用程式</string>
+    <string name="cc_title_camera_grip">手柄充電</string>
+    <string name="cc_title_motion_relief">暈車緩解</string>
+    <string name="cc_title_cast">投放</string>
+    <string name="cc_title_saver">數據節省模式</string>
+    <string name="cc_title_camera_access">相機存取權</string>
+    <string name="cc_title_mic_access">麥克風存取權</string>
+    <string name="cc_title_alarm">鬧鐘</string>
+    <string name="cc_title_dark_theme">深色主題</string>
+    <string name="cc_title_qr_scanner">QR Code 掃描器</string>
+    <string name="cc_title_record_issue">記錄問題</string>
+    <string name="cc_title_notes">筆記</string>
+    <string name="cc_title_inversion">色彩反轉</string>
+    <string name="cc_title_reduce_brightness">極暗</string>
+    <string name="cc_title_one_handed">單手模式</string>
+    <string name="cc_title_color_correction">色彩校正</string>
+    <string name="cc_title_screen_saver">螢幕保護程式</string>
+    <string name="cc_title_font_size">字型大小</string>
+    <string name="cc_title_hearing_devices">助聽器</string>
+    <string name="cc_title_wireless_power">無線反向充電</string>
+    <string name="cc_title_reading">護眼模式</string>
+    <string name="cc_title_mishare">小米互傳</string>
+    <string name="cc_title_milink">投影</string>
+    <string name="cc_title_shortx_2">ShortX 圖塊 2</string>
+</resources>

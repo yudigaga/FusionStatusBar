@@ -75,19 +75,22 @@ final class RuntimeConfigDiff {
         boolean notifications = appearance || oldSurfaces.notifications != surfaces.notifications
                 || oldSurfaces.headsUp != surfaces.headsUp;
         return new RuntimeConfigDiff(status, clock, !sameNotificationClock(previous.notificationClock,
-                next.notificationClock), layout, old.enabled != value.enabled || appearance,
+                next.notificationClock), layout, old.enabled != value.enabled || appearance
+                        || old.sampleGlassBackdrop != value.sampleGlassBackdrop,
                 header, menus, notifications);
     }
 
     boolean controlCenter() { return controlCenterLayout || controlCenterMaterials; }
 
     static boolean materialsChanged(ControlCenterConfig old, ControlCenterConfig value) {
-        return old == null || old.enabled != value.enabled || appearanceChanged(old, value);
+        return old == null || old.enabled != value.enabled || old.sampleGlassBackdrop != value.sampleGlassBackdrop
+                || appearanceChanged(old, value);
     }
 
     private static boolean appearanceChanged(ControlCenterConfig old, ControlCenterConfig value) {
         return old.tileScale != value.tileScale || old.cornerRadius != value.cornerRadius
-                || old.surface != value.surface || old.borderEnabled != value.borderEnabled
+                || old.surface != value.surface || old.refractionPercent() != value.refractionPercent()
+                || old.borderEnabled != value.borderEnabled
                 || old.borderWidthDp != value.borderWidthDp || old.backgroundBlur != value.backgroundBlur
                 || old.cardBlur != value.cardBlur || old.tileBlur != value.tileBlur;
     }

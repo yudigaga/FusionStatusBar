@@ -88,25 +88,37 @@ final class ControlCenterSoftGlass {
     }
 
     static final class GlassDrawable extends Drawable {
-        private static final float[] BAND_WIDTHS = {1f, .70f, .42f, .21f};
-        private static final float[] BAND_OPACITY = {.045f, .075f, .15f, .28f};
-        private static final float[] REFLECTION_STOPS = {0f, .16f, .42f, .65f, 1f};
+        private static final float[] BAND_WIDTHS = {1f, .80f, .64f, .50f, .38f, .28f, .20f, .125f};
+        private static final float[] SOFT_OPACITY = {.018f, .038f, .052f, .09f, .11f, .14f, .17f, .21f};
+        private static final float[] HIGHLIGHT_OPACITY = {.012f, .023f, .036f, .054f, .094f, .15f, .26f, .49f};
+        private static final float[] ADAPTIVE_OPACITY = {.016f, .03f, .045f, .066f, .095f, .14f, .22f, .38f};
+        // The main glint and the weaker return share one contour, including on OEM paths.
+        private static final float[] REFLECTION_STOPS = {0f, .10f, .27f, .46f, .62f, .81f, .94f, 1f};
+        private static final int[] SOFT = {0xe6ffffff, 0xf8ffffff, 0xc0f4faff, 0x50dceaff,
+                0x19dceaff, 0x59edf7ff, 0xa2ffffff, 0x80ffffff};
+        private static final int[] HIGHLIGHT_DAY = {0xa8ffffff, 0xffffffff, 0xb6ffffff, 0x34ffffff,
+                0x06ffffff, 0x32ffffff, 0x9effffff, 0x54ffffff};
+        private static final int[] HIGHLIGHT_NIGHT = {0x9effffff, 0xe6ffffff, 0x9bffffff, 0x33ffffff,
+                0x09ffffff, 0x2affffff, 0x86ffffff, 0x4bffffff};
+        private static final int[] ADAPTIVE_LIGHT = {0xe6f2fbff, 0xffffffff, 0xd6ffffff, 0x786c9bc9,
+                0x5a5982af, 0x55e0faff, 0xcaffffff, 0x9ee1f5ff};
+        private static final int[] ADAPTIVE_DARK = {0xaedeedff, 0xe7ffffff, 0xace9f7ff, 0x42b5d7ff,
+                0x12aacbfc, 0x46b7e2ff, 0xacecfcff, 0x63cceaff};
         private final WeakReference<View> owner;
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final ControlCenterSurfaceShape shape = new ControlCenterSurfaceShape();
+        private ControlCenterGlassHighlight highlight;
         private int width = -1, height = -1, strength = -1;
         private int shaderStrength = -1;
         private float shaderDensity = Float.NaN;
-        private boolean highlight, daylight, shaderHighlight, shaderDaylight;
+        private int[] shaderColors;
+        private float[] bandOpacity;
         private ControlCenterSurface style = ControlCenterSurface.DEFAULT;
         private int drawableAlpha = 255;
-        private float edgeWidth;
 
         GlassDrawable(View view) {
             owner = new WeakReference<>(view);
             rim.setStyle(Paint.Style.STROKE);
-            inner.setStyle(Paint.Style.STROKE);
         }
 
         void configure(View view, int value, ControlCenterSurface surface) {
@@ -120,7 +132,6 @@ final class ControlCenterSoftGlass {
         private void configure(View view, int value, ControlCenterSurface surface, boolean viewBounds) {
             strength = Math.max(0, Math.min(100, value));
             style = surface;
-            highlight = surface.followsTheme();
             if (viewBounds) updateBounds(view);
             else updateSize(view, Math.max(0, width), Math.max(0, height));
         }
@@ -131,58 +142,47 @@ final class ControlCenterSoftGlass {
 
         private void updateSize(View view, int nextWidth, int nextHeight) {
             // Resolve at the consumer even when its root changed configuration earlier.
-            daylight = highlight && style.resolve(view.getContext()) != ControlCenterSurface.SOFT_GLASS;
+            boolean dark = style.resolve(view.getContext()) == ControlCenterSurface.SOFT_GLASS;
+            int[] colors = switch (style) {
+                case HIGHLIGHT_GLASS -> dark ? HIGHLIGHT_NIGHT : HIGHLIGHT_DAY;
+                case ADAPTIVE_GLASS -> dark ? ADAPTIVE_DARK : ADAPTIVE_LIGHT;
+                default -> SOFT;
+            };
             float nextDensity = view.getResources().getDisplayMetrics().density;
             if (nextWidth == width && nextHeight == height && strength == shaderStrength
-                    && daylight == shaderDaylight && highlight == shaderHighlight
+                    && colors == shaderColors
                     && Float.compare(nextDensity, shaderDensity) == 0
                     && (nextWidth <= 0 || nextHeight <= 0 || rim.getShader() != null)) return;
             width = nextWidth;
             height = nextHeight;
             shaderStrength = strength;
             shaderDensity = nextDensity;
-            shaderDaylight = daylight;
-            shaderHighlight = highlight;
+            shaderColors = colors;
             setBounds(0, 0, nextWidth, nextHeight);
-            updateShaders(view);
+            updateShader();
             invalidateSelf();
         }
 
-        private void updateShaders(View view) {
+        private void updateShader() {
             if (width <= 0 || height <= 0) return;
-            float density = view.getResources().getDisplayMetrics().density;
-            float factor = strength / 100f;
-            if (highlight) {
-                // All bands share the same contour, with the brightest light nearest the edge.
-                edgeWidth = Math.min(density * 5.5f, Math.min(width, height) * .115f);
-                rim.setStrokeWidth(edgeWidth);
-                // Choose the endpoint for a fixed light direction in normalized bounds.
-                float horizontalSlope = .36f / width;
-                float verticalSlope = .64f / height;
-                float lengthSquared = horizontalSlope * horizontalSlope + verticalSlope * verticalSlope;
-                rim.setShader(new LinearGradient(0, 0, horizontalSlope / lengthSquared, verticalSlope / lengthSquared,
-                        daylight
-                                ? new int[] {alpha(0xf0, factor), alpha(0xa0, factor), alpha(0x2c, factor),
-                                        alpha(0x00, factor), alpha(0x58, factor)}
-                                : new int[] {alpha(0xcf, factor), alpha(0x88, factor), alpha(0x34, factor),
-                                        alpha(0x04, factor), alpha(0x49, factor)},
-                        REFLECTION_STOPS, Shader.TileMode.CLAMP));
-                return;
+            bandOpacity = switch (style) {
+                case HIGHLIGHT_GLASS -> HIGHLIGHT_OPACITY;
+                case ADAPTIVE_GLASS -> ADAPTIVE_OPACITY;
+                default -> SOFT_OPACITY;
+            };
+            float depthDp = style == ControlCenterSurface.SOFT_GLASS ? 4.8f : 4.5f;
+            rim.setStrokeWidth(Math.min(shaderDensity * depthDp, Math.min(width, height) * .115f));
+            // A fixed direction in normalized bounds keeps wide cards and tall sliders aligned.
+            float horizontalSlope = .36f / width;
+            float verticalSlope = .64f / height;
+            float lengthSquared = horizontalSlope * horizontalSlope + verticalSlope * verticalSlope;
+            int[] colors = shaderColors.clone();
+            for (int i = 0; i < colors.length; i++) {
+                int alpha = Math.round((colors[i] >>> 24) * strength / 100f);
+                colors[i] = (alpha << 24) | (colors[i] & 0x00ffffff);
             }
-            rim.setStrokeWidth(Math.max(1f, density * 1.2f));
-            rim.setShader(new LinearGradient(0, 0, width * 0.18f, height,
-                    daylight
-                            ? new int[] {alpha(0xd8, factor), alpha(0x20, factor), alpha(0x90, factor)}
-                            : new int[] {alpha(0xf0, factor), alpha(0x50, factor), alpha(0x82, factor)},
-                    new float[] {0f, 0.56f, 1f}, Shader.TileMode.CLAMP));
-            inner.setStrokeWidth(Math.max(0.5f, density * 0.7f));
-            inner.setShader(null);
-            // Separate the inner shade from the bright rim to give the edge a shallow bevel.
-            inner.setColor(daylight ? (Math.round(0x48 * factor) << 24) | 0x00222529 : alpha(0x3a, factor));
-        }
-
-        private int alpha(int value, float factor) {
-            return (Math.round(value * factor) << 24) | 0x00ffffff;
+            rim.setShader(new LinearGradient(0, 0, horizontalSlope / lengthSquared, verticalSlope / lengthSquared,
+                    colors, REFLECTION_STOPS, Shader.TileMode.CLAMP));
         }
 
         @Override public void draw(Canvas canvas) {
@@ -190,15 +190,7 @@ final class ControlCenterSoftGlass {
             if (view == null) return;
             updateBounds(view);
             if (width <= 0 || height <= 0) return;
-            if (highlight) {
-                if (shape.resolve(view, 0f)) drawSoftEdge(canvas);
-                return;
-            }
-            if (!shape.resolve(view, rim.getStrokeWidth() / 2f)) return;
-            shape.draw(canvas, rim);
-            if (daylight && !shape.resolve(view,
-                    rim.getStrokeWidth() + inner.getStrokeWidth() / 2f)) return;
-            shape.draw(canvas, inner, daylight ? rim.getStrokeWidth() : 0f);
+            if (shape.resolve(view, 0f)) drawSoftEdge(canvas);
         }
 
         /** Background-owned rendering inherits notification bounds, clipping and native fade. */
@@ -215,28 +207,23 @@ final class ControlCenterSoftGlass {
 
         private void drawSoftEdge(Canvas canvas) {
             if (drawableAlpha <= 0 || strength <= 0) return;
-            try {
-                for (int band = 0; band < BAND_WIDTHS.length; band++) {
-                    rim.setStrokeWidth(edgeWidth * BAND_WIDTHS[band]);
-                    rim.setAlpha(Math.round(drawableAlpha * BAND_OPACITY[band]));
-                    shape.drawInside(canvas, rim, 0f);
-                }
-            } finally {
-                rim.setStrokeWidth(edgeWidth);
-                rim.setAlpha(drawableAlpha);
-                inner.setAlpha(drawableAlpha);
+            if (canvas.isHardwareAccelerated()) {
+                if (highlight == null) highlight = new ControlCenterGlassHighlight();
+                if (shape.drawHighlight(canvas, rim, highlight, style)) return;
             }
+            shape.drawInside(canvas, rim, BAND_WIDTHS, bandOpacity);
         }
 
         @Override public void setAlpha(int alpha) {
             if (drawableAlpha == alpha) return;
             drawableAlpha = alpha;
-            rim.setAlpha(alpha); inner.setAlpha(alpha); invalidateSelf();
+            rim.setAlpha(alpha);
+            invalidateSelf();
         }
 
         @Override public void setColorFilter(ColorFilter filter) {
-            if (rim.getColorFilter() == filter && inner.getColorFilter() == filter) return;
-            rim.setColorFilter(filter); inner.setColorFilter(filter);
+            if (rim.getColorFilter() == filter) return;
+            rim.setColorFilter(filter);
             invalidateSelf();
         }
 

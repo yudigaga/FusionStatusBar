@@ -75,6 +75,57 @@ public class ControlCenterCanvasIconTest {
         }
     }
 
+    @Test public void catalogAndComponentIconsAreDistinctAtMenuSize() {
+        String[] catalog = {
+                "bt", "autobrightness", "night", "papermode",
+                "custom(com.miui.screenrecorder/.service.quickservice)", "hotspot", "wirelesspower",
+                "custom(com.miui.mishare.connectivity/.tile.misharetileservice)",
+                "custom(tornaco.apps.shortx/.ui.service.tile.tile2)", "aisubtitles", "vowifi1", "vowifi2",
+                "googlehome", "googlepay", "cell", "wifi", "airplane", "mute", "screenshot", "flashlight",
+                "rotation", "screenlock", "dtmdtm", "scanner", "quietmode", "batterysaver", "uwb_shp",
+                "aitranslate", "voicetrans", "freeformhang", "vibrate", "sync", "nfc", "dolbyatomssound",
+                "gps", "work", "edit", "hearingassisttile", "controls", "wallet", "satellite", "taskmanager",
+                "settings", "camerahandle", "carsickness", "internet", "dnd", "modes_dnd", "cast", "saver",
+                "cameratoggle", "mictoggle", "alarm", "dark", "qr_code_scanner", "record_issue", "notes",
+                "inversion", "reduce_brightness", "onehanded", "color_correction", "dream", "font_scaling",
+                "hearing_devices", ControlCenterComponentSpec.BRIGHTNESS, ControlCenterComponentSpec.VOLUME,
+                ControlCenterComponentSpec.MEDIA, ControlCenterComponentSpec.DEVICE_CENTER,
+                ControlCenterComponentSpec.DEVICE_CONTROLS, ControlCenterComponentSpec.FIVE_G,
+                ControlCenterComponentSpec.QS_CARD, ControlCenterComponentSpec.SLIDER
+        };
+        var context = RuntimeEnvironment.getApplication();
+        var shapes = new java.util.HashSet<Integer>();
+        int[] pixels = new int[24 * 24];
+        Bitmap image = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(image);
+        try {
+            for (String spec : catalog) {
+                int id = ControlCenterIcons.resource(spec);
+                assertNotEquals(spec, R.drawable.cc_preview_app_service, id);
+                assertNotEquals(spec, R.drawable.cc_preview_component, id);
+                image.eraseColor(Color.TRANSPARENT);
+                ControlCenterIcons.draw(canvas, ControlCenterIcons.load(context, id, Color.WHITE), 12, 12, 24);
+                Rect bounds = visibleGlyphBounds(image);
+                assertTrue(spec + " " + bounds, bounds.width() >= 10 && bounds.height() >= 10);
+                image.getPixels(pixels, 0, 24, 0, 0, 24, 24);
+                assertTrue("Duplicate icon for " + spec, shapes.add(java.util.Arrays.hashCode(pixels)));
+            }
+        } finally { image.recycle(); }
+    }
+
+    @Test public void serviceArtworkTakesPriorityOverTheLocalIconAndBothClassNameFormsMatch() {
+        String full = "custom(com.miui.mishare.connectivity/com.miui.mishare.connectivity.tile.MiShareTileService)";
+        assertEquals(R.drawable.cc_preview_share, ControlCenterIcons.resource(full));
+        assertEquals(ControlCenterIcons.resource(full),
+                ControlCenterIcons.resource("custom(com.miui.mishare.connectivity/.tile.MiShareTileService)"));
+        Bitmap application = coloredGlyph(48, 48, new Rect(4, 4, 44, 44));
+        var icon = new ControlCenterIcons.Artwork(RuntimeEnvironment.getApplication(), full, false, application);
+        assertTrue(icon.captured);
+        assertFalse(icon.monochrome);
+        assertFalse(application.isRecycled());
+        application.recycle();
+    }
+
     @Test public void unknownApplicationTileUsesAServicePlaceholder() {
         String spec = "custom(com.example.unavailable/.Tile)";
         Rect bounds = visibleGlyphBounds(render(card(spec, null, false, false), 0, 112, 112));

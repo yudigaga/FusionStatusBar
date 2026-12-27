@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -24,6 +25,34 @@ import static org.junit.Assert.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ControlCenterComponentShapeMaterialTest {
     @After public void clear() { ControlCenterMaterials.clearForTest(); }
+
+    @Test public void glassFillAndOutlineShareTheResolvedRectangleRadius() {
+        for (ControlCenterSurface glass : new ControlCenterSurface[] {ControlCenterSurface.SOFT_GLASS,
+                ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+            for (boolean media : new boolean[] {true, false}) {
+                var settings = ControlCenterConfig.defaults().withEnabled(true).withSurface(glass).withCornerRadius(0);
+                assertRectangle(new Fixture(media, ControlCenterCardStyle.DEFAULT, settings), 0);
+                assertRectangle(new Fixture(media, ControlCenterCardStyle.DEFAULT, settings.withCornerRadius(28)), 28);
+                assertRectangle(new Fixture(media, ControlCenterCardStyle.CLASSIC, settings), 20);
+            }
+        }
+    }
+
+    private static void assertRectangle(Fixture fixture, int radius) {
+        View panel = fixture.panel;
+        Outline outline = new Outline();
+        panel.getOutlineProvider().getOutline(panel, outline);
+        assertEquals(radius, outline.getRadius(), 0f);
+        Bitmap fill = Bitmap.createBitmap(panel.getWidth(), panel.getHeight(), Bitmap.Config.ARGB_8888);
+        Drawable background = panel.getBackground();
+        background.setBounds(0, 0, panel.getWidth(), panel.getHeight());
+        background.draw(new Canvas(fill));
+        int center = fill.getPixel(panel.getWidth() / 2, panel.getHeight() / 2);
+        assertTrue(Color.alpha(center) > 0);
+        assertEquals(radius == 0 ? center : Color.TRANSPARENT, fill.getPixel(1, 1));
+        fill.recycle();
+        fixture.grid.releaseMaterials();
+    }
 
     @Test public void softGlassAndBorderDoNotBrightenComponentCentersForAnyPreset() {
         for (boolean media : new boolean[] {true, false}) {
@@ -103,7 +132,7 @@ public class ControlCenterComponentShapeMaterialTest {
     private static final class Fixture {
         final Context context = RuntimeEnvironment.getApplication();
         final FrameLayout panel;
-        final ControlCenterRuntimeGrid.GridView grid = new ControlCenterRuntimeGrid.GridView(context, 4, 8, 28, 0, 2);
+        final ControlCenterRuntimeGrid.GridView grid;
         final ControlCenterLayoutPlan.Item item;
         final ControlCenterConfig settings;
 
@@ -114,6 +143,7 @@ public class ControlCenterComponentShapeMaterialTest {
 
         Fixture(boolean media, ControlCenterCardStyle style, ControlCenterConfig settings) {
             this.settings = settings;
+            grid = new ControlCenterRuntimeGrid.GridView(context, 4, 8, settings.cornerRadius, 0, 2);
             panel = media ? new MediaPlayerPanel(context) : new DeviceCenterEntryFrameLayout(context);
             panel.setBackground(nativeBackground(0xff9fa1a4));
             ControlCenterLayoutPlan.Item placement = ControlCenterLayoutPlan.Item.component(media
@@ -140,7 +170,8 @@ public class ControlCenterComponentShapeMaterialTest {
             surface.setColor(settings.surface.stateColor(false));
             if (item.shape == ControlCenterLayoutPlan.Shape.CIRCLE) surface.setShape(GradientDrawable.OVAL);
             else surface.setCornerRadius(item.shape == ControlCenterLayoutPlan.Shape.CAPSULE
-                    ? Math.min(panel.getWidth(), panel.getHeight()) / 2f : item.cornerRadius > 0 ? item.cornerRadius : 28);
+                    ? Math.min(panel.getWidth(), panel.getHeight()) / 2f
+                    : item.cornerRadius > 0 ? item.cornerRadius : settings.cornerRadius);
             surface.setBounds(panel.getLeft(), panel.getTop(), panel.getRight(), panel.getBottom());
             surface.draw(new Canvas(bitmap));
             return bitmap;

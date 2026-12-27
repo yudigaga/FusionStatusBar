@@ -39,6 +39,7 @@ final class ControlCenterSettingsPage {
         View addPageBlurSlider(LinearLayout content, String title, int value,
                 java.util.function.IntConsumer update);
         void setPageSliderEnabled(View row, boolean enabled);
+        void setPageSliderProgress(View row, int progress);
     }
 
     private ControlCenterEditorSession session;
@@ -482,13 +483,26 @@ final class ControlCenterSettingsPage {
             String[] surfaceLabels = new String[surfaces.length];
             for (int i = 0; i < surfaces.length; i++) surfaceLabels[i] = surfaces[i].label(host.pageContext());
             View[] containerBlurRows = new View[2];
+            View[] refractionRow = new View[1];
+            Switch[] sampleBackdrop = new Switch[1];
             host.addPageChoice(content, tr(host, R.string.ui_control_page_surface), surfaceLabels, settings.surface.ordinal(), index -> {
                 ControlCenterSurface selected = surfaces[index];
                 update(host, draft().withSurface(selected));
+                host.setPageSliderProgress(refractionRow[0], draft().refractionPercent());
+                host.setPageSliderEnabled(refractionRow[0], selected.hasSoftGlassReflection());
+                if (sampleBackdrop[0] != null) sampleBackdrop[0].setEnabled(selected.hasSoftGlassReflection());
                 for (View row : containerBlurRows) {
                     if (row != null) host.setPageSliderEnabled(row, selected.allowsContainerBlur());
                 }
             });
+            refractionRow[0] = host.addPageSlider(content, tr(host, R.string.cc_refraction_strength),
+                    tr(host, R.string.cc_refraction_strength_summary), 0, ControlCenterConfig.MAX_REFRACTION_PERCENT,
+                    settings.refractionPercent(), "%", value -> update(host, draft().withRefractionPercent(value)));
+            host.setPageSliderEnabled(refractionRow[0], settings.surface.hasSoftGlassReflection());
+            sampleBackdrop[0] = host.addPageToggle(content, tr(host, R.string.cc_sample_glass_backdrop),
+                    tr(host, R.string.cc_sample_glass_backdrop_summary), settings.sampleGlassBackdrop,
+                    value -> update(host, draft().withSampleGlassBackdrop(value)));
+            sampleBackdrop[0].setEnabled(settings.surface.hasSoftGlassReflection());
             View[] borderWidthRow = new View[1];
             host.addPageToggle(content, tr(host, R.string.ui_control_page_global_border), "", settings.borderEnabled, value -> {
                 ControlCenterConfig current = draft();

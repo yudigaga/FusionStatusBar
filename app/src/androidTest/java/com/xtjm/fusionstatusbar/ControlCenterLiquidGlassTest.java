@@ -1,0 +1,281 @@
+package com.xtjm.fusionstatusbar;
+
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.HardwareRenderer;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RenderNode;
+import android.graphics.drawable.BitmapDrawable;
+import android.hardware.HardwareBuffer;
+import android.media.ImageReader;
+import android.util.DisplayMetrics;
+import android.view.View;
+import android.widget.FrameLayout;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class ControlCenterLiquidGlassTest {
+    private static final int DARK = 0xff0c2036, LIGHT = 0xffe2ca74;
+    private FrameLayout panel;
+    private View card;
+    private final ControlCenterLiquidGlass lens = new ControlCenterLiquidGlass();
+    private final Bitmap source = Bitmap.createBitmap(240, 160, Bitmap.Config.ARGB_8888);
+    private final RenderNode scene = new RenderNode("Glass test");
+    private final HardwareRenderer renderer = new HardwareRenderer();
+    private final ImageReader frames = ImageReader.newInstance(240, 160, PixelFormat.RGBA_8888, 2,
+            HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_GPU_COLOR_OUTPUT);
+    private Bitmap output;
+
+    @Before public void setup() {
+        // The sampling coordinates below assume a 10 px optical band at mdpi.
+        Configuration config = new Configuration();
+        config.densityDpi = DisplayMetrics.DENSITY_DEFAULT;
+        panel = new FrameLayout(InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .createConfigurationContext(config));
+        card = new View(panel.getContext());
+        panel.addView(card);
+        panel.layout(0, 0, 240, 160);
+        card.layout(24, 24, 184, 124);
+        panel.setBackground(new BitmapDrawable(panel.getResources(), source));
+        scene.setPosition(0, 0, 240, 160);
+        renderer.setSurface(frames.getSurface());
+        renderer.setContentRoot(scene);
+    }
+
+    @After public void release() {
+        scene.discardDisplayList();
+        renderer.destroy();
+        frames.close();
+    }
+
+    private void stripe(int x, int y, int w, int h) {
+        source.eraseColor(DARK);
+        Paint paint = new Paint();
+        paint.setColor(LIGHT);
+        new Canvas(source).drawRect(x, y, x + w, y + h, paint);
+    }
+
+    private void render(ControlCenterSurface style, float strength, int radius) {
+        render(style, strength, radius, null);
+    }
+
+    private void render(ControlCenterSurface style, float strength, int radius, Bitmap sampled) {
+        Canvas canvas = scene.beginRecording();
+        try {
+            canvas.drawBitmap(source, 0, 0, null);
+            if (sampled == null) lens.draw(canvas, panel, card, radius, style, strength, 1f, panel);
+            else lens.drawSampled(canvas, panel, card, radius, style, strength, 1f, sampled);
+        } finally { scene.endRecording(); }
+        readFrame();
+    }
+
+    private void readFrame() {
+        renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw();
+        try (var frame = frames.acquireNextImage()) {
+            assertNotNull(frame);
+            try (var buffer = frame.getHardwareBuffer()) {
+                assertNotNull(buffer);
+                Bitmap pixels = Bitmap.wrapHardwareBuffer(buffer, null);
+                assertNotNull(pixels);
+                output = pixels.copy(Bitmap.Config.ARGB_8888, false);
+                pixels.recycle();
+            }
+        }
+    }
+
+    private void renderRim(ControlCenterSoftGlass.GlassDrawable glass, Rect bounds, float radius) {
+        Canvas canvas = scene.beginRecording();
+        try {
+            canvas.drawColor(DARK);
+            glass.drawRoundRect(canvas, bounds, radius);
+        } finally { scene.endRecording(); }
+        readFrame();
+    }
+
+    @Test public void highDensityGlassFadesContinuouslyInsideTheLiveNotificationBounds() {
+        Configuration config = new Configuration();
+        config.densityDpi = DisplayMetrics.DENSITY_XXXHIGH;
+        for (int mode : new int[]{Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES}) {
+            config.uiMode = mode;
+            View owner = new View(panel.getContext().createConfigurationContext(config));
+            var glass = new ControlCenterSoftGlass.GlassDrawable(owner);
+            glass.configureBackground(owner, 100, ControlCenterSurface.HIGHLIGHT_GLASS);
+            for (Rect bounds : new Rect[]{new Rect(10, 10, 230, 150), new Rect(36, 12, 204, 140)}) {
+                int x = bounds.left + bounds.width() / 4;
+                renderRim(glass, bounds, 32f);
+                int peak = Color.green(output.getPixel(x, bounds.top));
+                assertTrue(peak > Color.green(DARK) + 100);
+                int previous = peak;
+                int levels = 1;
+                for (int i = 1; i < 18; i++) {
+                    int value = Color.green(output.getPixel(x, bounds.top + i));
+                    assertTrue("Brightness must decay towards the card body", value <= previous + 1);
+                    if (i >= 4) assertTrue("A visible inner step would form a ring", previous - value <= 20);
+                    if (value < previous) levels++;
+                    previous = value;
+                }
+                assertTrue("The rim must spread the reflection across distinct levels", levels >= 11);
+                assertEquals(DARK, output.getPixel(x, bounds.top - 1));
+                assertEquals(DARK, output.getPixel(bounds.left + 1, bounds.top + 1));
+                assertEquals(DARK, output.getPixel(x, bounds.top + 20));
+                assertEquals(DARK, output.getPixel(bounds.centerX(), bounds.centerY()));
+                glass.setAlpha(128);
+                renderRim(glass, bounds, 32f);
+                assertEquals((peak + Color.green(DARK)) / 2, Color.green(output.getPixel(x, bounds.top)), 2);
+                glass.setAlpha(255);
+                renderRim(glass, bounds, 0f);
+                assertTrue(Color.green(output.getPixel(bounds.left + 1, bounds.top + 1)) > Color.green(DARK));
+            }
+        }
+    }
+
+    @Test public void translucentWindowShadowsDoNotBecomeASecondGlassContour() {
+        source.eraseColor(0xfff5f5f7);
+        Bitmap shadow = Bitmap.createBitmap(240, 160, Bitmap.Config.ARGB_8888);
+        try {
+            for (int y = 0; y < 160; y++)
+                for (int x = 0; x < 240; x++)
+                    shadow.setPixel(x, y, Color.argb(12 + ((x * 7 + y * 11) % 18), 0, 0, 0));
+            for (var style : new ControlCenterSurface[] {ControlCenterSurface.HIGHLIGHT_GLASS,
+                    ControlCenterSurface.SOFT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+                render(style, 200, 32, shadow);
+                assertTrue(style + " must leave translucent shadow noise untouched", output.sameAs(source));
+            }
+        } finally { shadow.recycle(); }
+    }
+
+    @Test public void allThreeStylesMovePixelsInwardAtTheRimAndLeaveTheCenterAndCornersAlone() {
+        for (var style : new ControlCenterSurface[] {ControlCenterSurface.SOFT_GLASS,
+                ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+            for (int radius : new int[] {0, 24, 50}) {
+                stripe(0, 28, 240, 10);
+                render(style, 100, radius);
+                assertEquals("A displaced stripe must appear at the upper rim of " + style,
+                        LIGHT, output.getPixel(104, 25));
+                assertEquals(DARK, source.getPixel(104, 25));
+                assertEquals(DARK, output.getPixel(104, 23));
+                if (radius > 0) assertEquals(DARK, output.getPixel(25, 25));
+                for (int y = 49; y < 99; y++)
+                    for (int x = 49; x < 159; x++)
+                        assertEquals(source.getPixel(x, y), output.getPixel(x, y));
+                stripe(28, 0, 10, 160);
+                render(style, 100, radius);
+                assertEquals(LIGHT, output.getPixel(25, 74));
+                assertEquals(DARK, output.getPixel(104, 25));
+            }
+        }
+    }
+
+    @Test public void refractionPercentScalesOnlyTheRimAndRestoresTheSamePixelsAtOneHundred() {
+        int[] gradient = new int[240 * 160];
+        for (int y = 0; y < 160; y++) {
+            for (int x = 0; x < 240; x++) {
+                // Encode both sampling coordinates with nine channel levels per pixel.
+                gradient[y * 240 + x] = Color.rgb(((x - 24) * 9) & 255, ((y - 24) * 9) & 255, 80);
+            }
+        }
+        source.setPixels(gradient, 0, 240, 0, 0, 240, 160);
+        int[] actual = new int[gradient.length];
+        for (var style : new ControlCenterSurface[] {ControlCenterSurface.SOFT_GLASS,
+                ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+            render(style, 100, 24);
+            Bitmap normal = output;
+            int bend = Color.green(normal.getPixel(104, 25)) - Color.green(source.getPixel(104, 25));
+            assertTrue(style + " must sample further inside the card", bend > 10);
+            for (int percent : new int[] {0, 50, 100, 200, 100}) {
+                render(style, ControlCenterLiquidGlass.strength(100, percent), 24, source);
+                if (percent == 0) assertTrue(source.sameAs(output));
+                if (percent == 100) assertTrue(normal.sameAs(output));
+                float expected = bend * percent / 100f;
+                assertEquals(expected, Color.green(output.getPixel(104, 25))
+                        - Color.green(source.getPixel(104, 25)), 2f);
+                assertEquals(expected, Color.red(output.getPixel(25, 74))
+                        - Color.red(source.getPixel(25, 74)), 2f);
+                output.getPixels(actual, 0, 240, 0, 0, 240, 160);
+                for (int y = 0; y < 160; y++) {
+                    for (int x = 0; x < 240; x++) {
+                        if (actual[y * 240 + x] == gradient[y * 240 + x]) continue;
+                        // The card is a 112 x 52 core expanded by its 24 px corner radius.
+                        double dx = Math.max(0, Math.abs(x + .5 - 104) - 56);
+                        double dy = Math.max(0, Math.abs(y + .5 - 74) - 26);
+                        double distance = Math.hypot(dx, dy);
+                        assertTrue("Only the 10 px inner rim may change", distance > 14 && distance < 24);
+                    }
+                }
+            }
+            render(style, ControlCenterLiquidGlass.strength(50, 200), 24);
+            assertTrue(normal.sameAs(output));
+        }
+    }
+
+    @Test public void zeroStrengthDisabledStylesAndFlatBackdropsStayUnchanged() {
+        stripe(0, 28, 240, 10);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 0, 20);
+        assertTrue(source.sameAs(output));
+        render(ControlCenterSurface.CLEAR, 100, 20);
+        assertTrue(source.sameAs(output));
+        Bitmap software = source.copy(Bitmap.Config.ARGB_8888, true);
+        lens.draw(new Canvas(software), panel, card, 20, ControlCenterSurface.HIGHLIGHT_GLASS, 100, 1f, panel);
+        assertTrue(source.sameAs(software));
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20);
+        assertFalse(source.sameAs(output));
+        panel.getBackground().setAlpha(0);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20);
+        assertTrue(source.sameAs(output));
+        panel.getBackground().setAlpha(255);
+        source.eraseColor(DARK);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20);
+        assertTrue(source.sameAs(output));
+    }
+
+    @Test public void halfSizeWindowSampleTracksAnOffsetPanelWithoutABackgroundDrawable() {
+        FrameLayout window = new FrameLayout(panel.getContext());
+        panel.setBackground(null);
+        window.addView(panel);
+        window.layout(0, 0, 320, 200);
+        panel.layout(40, 20, 280, 180);
+        card.layout(24, 24, 184, 124);
+        stripe(0, 28, 240, 10);
+        Bitmap sample = Bitmap.createBitmap(160, 100, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(sample);
+        canvas.scale(.5f, .5f);
+        canvas.drawBitmap(source, 40, 20, null);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20, sample);
+        assertEquals(LIGHT, output.getPixel(104, 25));
+        assertEquals(DARK, output.getPixel(104, 23));
+        assertEquals(DARK, output.getPixel(104, 74));
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 0, 20, sample);
+        assertTrue(output.sameAs(source));
+        card.setTranslationY(20);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20, sample);
+        assertTrue(output.sameAs(source));
+    }
+
+    @Test public void movingAndScalingTheSameCardResamplesTheWallpaperInItsOwnCoordinates() {
+        stripe(0, 28, 240, 10);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20);
+        assertEquals(LIGHT, output.getPixel(104, 25));
+        card.setTranslationY(20);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20);
+        assertTrue(output.sameAs(source));
+        card.setPivotX(0);
+        card.setPivotY(0);
+        card.setScaleX(1.3f);
+        card.setScaleY(1.3f);
+        stripe(0, 49, 240, 14);
+        render(ControlCenterSurface.HIGHLIGHT_GLASS, 100, 20);
+        assertEquals(LIGHT, output.getPixel(104, 46));
+        assertEquals(DARK, output.getPixel(104, 43));
+    }
+}

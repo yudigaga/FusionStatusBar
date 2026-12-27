@@ -164,6 +164,70 @@ public class ControlCenterZeroOpacityRegressionTest {
         }
     }
 
+    @Test public void wideCircleGlassBackingAndReflectionFollowTileStrengthTogether() {
+        Context context = RuntimeEnvironment.getApplication();
+        var grid = grid(context);
+        var circle = ControlCenterCardStyle.CIRCLE.apply(ControlCenterLayoutPlan.Item.tile("wifi", 0, 0, 2, 1));
+        grid.addTile(new View(context), circle, 0);
+        try {
+            apply(grid, settings(ControlCenterSurface.SOFT_GLASS, 0, 100));
+            View backing = grid.getChildAt(0);
+            View reflection = grid.getChildAt(grid.getChildCount() - 1);
+            assertTrue(Color.alpha(pixel(backing, 80, 50)) > 0);
+            assertTrue(Color.alpha(pixel(reflection, 80, 0)) > 0);
+            apply(grid, settings(ControlCenterSurface.SOFT_GLASS, 100, 0));
+            assertEquals(0, Color.alpha(pixel(backing, 80, 50)));
+            assertEquals(0, Color.alpha(pixel(reflection, 80, 0)));
+        } finally { grid.releaseMaterials(); }
+    }
+
+    private static ControlCenterRuntimeGrid.GridView wideNativeCard() {
+        Context context = RuntimeEnvironment.getApplication();
+        var grid = grid(context);
+        QSTileItemView tile = new QSTileItemView(context);
+        ImageView icon = new ImageView(context);
+        icon.setImageDrawable(new ColorDrawable(Color.BLUE));
+        tile.addView(icon, new FrameLayout.LayoutParams(20, 20, Gravity.CENTER));
+        grid.addTile(tile, ControlCenterCardStyle.CAPSULE.apply(
+                ControlCenterLayoutPlan.Item.tile("wifi", 0, 0, 2, 1)), 0);
+        return grid;
+    }
+
+    @Test public void wideCardWithNativeTileContentKeepsItsFillAndReflectionAtCardStrength() {
+        var grid = wideNativeCard();
+        ImageView icon = (ImageView) ((QSTileItemView) grid.getChildAt(1)).getChildAt(0);
+        try {
+            for (int card : new int[] {0, 50, 100, 0}) {
+                apply(grid, settings(ControlCenterSurface.HIGHLIGHT_GLASS, card, 100 - card));
+                View backing = grid.getChildAt(0);
+                View reflection = grid.getChildAt(grid.getChildCount() - 1);
+                assertEquals(Math.round(0x18 * card / 100f), Color.alpha(pixel(backing, 80, 50)));
+                assertEquals(card > 0, Color.alpha(pixel(reflection, 80, 0)) > 0);
+                assertEquals(255, icon.getDrawable().getAlpha());
+            }
+        } finally { grid.releaseMaterials(); }
+    }
+
+    @Test public void adaptiveGlassRefreshesTheSameWideBackingWhenOnlyTheWallpaperChanges() {
+        var grid = wideNativeCard();
+        var config = settings(ControlCenterSurface.ADAPTIVE_GLASS, 100, 0);
+        try {
+            apply(grid, config);
+            GradientDrawable plate = (GradientDrawable) grid.getChildAt(0).getBackground();
+            for (int wallpaper : new int[] {Color.BLACK, Color.WHITE, Color.BLACK}) {
+                ControlCenterWallpaperTone.update(new android.app.WallpaperColors(Color.valueOf(wallpaper), null, null));
+                ControlCenterMaterials.refresh(config);
+                render(grid, 400, 240).recycle();
+                assertSame(plate, grid.getChildAt(0).getBackground());
+                assertEquals(wallpaper == Color.WHITE ? ControlCenterSurface.ADAPTIVE_GLASS.color
+                        : ControlCenterSurface.SOFT_GLASS.color, plate.getColor().getDefaultColor());
+            }
+        } finally {
+            grid.releaseMaterials();
+            ControlCenterWallpaperTone.update(null);
+        }
+    }
+
     @Test public void everyMaterialClearsActiveAndInactiveModule5gTilesWithoutHidingTheirLabels() {
         Context context = RuntimeEnvironment.getApplication();
         for (ControlCenterSurface style : ControlCenterSurface.values()) {

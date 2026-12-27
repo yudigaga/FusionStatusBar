@@ -17,6 +17,12 @@ final class ControlCenterConfig {
     static final String KEY_LANDSCAPE_SIDES = "control_center_landscape_sides";
     static final String KEY_COLLAPSE_MEDIA = "control_center_collapse_media";
     static final String KEY_SNAP_GUIDES = "control_center_snap_guides";
+    static final String KEY_SAMPLE_GLASS_BACKDROP = "control_center_sample_glass_backdrop";
+    static final String KEY_SOFT_REFRACTION_PERCENT = "control_center_soft_refraction_percent";
+    static final String KEY_HIGHLIGHT_REFRACTION_PERCENT = "control_center_highlight_refraction_percent";
+    static final String KEY_ADAPTIVE_REFRACTION_PERCENT = "control_center_adaptive_refraction_percent";
+    static final int DEFAULT_REFRACTION_PERCENT = 100;
+    static final int MAX_REFRACTION_PERCENT = 200;
     static final String KEY_SHORTCUT_ACTIONS = "control_center_shortcut_actions";
     static final String KEY_ENABLED = "control_center_custom_enabled";
     static final String KEY_ORDER = "control_center_tile_order";
@@ -67,8 +73,40 @@ final class ControlCenterConfig {
     private final Map<String, String> panelOverrides;
     final boolean collapseMedia;
     final boolean snapGuides;
+    final boolean sampleGlassBackdrop;
     final String shortcutActions;
+    private final Refraction refraction;
 
+    private record Refraction(int soft, int highlight, int adaptive) {
+        static final Refraction DEFAULTS = new Refraction(DEFAULT_REFRACTION_PERCENT,
+                DEFAULT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT);
+
+        Refraction {
+            soft = Math.max(0, Math.min(MAX_REFRACTION_PERCENT, soft));
+            highlight = Math.max(0, Math.min(MAX_REFRACTION_PERCENT, highlight));
+            adaptive = Math.max(0, Math.min(MAX_REFRACTION_PERCENT, adaptive));
+        }
+    }
+
+    int refractionPercent() {
+        return switch (surface) {
+            case SOFT_GLASS -> refraction.soft;
+            case HIGHLIGHT_GLASS -> refraction.highlight;
+            case ADAPTIVE_GLASS -> refraction.adaptive;
+            default -> 0;
+        };
+    }
+
+    ControlCenterConfig withRefractionPercent(int percent) {
+        Refraction next = switch (surface) {
+            case SOFT_GLASS -> new Refraction(percent, refraction.highlight, refraction.adaptive);
+            case HIGHLIGHT_GLASS -> new Refraction(refraction.soft, percent, refraction.adaptive);
+            case ADAPTIVE_GLASS -> new Refraction(refraction.soft, refraction.highlight, percent);
+            default -> refraction;
+        };
+        return next.equals(refraction) ? this : options(landscapePlan, landscapeSides, collapseMedia,
+                snapGuides, shortcutActions, sampleGlassBackdrop, next);
+    }
 
     ControlCenterConfig resolveSurface(android.content.Context context) {
         ControlCenterSurface resolved = surface.resolve(context);
@@ -123,7 +161,8 @@ final class ControlCenterConfig {
             boolean borderEnabled, int borderWidthDp, SystemSurfaceConfig systemSurfaces) {
         this(enabled, order, hidden, columns, tileScale, cornerRadius, spacing, style, layout,
                 layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur, tileBlur,
-                surface, borderEnabled, borderWidthDp, systemSurfaces, false, false, "", "", false, false, "");
+                surface, borderEnabled, borderWidthDp, systemSurfaces, false, false, "", "", false, false, "", false,
+                Refraction.DEFAULTS);
     }
 
     private ControlCenterConfig(boolean enabled, String order, String hidden, int columns,
@@ -132,7 +171,8 @@ final class ControlCenterConfig {
             int backgroundBlur, int cardBlur, int tileBlur, ControlCenterSurface surface,
             boolean borderEnabled, int borderWidthDp, SystemSurfaceConfig systemSurfaces,
             boolean hideDate, boolean hideCarrier, String landscapePlan, String landscapeSides,
-            boolean collapseMedia, boolean snapGuides, String shortcutActions) {
+            boolean collapseMedia, boolean snapGuides, String shortcutActions, boolean sampleGlassBackdrop,
+            Refraction refraction) {
         this.enabled = enabled;
         this.order = normalizeList(order, DEFAULT_ORDER);
         this.hidden = normalizeList(hidden, "");
@@ -159,6 +199,8 @@ final class ControlCenterConfig {
         this.landscapeSides = serializePlacement(panelOverrides);
         this.collapseMedia = collapseMedia;
         this.snapGuides = snapGuides;
+        this.sampleGlassBackdrop = sampleGlassBackdrop;
+        this.refraction = refraction;
         this.shortcutActions = ShortcutTileConfig.normalize(shortcutActions);
     }
 
@@ -188,7 +230,10 @@ final class ControlCenterConfig {
                 values.getBoolean(KEY_HIDE_CARRIER, false),
                 values.getString(KEY_LANDSCAPE_PLAN, ""), values.getString(KEY_LANDSCAPE_SIDES, ""),
                 values.getBoolean(KEY_COLLAPSE_MEDIA, false), values.getBoolean(KEY_SNAP_GUIDES, false),
-                values.getString(KEY_SHORTCUT_ACTIONS, ""));
+                values.getString(KEY_SHORTCUT_ACTIONS, ""), values.getBoolean(KEY_SAMPLE_GLASS_BACKDROP, false),
+                new Refraction(values.getInt(KEY_SOFT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT),
+                        values.getInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT),
+                        values.getInt(KEY_ADAPTIVE_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT)));
     }
 
     static ControlCenterConfig read(SharedPreferences values) {
@@ -212,7 +257,10 @@ final class ControlCenterConfig {
                 values.getBoolean(KEY_HIDE_CARRIER, false),
                 values.getString(KEY_LANDSCAPE_PLAN, ""), values.getString(KEY_LANDSCAPE_SIDES, ""),
                 values.getBoolean(KEY_COLLAPSE_MEDIA, false), values.getBoolean(KEY_SNAP_GUIDES, false),
-                values.getString(KEY_SHORTCUT_ACTIONS, ""));
+                values.getString(KEY_SHORTCUT_ACTIONS, ""), values.getBoolean(KEY_SAMPLE_GLASS_BACKDROP, false),
+                new Refraction(values.getInt(KEY_SOFT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT),
+                        values.getInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT),
+                        values.getInt(KEY_ADAPTIVE_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT)));
     }
 
     void writeTo(Bundle values) {
@@ -240,6 +288,10 @@ final class ControlCenterConfig {
         values.putString(KEY_LANDSCAPE_SIDES, landscapeSides);
         values.putBoolean(KEY_COLLAPSE_MEDIA, collapseMedia);
         values.putBoolean(KEY_SNAP_GUIDES, snapGuides);
+        values.putBoolean(KEY_SAMPLE_GLASS_BACKDROP, sampleGlassBackdrop);
+        values.putInt(KEY_SOFT_REFRACTION_PERCENT, refraction.soft);
+        values.putInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, refraction.highlight);
+        values.putInt(KEY_ADAPTIVE_REFRACTION_PERCENT, refraction.adaptive);
         values.putString(KEY_SHORTCUT_ACTIONS, shortcutActions);
         systemSurfaces.writeTo(values);
     }
@@ -269,16 +321,20 @@ final class ControlCenterConfig {
         editor.putString(KEY_LANDSCAPE_SIDES, landscapeSides);
         editor.putBoolean(KEY_COLLAPSE_MEDIA, collapseMedia);
         editor.putBoolean(KEY_SNAP_GUIDES, snapGuides);
+        editor.putBoolean(KEY_SAMPLE_GLASS_BACKDROP, sampleGlassBackdrop);
+        editor.putInt(KEY_SOFT_REFRACTION_PERCENT, refraction.soft);
+        editor.putInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, refraction.highlight);
+        editor.putInt(KEY_ADAPTIVE_REFRACTION_PERCENT, refraction.adaptive);
         editor.putString(KEY_SHORTCUT_ACTIONS, shortcutActions);
         systemSurfaces.writeTo(editor);
     }
 
     ControlCenterConfig withLandscapePlan(String value) {
-        return options(value, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+        return options(value, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withLandscapeSides(String value) {
-        return options(landscapePlan, value, collapseMedia, snapGuides, shortcutActions);
+        return options(landscapePlan, value, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     private static Map<String, String> parsePanelOverrides(String encoded, String sides) {
@@ -315,23 +371,28 @@ final class ControlCenterConfig {
     }
 
     ControlCenterConfig withCollapseMedia(boolean value) {
-        return options(landscapePlan, landscapeSides, value, snapGuides, shortcutActions);
+        return options(landscapePlan, landscapeSides, value, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withSnapGuides(boolean value) {
-        return options(landscapePlan, landscapeSides, collapseMedia, value, shortcutActions);
+        return options(landscapePlan, landscapeSides, collapseMedia, value, shortcutActions, sampleGlassBackdrop, refraction);
+    }
+
+    ControlCenterConfig withSampleGlassBackdrop(boolean value) {
+        return options(landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, value, refraction);
     }
 
     ControlCenterConfig withShortcutActions(String value) {
-        return options(landscapePlan, landscapeSides, collapseMedia, snapGuides, value);
+        return options(landscapePlan, landscapeSides, collapseMedia, snapGuides, value, sampleGlassBackdrop, refraction);
     }
 
     private ControlCenterConfig options(String landscapePlan, String landscapeSides,
-            boolean collapseMedia, boolean snapGuides, String shortcutActions) {
+            boolean collapseMedia, boolean snapGuides, String shortcutActions, boolean sampleGlassBackdrop,
+            Refraction refraction) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur,
                 tileBlur, surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     String planFor(boolean horizontal) {
@@ -383,21 +444,21 @@ final class ControlCenterConfig {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, value, componentOrder, componentPlacement, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withComponentOrder(String value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, value, componentPlacement, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withBlur(int background, int card, int tile) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement, background, card, tile,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withSurface(ControlCenterSurface value) {
@@ -405,7 +466,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, value, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withGlobalBorder(boolean enabled, int widthDp) {
@@ -413,7 +474,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, enabled, widthDp, systemSurfaces,
                 hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withSystemSurfaces(SystemSurfaceConfig value) {
@@ -421,7 +482,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp, value,
                 hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withHideDate(boolean value) {
@@ -429,7 +490,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, value, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withHideCarrier(boolean value) {
@@ -437,7 +498,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement,
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, value,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     ControlCenterConfig withComponentSide(String spec, String side) {
@@ -568,14 +629,14 @@ final class ControlCenterConfig {
                 nextScale, nextRadius, nextSpacing, nextStyle, nextLayout, layoutPlan, componentOrder,
                 componentPlacement, backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     private ControlCenterConfig withComponentPlacement(String value) {
         return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
                 spacing, style, layout, layoutPlan, componentOrder, value, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier,
-                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions);
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction);
     }
 
     private static String normalizeList(String value, String fallback) {

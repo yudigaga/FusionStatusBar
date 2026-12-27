@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_title_googlehome">Google Home</string>
+    <string name="cc_title_googlepay">Google Pay</string>
+    <string name="cc_title_vowifi1">Wi-Fi 통화(SIM 1)</string>
+    <string name="cc_title_vowifi2">Wi-Fi 통화(SIM 2)</string>
+    <string name="cc_title_desktop">워크스테이션</string>
+    <string name="cc_title_scanner">스캐너</string>
+    <string name="cc_title_uwb">Xiaomi Magic Control</string>
+    <string name="cc_title_interpret">동시통역</string>
+    <string name="cc_title_conversation">대화 번역</string>
+    <string name="cc_title_floating_window">플로팅 창</string>
+    <string name="cc_title_dolby">Dolby Atmos</string>
+    <string name="cc_title_work">업무용 앱</string>
+    <string name="cc_title_hearing_assist">라이브 인이어 모니터</string>
+    <string name="cc_title_active_apps">실행 중인 앱</string>
+    <string name="cc_title_camera_grip">그립을 통해 충전</string>
+    <string name="cc_title_motion_relief">멀미 완화</string>
+    <string name="cc_title_cast">전송</string>
+    <string name="cc_title_saver">데이터 절약 모드</string>
+    <string name="cc_title_camera_access">카메라 액세스</string>
+    <string name="cc_title_mic_access">마이크 액세스</string>
+    <string name="cc_title_alarm">알람</string>
+    <string name="cc_title_dark_theme">어두운 테마</string>
+    <string name="cc_title_qr_scanner">QR 코드 스캐너</string>
+    <string name="cc_title_record_issue">문제 기록</string>
+    <string name="cc_title_notes">메모</string>
+    <string name="cc_title_inversion">색상 반전</string>
+    <string name="cc_title_reduce_brightness">더 어둡게</string>
+    <string name="cc_title_one_handed">한 손 모드</string>
+    <string name="cc_title_color_correction">색상 보정</string>
+    <string name="cc_title_screen_saver">화면 보호기</string>
+    <string name="cc_title_font_size">글꼴 크기</string>
+    <string name="cc_title_hearing_devices">보청 기기</string>
+    <string name="cc_title_wireless_power">역방향 무선 충전</string>
+    <string name="cc_title_reading">독서 모드</string>
+    <string name="cc_title_mishare">Mi Share</string>
+    <string name="cc_title_milink">화면 미러링</string>
+    <string name="cc_title_shortx_2">ShortX 타일 2</string>
+</resources>

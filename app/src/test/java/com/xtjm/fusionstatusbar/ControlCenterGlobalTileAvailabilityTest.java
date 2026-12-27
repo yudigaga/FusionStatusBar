@@ -63,6 +63,54 @@ public class ControlCenterGlobalTileAvailabilityTest {
         assertEquals("oem_new_toggle", activity.tileLabel("oem_new_toggle"));
     }
 
+    @Test public void hostCatalogTitlesDoNotDependOnAnExistingCanvasOrInstalledTileServices() throws Exception {
+        launch("");
+        setField("controlCenterAppTiles", List.of());
+        String[] specs = ("bt,autobrightness,night,papermode,custom(com.miui.screenrecorder/.service.quickservice),"
+                + "hotspot,wirelesspower,custom(com.miui.mishare.connectivity/.tile.misharetileservice),"
+                + "custom(tornaco.apps.shortx/.ui.service.tile.tile2),aisubtitles,vowifi1,vowifi2,googlehome,"
+                + "googlepay,cell,wifi,airplane,mute,screenshot,flashlight,rotation,screenlock,dtmdtm,scanner,"
+                + "quietmode,batterysaver,uwb_shp,aitranslate,voicetrans,freeformhang,vibrate,sync,nfc,"
+                + "dolbyatomssound,gps,work,edit,hearingassisttile,controls,wallet,satellite,taskmanager,"
+                + "settings,camerahandle,carsickness,internet,dnd,modes_dnd,cast,saver,cameratoggle,mictoggle,"
+                + "alarm,dark,qr_code_scanner,record_issue,notes,inversion,reduce_brightness,onehanded,"
+                + "color_correction,dream,font_scaling,hearing_devices").split(",");
+        strings("controlCenterNativeCatalog").addAll(List.of(specs));
+        assertTrue(candidates().containsAll(List.of(specs)));
+        for (String key : specs) {
+            String label = activity.tileLabel(key);
+            assertFalse(key, label.isBlank());
+            assertNotEquals(key, label);
+        }
+        assertEquals("工作台", activity.tileLabel(" DtmDtm "));
+        assertEquals("谷歌智能家居", activity.tileLabel("googlehome"));
+        assertEquals("谷歌支付", activity.tileLabel("googlepay"));
+        assertEquals("一指连", activity.tileLabel("uwb_shp"));
+        assertEquals("同声传译", activity.tileLabel("voicetrans"));
+        assertEquals("迷你小窗", activity.tileLabel("freeformhang"));
+        assertEquals("杜比全景声", activity.tileLabel("dolbyatomssound"));
+        assertEquals("工作应用", activity.tileLabel("work"));
+        assertEquals("耳机辅助收听", activity.tileLabel("hearingassisttile"));
+        assertEquals("助听装置", activity.tileLabel("hearing_devices"));
+        assertEquals("手柄充电", activity.tileLabel("camerahandle"));
+        assertEquals("晕车缓解", activity.tileLabel("carsickness"));
+        assertEquals("投屏", activity.tileLabel("custom(com.milink.service/com.milink.ui.service.MiLinkTileService)"));
+        assertEquals("小米互传", activity.tileLabel("custom(com.miui.mishare.connectivity/com.miui.mishare.connectivity.tile.MiShareTileService)"));
+        assertEquals("录屏", activity.tileLabel("custom(com.miui.screenrecorder/.service.QuickService)"));
+        assertEquals("ShortX 磁贴 2", activity.tileLabel("custom(tornaco.apps.shortx/.ui.service.tile.Tile2)"));
+    }
+
+    @Test public void rawServiceClassFallsBackButAnAppDefinedNameWins() throws Exception {
+        launch("");
+        String service = "custom(tornaco.apps.shortx/.ui.service.tile.Tile2)";
+        setField("controlCenterAppTiles", List.of(new ControlCenterAppTiles.Entry(
+                service, "tornaco.apps.shortx.ui.service.tile.Tile2", "tornaco.apps.shortx", null)));
+        assertEquals("ShortX 磁贴 2", activity.tileLabel(service));
+        setField("controlCenterAppTiles", List.of(new ControlCenterAppTiles.Entry(
+                service, "打开工具箱", "ShortX", null)));
+        assertEquals("打开工具箱 · ShortX", activity.tileLabel(service));
+    }
+
     @Test public void capturedSystemLabelOverridesTheFallbackWithoutChangingTheNativeSpec() throws Exception {
         launch("");
         ControlCenterCapturedStyle style = new ControlCenterCapturedStyle(
@@ -77,10 +125,10 @@ public class ControlCenterGlobalTileAvailabilityTest {
 
     @Test public void capturedConnectionStateKeepsStableTitlesWhileNativeOnlyTilesKeepTheirHostLabels() throws Exception {
         launch("");
-        String[] specs = {"wifi", "bt", "dnd", "oem_new_toggle"};
-        String[] labels = {"Home network", "Buds device", "原生模式", "原生传感器"};
+        String[] specs = {"wifi", "bt", "dnd", "oem_new_toggle", "dtmdtm", "uwb_shp"};
+        String[] labels = {"Home network", "Buds device", "原生模式", "原生传感器", " DTMDTM ", "uwb_shp"};
         org.json.JSONObject styles = new org.json.JSONObject();
-        StringBuilder bounds = new StringBuilder("v1|360|800");
+        StringBuilder bounds = new StringBuilder("v1|540|800");
         for (int i = 0; i < specs.length; i++) {
             ControlCenterCapturedStyle style = new ControlCenterCapturedStyle(
                     ControlCenterLayoutPlan.Shape.CIRCLE, 0, 1, labels[i], "", -1, null);
@@ -97,6 +145,8 @@ public class ControlCenterGlobalTileAvailabilityTest {
         assertEquals("蓝牙", activity.tileLabel("bt"));
         assertEquals("原生模式", activity.tileLabel("dnd"));
         assertEquals("原生传感器", activity.tileLabel("oem_new_toggle"));
+        assertEquals("工作台", activity.tileLabel("dtmdtm"));
+        assertEquals("一指连", activity.tileLabel("uwb_shp"));
     }
 
     @Test public void moduleOwnedFiveGSwitchAddsAndRemovesTheTileFromTheCatalog() throws Exception {

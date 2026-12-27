@@ -9,6 +9,41 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ControlCenterEditorSessionTest {
+    @Test public void returningToTheOriginalGlassKeepsOtherStyleEditsDirtyAndUndoable() {
+        var saved = baseline().withSurface(ControlCenterSurface.SOFT_GLASS).withRefractionPercent(60);
+        var session = new ControlCenterEditorSession(saved);
+        session.edit(saved.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS));
+        session.edit(session.draft().withRefractionPercent(165));
+        session.edit(session.draft().withSurface(ControlCenterSurface.SOFT_GLASS));
+        var restored = ControlCenterEditorSession.restore(saved, session.serialize());
+        assertTrue(restored.isDirty());
+        assertEquals(60, restored.draft().refractionPercent());
+        assertTrue(restored.undo());
+        assertEquals(165, restored.draft().refractionPercent());
+        assertTrue(restored.undo());
+        assertEquals(100, restored.draft().refractionPercent());
+        assertTrue(restored.redo());
+        assertTrue(restored.redo());
+        assertEquals(165, restored.draft().withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).refractionPercent());
+    }
+
+    @Test public void samplingConsentSurvivesLocalDraftHistoryAndIsIndependentOfPresets() {
+        var saved = baseline().withEnabled(true).withSurface(ControlCenterSurface.SOFT_GLASS);
+        var session = new ControlCenterEditorSession(saved);
+        assertFalse(session.draft().sampleGlassBackdrop);
+        assertTrue(session.edit(saved.withSampleGlassBackdrop(true)));
+        var restored = ControlCenterEditorSession.restore(saved, session.serialize());
+        assertTrue(restored.draft().sampleGlassBackdrop);
+        assertTrue(restored.undo());
+        assertFalse(restored.draft().sampleGlassBackdrop);
+        assertTrue(restored.redo());
+        assertTrue(restored.loadPreset(saved.withSpacing(12), false));
+        assertTrue(restored.draft().sampleGlassBackdrop);
+        assertTrue(session.edit(saved));
+        assertTrue(session.loadPreset(saved.withSampleGlassBackdrop(true).withSpacing(12), false));
+        assertFalse(session.draft().sampleGlassBackdrop);
+    }
+
     @Test public void presetRestoresConfigurationAndModeInOneUndoTransaction() {
         ControlCenterEditorSession session = new ControlCenterEditorSession(baseline());
         session.select("wifi");

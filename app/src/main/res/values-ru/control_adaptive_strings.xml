@@ -15,4 +15,8 @@
     <string name="cc_media_summary">Когда музыка не играет, карточка скрыта. При воспроизведении она вернётся на место.</string>
     <string name="cc_adaptive_glass">Стекло под цвет обоев</string>
     <string name="cc_media_preview">Вид без воспроизведения</string>
+    <string name="cc_sample_glass_backdrop">Считывать фон при открытии</string>
+    <string name="cc_sample_glass_backdrop_summary">Только для преломления стекла. При каждом открытии центра управления один раз считывается изображение приложения под ним в низком разрешении без защищённого содержимого. Оно размывается в памяти и удаляется при закрытии панели.</string>
+    <string name="cc_refraction_strength">Сила преломления</string>
+    <string name="cc_refraction_strength_summary" formatted="false">Сохраняется отдельно для каждого стиля стекла. При 0 % отключается только преломление.</string>
 </resources>

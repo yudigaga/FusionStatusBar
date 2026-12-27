@@ -11,6 +11,46 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ControlCenterSurfaceConfigTest {
+    @Test public void refractionBelongsToEachSavedGlassStyleAcrossEditsAndStorage() throws Exception {
+        var settings = ControlCenterConfig.defaults().withSampleGlassBackdrop(true)
+                .withSurface(ControlCenterSurface.SOFT_GLASS).withRefractionPercent(-1)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withRefractionPercent(201)
+                .withSurface(ControlCenterSurface.ADAPTIVE_GLASS).withRefractionPercent(72)
+                .withEnabled(true).withTileScale(130).withCornerRadius(0).withBlur(40, 65, 85)
+                .withLayoutPlan(ControlCenterLayoutPlan.blank(4).encode()).withGlobalBorder(true, 3)
+                .withHideDate(true).withSnapGuides(true).withCollapseMedia(true);
+        var bundle = new Bundle();
+        settings.writeTo(bundle);
+        var prefs = RuntimeEnvironment.getApplication().getSharedPreferences("glass-strength", 0);
+        var edit = prefs.edit();
+        settings.writeTo(edit);
+        assertTrue(edit.commit());
+        var snapshot = FusionConfigStore.encode(FusionConfig.defaults().withControlCenter(settings));
+        for (var restored : new ControlCenterConfig[] {ControlCenterConfig.fromBundle(bundle),
+                ControlCenterConfig.read(prefs), FusionConfigStore.decode(snapshot).controlCenter}) {
+            assertTrue(restored.sampleGlassBackdrop);
+            assertEquals(72, restored.refractionPercent());
+            assertEquals(0, restored.withSurface(ControlCenterSurface.SOFT_GLASS).refractionPercent());
+            assertEquals(200, restored.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).refractionPercent());
+            assertTrue(ControlCenterEditorSession.sameConfig(settings, restored));
+        }
+    }
+
+    @Test public void olderSettingsHaveFullGlassStrengthAndOrdinarySurfacesIgnoreIt() {
+        for (var style : ControlCenterSurface.values()) {
+            var legacy = new Bundle();
+            legacy.putInt(ControlCenterConfig.KEY_SURFACE, style.ordinal());
+            var restored = ControlCenterConfig.fromBundle(legacy);
+            if (style.hasSoftGlassReflection()) {
+                assertEquals(100, restored.refractionPercent());
+                assertEquals(0, restored.withRefractionPercent(0).refractionPercent());
+            } else {
+                assertEquals(0, restored.refractionPercent());
+                assertSame(restored, restored.withRefractionPercent(25));
+            }
+        }
+    }
+
     @Test public void globalSurfaceSurvivesCopiesAndBothSettingsTransports() {
         ControlCenterConfig source = ControlCenterConfig.defaults().withSurface(ControlCenterSurface.DARK);
         ControlCenterConfig changed = source.withEnabled(true).withOrder("wifi").withHidden("bt")

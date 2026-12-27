@@ -314,6 +314,27 @@ public class ControlCenterSettingsPageTest {
         assertEquals(1, host.rejectedEdits);
     }
 
+    @Test public void zeroRefractionPreservesTheCurrentGlassAndItsOtherAppearanceSettings() {
+        var initial = baseline().withSurface(ControlCenterSurface.HIGHLIGHT_GLASS)
+                .withRefractionPercent(135).withSampleGlassBackdrop(true)
+                .withGlobalBorder(true, 3).withBlur(30, 55, 90);
+        var page = new ControlCenterSettingsPage(new ControlCenterEditorSession(initial));
+        var host = new FakeHost(page);
+        page.showAppearanceDialog(host);
+        host.sliders.get("折射强度").accept(0);
+        assertEquals(0, page.draft().refractionPercent());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS, page.draft().surface);
+        assertTrue(page.draft().sampleGlassBackdrop);
+        assertTrue(page.draft().borderEnabled);
+        assertEquals(3, page.draft().borderWidthDp);
+        assertEquals(30, page.draft().backgroundBlur);
+        assertEquals(55, page.draft().cardBlur);
+        assertEquals(90, page.draft().tileBlur);
+        assertEquals(1, page.undoCount());
+        assertTrue(page.undo());
+        assertEquals(135, page.draft().refractionPercent());
+    }
+
     @Test public void landscapeChoicesAndCanvasEditsLeaveThePortraitCopyAlone() {
         var initial = ControlCenterLayoutPlan.blank(4)
                 .withItem(false, ControlCenterLayoutPlan.Item.tile("wifi", 0, 0, 1, 1)).forPublication(false);
@@ -443,6 +464,7 @@ public class ControlCenterSettingsPageTest {
         }
 
         @Override public void setPageSliderEnabled(View row, boolean enabled) { }
+        @Override public void setPageSliderProgress(View row, int progress) { }
     }
 
     private static ControlCenterConfig baseline() {

@@ -55,6 +55,43 @@ public final class SceneConfigTest {
         assertNull(scenes.presetChanged(id, null).select(new SceneConfig.Environment("", "", 50, LANDSCAPE)).panel());
     }
 
+    @Test public void embeddedGlassPresetsKeepCustomAndLegacyRefractionAcrossBackupImport() throws Exception {
+        var current = ControlCenterConfig.defaults().withEnabled(true).withSampleGlassBackdrop(true);
+        var preset = new LayoutPresetStore.Preset("glass", "Glass", current
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withRefractionPercent(150), false);
+        var scenes = SceneConfig.create(false, false, ShortcutTileAction.none(),
+                List.of(rule(PLAYER, 0, 0, 0, 1, preset.id)), List.of(preset));
+        JSONObject config = new JSONObject(new String(ConfigurationBackupCodec.encode(
+                FusionConfig.defaults().withControlCenter(current).withScenes(scenes)), StandardCharsets.UTF_8))
+                .getJSONObject("config");
+        var environment = new SceneConfig.Environment(PLAYER, "", 60, PORTRAIT);
+        for (int expected : new int[] {150, 100}) {
+            var imported = ConfigurationBackupCodec.decode(config.toString().getBytes(StandardCharsets.UTF_8));
+            var active = imported.scenes.select(environment).apply(imported).controlCenter;
+            assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS, active.surface);
+            assertEquals(expected, active.refractionPercent());
+            assertFalse(active.sampleGlassBackdrop);
+            var encoded = new org.json.JSONArray(config.getString(FusionConfig.KEY_SCENES));
+            encoded.getJSONArray(5).getJSONArray(0).getJSONObject(3)
+                    .remove(ControlCenterConfig.KEY_HIGHLIGHT_REFRACTION_PERCENT);
+            config.put(FusionConfig.KEY_SCENES, encoded.toString());
+        }
+    }
+
+    @Test public void sceneUsesSamplingConsentFromTheGlobalSettings() {
+        var local = ControlCenterConfig.defaults().withEnabled(true);
+        var panel = rule(PLAYER, 0, 0, 0, 1, "glass");
+        for (boolean consent : new boolean[] {false, true}) {
+            var preset = new LayoutPresetStore.Preset("glass", "Glass", local.withSampleGlassBackdrop(!consent)
+                    .withSurface(ControlCenterSurface.ADAPTIVE_GLASS), false);
+            var scenes = SceneConfig.create(false, false, ShortcutTileAction.none(), List.of(panel), List.of(preset));
+            var base = FusionConfig.defaults().withControlCenter(local.withSampleGlassBackdrop(consent)).withScenes(scenes);
+            var active = scenes.select(new SceneConfig.Environment(PLAYER, "", 60, PORTRAIT)).apply(base);
+            assertEquals(ControlCenterSurface.ADAPTIVE_GLASS, active.controlCenter.surface);
+            assertEquals(consent, active.controlCenter.sampleGlassBackdrop);
+        }
+    }
+
     @Test public void namedLauncherOverridesTheDesktopCategoryAndUsesTheSavedCanvasMode() {
         var mode = new ControlCenterLayoutPlan.Mode(4, List.of(
                 ControlCenterLayoutPlan.Item.tile("wifi", 0, 0, 1, 1)));

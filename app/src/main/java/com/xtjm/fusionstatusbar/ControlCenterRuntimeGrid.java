@@ -647,6 +647,8 @@ final class ControlCenterRuntimeGrid {
                     || columns != nextColumns
                     || materialSettings.cardBlur != settings.cardBlur || materialSettings.tileBlur != settings.tileBlur
                     || materialSettings.surface != settings.surface
+                    || materialSettings.refractionPercent() != settings.refractionPercent()
+                    || materialSettings.sampleGlassBackdrop != settings.sampleGlassBackdrop
                     || materialSettings.borderEnabled != settings.borderEnabled
                     || materialSettings.borderWidthDp != settings.borderWidthDp
                     || materialSettings.tileScale != settings.tileScale
@@ -1291,8 +1293,7 @@ final class ControlCenterRuntimeGrid {
         for (ControlCenterLayoutPlan.Item item : items) {
             if (item.firstSpec.equals(spec)) {
                 return item.type == ControlCenterLayoutPlan.Type.TILE
-                        && item.width > item.height
-                        && item.shape != ControlCenterLayoutPlan.Shape.CIRCLE;
+                        && ControlCenterLayoutPlan.isCardTile(item.width, item.height, item.shape);
             }
         }
         return false;
@@ -1349,6 +1350,7 @@ final class ControlCenterRuntimeGrid {
         private final Map<View, ActiveTileBackground> activeTileBackgrounds = new IdentityHashMap<>();
         private final Matrix surfaceMatrix = new Matrix();
         private final RectF surfaceBounds = new RectF();
+        private final Path transformedCardClip = new Path();
         private ControlCenterConfig materialSettings = ControlCenterConfig.defaults();
         private int lastMeasuredWidth = -1;
         private int lastMeasuredHeight = -1;
@@ -1466,8 +1468,10 @@ final class ControlCenterRuntimeGrid {
         int captureSpacing() { return Math.round(gap / getResources().getDisplayMetrics().density); }
 
         void releaseMaterials() {
+            ControlCenterBackdrop.forget(this);
             shortcuts.release();
             materialsReleased = true;
+            releaseRefractions();
             mediaHeightChanged = null;
             syncPlayback();
             removeCallbacks(materialProbe);
@@ -1508,6 +1512,7 @@ final class ControlCenterRuntimeGrid {
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             if (materialsReleased) return;
+            if (materialSettings.sampleGlassBackdrop) ControlCenterBackdrop.track(this);
             syncPlayback();
             markAllMaterialsDirty();
             scheduleMaterialProbes();
@@ -1518,7 +1523,9 @@ final class ControlCenterRuntimeGrid {
         }
 
         @Override protected void onDetachedFromWindow() {
+            ControlCenterBackdrop.forget(this);
             shortcuts.detach();
+            releaseRefractions();
             removeCallbacks(materialProbe);
             if (playback != null) playback.close();
             playback = null;
@@ -1550,6 +1557,14 @@ final class ControlCenterRuntimeGrid {
             return false;
         }
 
+        private static ControlCenterMaterials.Layer materialLayer(ControlCenterLayoutPlan.Item item) {
+            if (item.type == ControlCenterLayoutPlan.Type.COMPONENT
+                    && ControlCenterComponentSpec.FIVE_G.equals(item.firstSpec)) return ControlCenterMaterials.Layer.TILE;
+            return item.type != ControlCenterLayoutPlan.Type.TILE
+                    || ControlCenterLayoutPlan.isCardTile(item.width, item.height, item.shape)
+                    ? ControlCenterMaterials.Layer.CARD : ControlCenterMaterials.Layer.TILE;
+        }
+
         void applyMaterials(ControlCenterConfig settings) {
             materialsReleased = false;
             materialSettings = settings;
@@ -1565,13 +1580,11 @@ final class ControlCenterRuntimeGrid {
                     syncTileSurface(slot);
                 }
                 if (slot.half < 0 && slot.item.type != ControlCenterLayoutPlan.Type.COMPONENT) {
-                    boolean card = slot.item.type != ControlCenterLayoutPlan.Type.TILE || slot.item.width > slot.item.height;
-                    ControlCenterMaterials.register(slot.view, slot.view.getBackground(),
-                            card ? ControlCenterMaterials.Layer.CARD : ControlCenterMaterials.Layer.TILE, settings);
+                    ControlCenterMaterials.Layer layer = materialLayer(slot.item);
+                    ControlCenterMaterials.register(slot.view, slot.view.getBackground(), layer, settings);
                     if (slot.item.type != ControlCenterLayoutPlan.Type.TILE
                             && slot.item.type != ControlCenterLayoutPlan.Type.PAIR) {
-                        ControlCenterMaterials.applySoftGlass(slot.view, settings,
-                                card ? ControlCenterMaterials.Layer.CARD : ControlCenterMaterials.Layer.TILE);
+                        ControlCenterMaterials.applySoftGlass(slot.view, settings, layer);
                         ControlCenterMaterials.applyGlobalBorder(slot.view, settings);
                     }
                 }
@@ -1606,11 +1619,22 @@ final class ControlCenterRuntimeGrid {
             scheduleMaterialProbes();
         }
 
+        @Override public void onDescendantInvalidated(View child, View target) {
+            super.onDescendantInvalidated(child, target);
+            if (child != target || materialsReleased || syncingMaterials) return;
+            Slot slot = slotsByView.get(child);
+            // RenderNode property changes can reuse the parent's recorded clip and lens.
+            if (slot != null && slot.decoration != null && slot.decoration.card == child) invalidate();
+        }
+
         void updateDecorations(ControlCenterConfig settings) {
             boolean contentScaleChanged = materialSettings.tileScale != settings.tileScale
                     || materialSettings.enabled != settings.enabled;
             materialSettings = settings;
+            if (settings.sampleGlassBackdrop && isAttachedToWindow()) ControlCenterBackdrop.track(this);
+            else ControlCenterBackdrop.forget(this);
             syncPlayback();
+            if (!settings.enabled || settings.refractionPercent() == 0) releaseRefractions();
             // Decoration overlays use the grid's resources, which may differ from
             // a native component or the window hosting this reused grid.
             ControlCenterMaterials.observeTheme(this, settings);
@@ -1623,10 +1647,8 @@ final class ControlCenterRuntimeGrid {
             }
             for (Decoration decoration : decorations.values()) {
                 View overlay = decoration.view;
-                boolean editing = ControlCenterNativeMode.isEditing(overlay);
-                boolean card = decoration.item.type != ControlCenterLayoutPlan.Type.TILE
-                        || decoration.item.width > decoration.item.height;
-                ControlCenterMaterials.Layer layer = card ? ControlCenterMaterials.Layer.CARD : ControlCenterMaterials.Layer.TILE;
+                boolean editing = ControlCenterNativeMode.isEditing(decoration.card != null ? decoration.card : overlay);
+                ControlCenterMaterials.Layer layer = materialLayer(decoration.item);
                 int strength = ControlCenterMaterials.percent(settings, layer, editing);
                 ControlCenterSurface surface = ControlCenterMaterials.surface(settings, layer, editing);
                 ControlCenterSoftGlass.apply(overlay, surface, settings.enabled && !editing
@@ -1648,15 +1670,108 @@ final class ControlCenterRuntimeGrid {
                 syncActiveTileBackgrounds();
                 syncingMaterials = false;
             }
-            for (Decoration decoration : decorations.values()) positionNativeDecoration(decoration);
+            boolean refract = !materialsReleased && materialSettings.enabled
+                    && materialSettings.refractionPercent() > 0
+                    && (materialSettings.cardBlur > 0 || materialSettings.tileBlur > 0)
+                    && !ControlCenterNativeMode.isEditing(this);
+            android.graphics.Bitmap backdrop = refract && materialSettings.sampleGlassBackdrop
+                    ? ControlCenterBackdrop.frame(this) : null;
+            for (Decoration decoration : decorations.values()) {
+                View icon = positionNativeDecoration(decoration);
+                View card = decoration.card;
+                float alpha = card == null ? 1f : card.getParent() == this && card.getVisibility() == VISIBLE
+                        ? card.getAlpha() : 0f;
+                if (decoration.view.getAlpha() != alpha) decoration.view.setAlpha(alpha);
+                if (!refract) continue;
+                if (card != null) {
+                    if (alpha <= 0f) continue;
+                    int saved = canvas.save();
+                    try {
+                        canvas.clipPath(cardClip(card, slotClips.get(card)));
+                        decoration.refraction = drawRefraction(canvas, card, decoration.item,
+                                1f, decoration.refraction, backdrop);
+                    } finally { canvas.restoreToCount(saved); }
+                    continue;
+                }
+                // A backing plate and both pair halves share one outer contour.
+                float opacity = icon != null ? opacityToGrid(icon)
+                        : decoration.primary == null ? 1f : opacityToGrid(decoration.primary.view);
+                if (decoration.secondary != null)
+                    opacity = Math.max(opacity, opacityToGrid(decoration.secondary.view));
+                decoration.refraction = drawRefraction(canvas, decoration.view, decoration.item, opacity,
+                        decoration.refraction, backdrop);
+            }
+            if (refract) {
+                for (int i = 0; i < slots.size(); i++) {
+                    Slot slot = slots.get(i);
+                    if (slot.item.type != ControlCenterLayoutPlan.Type.COMPONENT
+                            && slot.item.type != ControlCenterLayoutPlan.Type.GROUP) continue;
+                    View target = ControlCenterMaterials.registeredDecorationTarget(slot.view);
+                    slot.refraction = target != null && target.getParent() instanceof View parent
+                            ? drawRefraction(canvas, target, slot.item, opacityToGrid(parent), slot.refraction, backdrop) : null;
+                }
+            }
             diagnoseDecorationSurfaces();
             super.dispatchDraw(canvas);
             // Draw rims after the content without creating elevated, shadow-casting planes.
-            for (Decoration decoration : decorations.values())
-                if (decoration.view.getVisibility() == View.VISIBLE)
+            for (Decoration decoration : decorations.values()) {
+                if (decoration.view.getVisibility() != VISIBLE) continue;
+                View card = decoration.card;
+                if (card != null && (materialsReleased || decoration.view.getAlpha() <= 0f)) continue;
+                if (card == null || card.getMatrix().isIdentity()) {
                     super.drawChild(canvas, decoration.view, getDrawingTime());
+                    continue;
+                }
+                int saved = canvas.save();
+                try {
+                    canvas.concat(cardTransform(card));
+                    super.drawChild(canvas, decoration.view, getDrawingTime());
+                } finally { canvas.restoreToCount(saved); }
+            }
             if (!firstDrawSampled) sampleCarrier("first_draw", "grid_dispatch_draw");
             else if (!settledDrawSampled) sampleCarrier("settled", "visible_grid_dispatch_draw");
+        }
+
+        void backdropChanged() {
+            releaseRefractions();
+            invalidate();
+        }
+
+        private void releaseRefractions() {
+            ControlCenterLiquidGlass.stopTracking(this);
+            for (Slot slot : slots) slot.refraction = null;
+            for (Decoration decoration : decorations.values()) decoration.refraction = null;
+        }
+
+        private float opacityToGrid(View view) {
+            float opacity = 1f;
+            while (view != this) {
+                if (view.getVisibility() != VISIBLE || !(view.getParent() instanceof View parent)) return 0f;
+                opacity *= view.getAlpha();
+                view = parent;
+            }
+            return opacity;
+        }
+
+        private ControlCenterLiquidGlass drawRefraction(Canvas canvas, View target,
+                ControlCenterLayoutPlan.Item item, float opacity, ControlCenterLiquidGlass refraction,
+                android.graphics.Bitmap backdrop) {
+            if (opacity <= 0f || target.getVisibility() != VISIBLE || target.getAlpha() <= 0f
+                    || target.getWidth() <= 0 || target.getHeight() <= 0) return null;
+            float strength = ControlCenterLiquidGlass.strength(
+                    ControlCenterMaterials.percent(materialSettings, materialLayer(item), false),
+                    materialSettings.refractionPercent());
+            if (strength == 0) return null;
+            float corner = Math.min(target.getWidth(), target.getHeight()) / 2f;
+            if (item.shape == ControlCenterLayoutPlan.Shape.RECTANGLE)
+                corner = Math.min(corner, item.cornerRadius > 0
+                        ? item.cornerRadius * target.getResources().getDisplayMetrics().density : radius);
+            // HWUI retains a reference to each recorded node until the display list is consumed.
+            if (refraction == null) refraction = new ControlCenterLiquidGlass();
+            if (backdrop == null)
+                refraction.draw(canvas, this, target, corner, materialSettings.surface, strength, opacity, null);
+            else refraction.drawSampled(canvas, this, target, corner, materialSettings.surface, strength, opacity, backdrop);
+            return refraction;
         }
 
         private void sampleCarrier(String stage, String reason) {
@@ -1813,9 +1928,10 @@ final class ControlCenterRuntimeGrid {
             boolean external = slot.item.type == ControlCenterLayoutPlan.Type.TILE && nativeTile(slot.view)
                     && slot.item.shape != ControlCenterLayoutPlan.Shape.CIRCLE;
             boolean managed = ControlCenterMaterials.syncTileView(slot.view, materialSettings, external);
+            ControlCenterMaterials.Layer layer = external ? materialLayer(slot.item) : ControlCenterMaterials.Layer.TILE;
             View backing = null;
             if (external && slot.backing != null && slot.backing.view.getParent() == this
-                    && ControlCenterMaterials.applyTileBacking(slot.backing.view, slot.view, materialSettings)) {
+                    && ControlCenterMaterials.applyTileBacking(slot.backing.view, slot.view, materialSettings, layer)) {
                 backing = slot.backing.view;
             }
             boolean inspectLayers = !slot.materialDiagnosed && diagnosticTile(slot.item.firstSpec);
@@ -1824,7 +1940,7 @@ final class ControlCenterRuntimeGrid {
             boolean sampleCircle = !circleMaterialSampled && nativeCircle(slot.view, slot.item);
             boolean sampleRoute = managed && (sampleExternal || sampleCircle)
                     && hasMeasuredSurface(slot.view)
-                    && nativeGlassPolicy(slot.view, ControlCenterMaterials.Layer.TILE);
+                    && nativeGlassPolicy(slot.view, layer);
             if (!inspectLayers && !sampleRoute) return;
             View surface = ControlCenterMaterials.tileSurface(slot.view);
             if (!(surface instanceof android.widget.ImageView image) || !hasMeasuredSurface(surface)) return;
@@ -1832,7 +1948,7 @@ final class ControlCenterRuntimeGrid {
                 externalMaterialSampled |= sampleExternal;
                 circleMaterialSampled |= sampleCircle;
                 traceMaterialOwner(slot, external ? "external_backing" : "circle",
-                        materialSettings.tileBlur, surface, backing);
+                        ControlCenterMaterials.percent(materialSettings, layer, false), surface, backing);
             }
             if (inspectLayers && image.getDrawable() != null) {
                 slot.materialDiagnosed = true;
@@ -2167,16 +2283,16 @@ final class ControlCenterRuntimeGrid {
         }
 
         private void layoutDecoration(Decoration decoration, int unit) {
-            if (positionNativeDecoration(decoration)) return;
+            if (positionNativeDecoration(decoration) != null) return;
             Rect rect = fullBounds(decoration.item, unit);
             positionDecoration(decoration.view, rect.x, rect.y, rect.width, rect.height, 1f, 1f);
         }
 
-        private boolean positionNativeDecoration(Decoration decoration) {
+        private View positionNativeDecoration(Decoration decoration) {
             Slot slot = decoration.nativeSlot;
-            if (slot == null || slot.view.getParent() != this) return false;
+            if (slot == null || slot.view.getParent() != this) return null;
             View surface = ControlCenterMaterials.tileSurface(slot.view);
-            if (surface == null || surface.getWidth() <= 0 || surface.getHeight() <= 0) return false;
+            if (surface == null || surface.getWidth() <= 0 || surface.getHeight() <= 0) return null;
             if (slot.view.getClipToOutline()) slot.view.setClipToOutline(false);
             int size = Math.min(surface.getWidth(), surface.getHeight());
             float left = (surface.getWidth() - size) / 2f;
@@ -2188,7 +2304,7 @@ final class ControlCenterRuntimeGrid {
             surfaceMatrix.mapRect(surfaceBounds);
             positionDecoration(decoration.view, surfaceBounds.left, surfaceBounds.top,
                     size, size, surfaceBounds.width() / size, surfaceBounds.height() / size);
-            return true;
+            return surface;
         }
 
         private static void positionDecoration(View view, float x, float y, int width, int height,
@@ -2210,12 +2326,29 @@ final class ControlCenterRuntimeGrid {
             if (view.getScaleY() != scaleY) view.setScaleY(scaleY);
         }
 
+        // The OEM tilts the card about a corner. An axis-aligned bounding box loses the perspective.
+        private Matrix cardTransform(View card) {
+            surfaceMatrix.setTranslate(card.getLeft(), card.getTop());
+            surfaceMatrix.preConcat(card.getMatrix());
+            surfaceMatrix.preTranslate(-card.getLeft(), -card.getTop());
+            return surfaceMatrix;
+        }
+
+        private Path cardClip(View card, Path clip) {
+            if (card.getMatrix().isIdentity()) return clip;
+            clip.transform(cardTransform(card), transformedCardClip);
+            return transformedCardClip;
+        }
+
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
             if (child instanceof DecorationView) return false;
             Path clip = pairClips.get(child);
             if (clip == null) clip = slotClips.get(child);
             if (clip == null) return super.drawChild(canvas, child, drawingTime);
+            Slot slot = slotsByView.get(child);
+            if (slot != null && slot.decoration != null && slot.decoration.card == child)
+                clip = cardClip(child, clip);
             int save = canvas.save();
             try {
                 canvas.clipPath(clip);
@@ -2292,6 +2425,7 @@ final class ControlCenterRuntimeGrid {
     private static final class Slot {
         Slot backing;
         Decoration decoration;
+        ControlCenterLiquidGlass refraction;
         boolean materialDiagnosed;
         boolean materialRouteSampled;
         boolean materialDirty = true;
@@ -2319,6 +2453,8 @@ final class ControlCenterRuntimeGrid {
 
     private static final class Decoration {
         boolean diagnosed;
+        View card;
+        ControlCenterLiquidGlass refraction;
         Slot primary, secondary, nativeSlot, stateOwner;
         long sampledAt = -1;
         boolean active;
@@ -2337,6 +2473,9 @@ final class ControlCenterRuntimeGrid {
             else {
                 primary = slot;
                 nativeSlot = GridView.nativeCircle(slot.view, slot.item) ? slot : null;
+                card = item.type == ControlCenterLayoutPlan.Type.TILE
+                        && item.shape != ControlCenterLayoutPlan.Shape.CIRCLE
+                        && slot.view.getClass().getSimpleName().contains("QSCardItemView") ? slot.view : null;
                 if (slot.backing != null) slot.backing.decoration = this;
             }
             sampledAt = -1;

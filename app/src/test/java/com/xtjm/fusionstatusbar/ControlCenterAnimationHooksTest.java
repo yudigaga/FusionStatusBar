@@ -1,5 +1,6 @@
 package com.xtjm.fusionstatusbar;
 
+import android.view.View;
 import io.github.libxposed.api.XposedInterface;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
@@ -231,6 +233,72 @@ public class ControlCenterAnimationHooksTest {
                 registry, ControlCenterAnimationHooksTest::customSettings);
         assertEquals(1, result.installed);
         assertEquals(1, result.unavailable.size());
+    }
+
+    @Test public void windowLifecycleUsesTheControllerViewBeforeNativeCallbacks() throws Throwable {
+        Registry registry = new Registry();
+        ExpandController owner = new ExpandController();
+        List<View> opened = new java.util.ArrayList<>(), closed = new java.util.ArrayList<>();
+        assertEquals(3, ControlCenterAnimationHooks.installBackdrop(getClass().getClassLoader(),
+                (name, loader) -> ControlCenterAnimationHooks.EXPAND_CONTROLLER.equals(name)
+                        ? ExpandController.class : null, registry, opened::add, closed::add));
+        assertFalse(registry.hooks.containsKey(ExpandController.class.getDeclaredMethod("onStart", int.class)));
+        AtomicInteger calls = new AtomicInteger();
+        registry.call(owner, "onStart", List.of(), () -> {
+            assertEquals(List.of(owner.window), opened);
+            return calls.incrementAndGet();
+        });
+        registry.call(owner, "onStop", List.of(), () -> {
+            assertEquals(List.of(owner.window), closed);
+            return calls.incrementAndGet();
+        });
+        ExpandController next = new ExpandController();
+        registry.call(next, "onDestroy", List.of(), () -> {
+            assertEquals(List.of(owner.window, next.window), closed);
+            return calls.incrementAndGet();
+        });
+        assertEquals(3, calls.get());
+    }
+
+    @Test public void failedNativeStartClosesTheWindowAndPreservesTheException() throws Throwable {
+        Registry registry = new Registry();
+        ExpandController owner = new ExpandController();
+        List<View> calls = new java.util.ArrayList<>();
+        ControlCenterAnimationHooks.installBackdrop(getClass().getClassLoader(),
+                (name, loader) -> ExpandController.class, registry, calls::add, calls::add);
+        IllegalStateException error = new IllegalStateException("start");
+        assertSame(error, assertThrows(IllegalStateException.class,
+                () -> registry.call(owner, "onStart", List.of(), () -> { throw error; })));
+        assertEquals(List.of(owner.window, owner.window), calls);
+    }
+
+    @Test public void missingCloseHookKeepsAnimationIndependentAndOpeningInactive() throws Exception {
+        Registry registry = new Registry() {
+            @Override public boolean install(String id, Method method, XposedInterface.Hooker hook) {
+                return !method.getName().equals("onStop") && super.install(id, method, hook);
+            }
+        };
+        ControlCenterAnimationHooks.install(getClass().getClassLoader(), (name, loader) -> switch (name) {
+            case ControlCenterAnimationHooks.EXPAND_CONTROLLER -> ExpandController.class;
+            case ControlCenterAnimationHooks.BLUR_CLASS -> Blur.class;
+            default -> null;
+        }, registry, ControlCenterAnimationHooksTest::customSettings);
+        assertTrue(registry.hooks.containsKey(Blur.class.getDeclaredMethod("showBlur",
+                boolean.class, boolean.class, boolean.class, boolean.class)));
+        assertTrue(registry.hooks.containsKey(ExpandController.class.getDeclaredMethod("onDestroy")));
+        assertFalse(registry.hooks.containsKey(ExpandController.class.getDeclaredMethod("onStart")));
+    }
+
+    public static class WindowOwner {
+        final View window = new View(RuntimeEnvironment.getApplication());
+        public final View getView() { return window; }
+    }
+
+    public static class ExpandController extends WindowOwner {
+        public void onStart() { }
+        public void onStart(int ignored) { }
+        public void onStop() { }
+        public void onDestroy() { }
     }
 
     private static ControlCenterConfig customSettings() {

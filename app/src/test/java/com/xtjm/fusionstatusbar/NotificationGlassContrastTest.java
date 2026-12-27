@@ -198,6 +198,47 @@ public class NotificationGlassContrastTest {
         }
     }
 
+    @Test public void shadeAndHeadsUpHighlightsFollowTheLiveCardAndItsFade() throws Throwable {
+        for (boolean night : new boolean[] {false, true}) {
+            try (Fixture fixture = new Fixture(night)) {
+                fixture.installBackground(OEM_BLUR_BACKGROUND);
+                for (boolean headsUp : new boolean[] {false, true}) {
+                    fixture.call(fixture.row, "setHeadsUp", headsUp);
+                    int width = headsUp ? 124 : SIZE;
+                    int height = headsUp ? 72 : 108;
+                    fixture.call(fixture.background, "setActualWidth", width);
+                    fixture.call(fixture.background, "setActualHeight", height);
+                    Bitmap visible = fixture.drawBackground(Color.TRANSPARENT);
+                    try {
+                        int body = Color.alpha(visible.getPixel(width / 2, height / 2));
+                        int rim = Color.alpha(visible.getPixel(width / 4, 0));
+                        assertTrue(rim > body);
+                        assertEquals(body, Color.alpha(visible.getPixel(width / 4, 7)));
+                        assertEquals(0, Color.alpha(visible.getPixel(0, 0)));
+                        assertEquals(0, Color.alpha(visible.getPixel(width / 2, height)));
+                        if (headsUp) assertEquals(0, Color.alpha(visible.getPixel(width, height / 2)));
+                        fixture.background.mBackground.setAlpha(96);
+                        Bitmap faded = fixture.drawBackground(Color.TRANSPARENT);
+                        try {
+                            int fadedRim = Color.alpha(faded.getPixel(width / 4, 0));
+                            assertTrue(fadedRim > Color.alpha(faded.getPixel(width / 2, height / 2)));
+                            assertTrue(fadedRim < rim);
+                        } finally { faded.recycle(); }
+                        fixture.background.mBackground.setAlpha(255);
+                        fixture.call(fixture.background, "setClipTopAmount", 6);
+                        Bitmap clipped = fixture.drawBackground(Color.TRANSPARENT);
+                        try {
+                            assertEquals(0, Color.alpha(clipped.getPixel(width / 4, 0)));
+                            assertEquals(body, Color.alpha(clipped.getPixel(width / 4, 6)));
+                        } finally { clipped.recycle(); }
+                        fixture.call(fixture.background, "setClipTopAmount", 0);
+                        fixture.assertReadable(fixture.privateTemplate, headsUp ? "heads up" : "shade");
+                    } finally { visible.recycle(); }
+                }
+            }
+        }
+    }
+
     @Test public void recognizedCarrierFadesBodyOnceAndClipsTheWholeMaterial() throws Throwable {
         try (Fixture fixture = new Fixture(false)) {
             fixture.installBackground(OEM_BLUR_BACKGROUND);
@@ -452,7 +493,7 @@ public class NotificationGlassContrastTest {
 
         int backgroundPixel(int backdrop) {
             Bitmap bitmap = drawBackground(backdrop);
-            try { return bitmap.getPixel(SIZE / 2, SIZE / 2); }
+            try { return bitmap.getPixel(background.mActualWidth / 2, background.mActualHeight / 2); }
             finally { bitmap.recycle(); }
         }
 

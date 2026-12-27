@@ -1,9 +1,12 @@
 package com.xtjm.fusionstatusbar;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import org.junit.After;
@@ -12,9 +15,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.util.ReflectionHelpers;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
@@ -84,6 +89,105 @@ public class ControlCenterWallpaperWorkspaceTest {
         assertTrue(workspace.close());
         assertEquals(3, page.getChildCount());
     }
+
+    private ViewGroup openGlassWorkspace() {
+        editor.setSurface(ControlCenterSurface.HIGHLIGHT_GLASS);
+        var group = ControlCenterLayoutPlan.Item.group("group:tools", ControlCenterGroupData.empty(), 0, 1, 2, 2);
+        editor.setCells(4, java.util.List.of(
+                new ControlCenterGridEditor.Cell("wifi", "wifi", "", "WLAN", null, 0, 0, 2, 1,
+                        false, null, null, ControlCenterLayoutPlan.Shape.CAPSULE, 0, false, false, 0, 130),
+                new ControlCenterGridEditor.Cell("5g", ControlCenterComponentSpec.FIVE_G, "", "5G", null,
+                        2, 0, 2, 1, false, null, null, ControlCenterLayoutPlan.Shape.CIRCLE, 0, false, false, 0, 130),
+                new ControlCenterGridEditor.Cell(group.id, "工具", null, 0, 1, 2, 2, false)
+                        .withGroup(group, java.util.Map.of(), java.util.Map.of())));
+        workspace.open("标准布局", () -> {});
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        ViewGroup root = (ViewGroup) content.getChildAt(0);
+        root.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 400, 320);
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        return root;
+    }
+
+    private Object refraction(int index) {
+        View card = ((ViewGroup) editor.getChildAt(index)).getChildAt(0);
+        return ReflectionHelpers.getField(card, "refraction");
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void wallpaperGlassFollowsCardAndTileStrengthAndReleasesItsSourceOnExit() {
+        ViewGroup root = openGlassWorkspace();
+        assertSame(root, ReflectionHelpers.getField(editor, "glassBackdrop"));
+        Bitmap image = Bitmap.createBitmap(400, 320, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(image);
+            editor.setMaterialStrength(100, 0);
+            root.draw(canvas);
+            Object card = refraction(0);
+            assertNotNull(card);
+            assertNull(refraction(1));
+            assertNotNull(refraction(2));
+            root.draw(canvas);
+            assertSame(card, refraction(0));
+            editor.setRefractionPercent(200);
+            root.draw(canvas);
+            assertSame(card, refraction(0));
+            editor.setRefractionPercent(0);
+            root.draw(canvas);
+            assertNull(refraction(0));
+            assertNull(refraction(2));
+            editor.setRefractionPercent(50);
+            root.draw(canvas);
+            assertNotNull(refraction(0));
+            assertNotNull(refraction(2));
+            editor.setMaterialStrength(0, 100);
+            root.draw(canvas);
+            assertNull(refraction(0));
+            assertNotNull(refraction(1));
+            assertNull(refraction(2));
+            editor.setSurface(ControlCenterSurface.CLEAR);
+            assertNull(refraction(1));
+            editor.setSurface(ControlCenterSurface.SOFT_GLASS);
+            root.draw(canvas);
+            assertNotNull(refraction(1));
+            workspace.close();
+            assertNull(ReflectionHelpers.getField(editor, "glassBackdrop"));
+            assertNull(refraction(1));
+            assertEquals(0, mutations);
+        } finally { image.recycle(); }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void scaledGlassTracksScrollAndCardMotionWithoutInvalidatingStationaryFrames() {
+        ViewGroup root = openGlassWorkspace();
+        ViewGroup vertical = (ViewGroup) root.getChildAt(1);
+        View horizontal = vertical.getChildAt(0);
+        assertEquals(1.3f, editor.getScaleX(), 0f);
+        vertical.scrollTo(0, 18);
+        assertEquals(18, vertical.getScrollY());
+        assertGlassRedraw(true);
+        horizontal.scrollTo(20, 0);
+        assertEquals(20, horizontal.getScrollX());
+        assertGlassRedraw(true);
+        ViewGroup host = (ViewGroup) editor.getChildAt(0);
+        host.setTranslationX(5.5f);
+        assertGlassRedraw(true);
+        host.getChildAt(0).setScaleY(1.05f);
+        assertGlassRedraw(true);
+        for (int i = 0; i < 30; i++) assertGlassRedraw(false);
+        editor.setMaterialStrength(0, 0);
+        vertical.scrollTo(0, 0);
+        assertGlassRedraw(false);
+    }
+
+    private void assertGlassRedraw(boolean expected) {
+        var shadow = Shadows.shadowOf(editor);
+        shadow.clearWasInvalidated();
+        editor.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(expected, shadow.wasInvalidated());
+    }
+
     @Test public void preexistingWallpaperFlagAndHiddenPageArePreserved() {
         activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
         page.setVisibility(View.INVISIBLE);

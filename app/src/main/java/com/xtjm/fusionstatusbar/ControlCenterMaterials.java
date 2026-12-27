@@ -598,7 +598,10 @@ final class ControlCenterMaterials {
             syncComponentSurfaceOwnership(view, config, ControlCenterNativeMode.isEditing(view));
         for (View tile : new ArrayList<>(TILE_SHAPES.keySet())) {
             NativeSurface state = NATIVE.get(tileSurface(tile));
-            syncTileView(tile, config, state != null && state.externalSurface);
+            boolean external = state != null && state.externalSurface;
+            syncTileView(tile, config, external);
+            // The grid owns the visible plate separately from the transparent native icon.
+            if (external && config.surface.followsTheme()) ControlCenterRuntimeGrid.markMaterialsDirty(tile);
         }
         for (View tile : new ArrayList<>(NATIVE_TILES.keySet())) syncNativeTile(tile, config);
         for (Map.Entry<Drawable, Surface> entry : new ArrayList<>(SURFACES.entrySet())) applyDrawable(entry.getKey(), entry.getValue(), config);
@@ -947,12 +950,15 @@ final class ControlCenterMaterials {
         current.configure(shape, active, config, !externalSurface, externalSurface);
     }
 
-    static boolean applyTileBacking(View backing, View tile, ControlCenterConfig config) {
+    static boolean applyTileBacking(View backing, View tile, ControlCenterConfig config, Layer layer) {
         if (!(backing.getBackground() instanceof GradientDrawable background)) return false;
         SURFACES.remove(background);
-        ControlCenterSurface style = surface(config, Layer.TILE, ControlCenterNativeMode.isEditing(tile)).resolve(tile.getContext());
-        int fill = config.enabled && !ControlCenterNativeMode.isEditing(tile)
-                ? color(style.stateColor(activeTile(tile)), opacityPercent(percent(config, Layer.TILE, false))) : 0;
+        // The grid registered this plate before assigning its stateful fill. Apply strength only once.
+        if (background.getAlpha() != 255) guarded(() -> background.setAlpha(255));
+        boolean editing = ControlCenterNativeMode.isEditing(tile);
+        ControlCenterSurface style = surface(config, layer, editing).resolve(tile.getContext());
+        int fill = config.enabled && !editing
+                ? color(style.stateColor(activeTile(tile)), percent(config, layer, false)) : 0;
         if (background.getColor() == null || background.getColor().getDefaultColor() != fill)
             guarded(() -> background.setColor(fill));
         return true;
@@ -1367,6 +1373,11 @@ final class ControlCenterMaterials {
         ControlCenterSoftGlass.apply(view, false, 0);
     }
 
+    static View registeredDecorationTarget(View owner) {
+        WeakReference<View> target = DECORATION_TARGETS.get(owner);
+        return target == null ? null : target.get();
+    }
+
     private static View decorationTarget(View owner) {
         View target = owner;
         String name = owner.getClass().getSimpleName();
@@ -1680,7 +1691,7 @@ final class ControlCenterMaterials {
             } else {
                 float radius = shape.shape == ControlCenterLayoutPlan.Shape.CAPSULE
                         ? Math.min(rect.width(), rect.height()) / 2f
-                        : shape.radiusDp > 0 ? shape.radiusDp *  getDensity() : Math.min(rect.width(), rect.height()) * .18f;
+                        : shape.radiusDp * getDensity();
                 path.addRoundRect(rect, radius, radius, Path.Direction.CW);
             }
             int save = canvas.save();

@@ -9,7 +9,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import java.util.Locale;
 
 /** App-side preview assets. Native SystemUI tile icons are never replaced. */
 final class ControlCenterIcons {
@@ -17,38 +16,85 @@ final class ControlCenterIcons {
     private ControlCenterIcons() { }
 
     static int resource(String spec) {
-        String value = spec == null ? "" : spec.toLowerCase(Locale.ROOT);
+        String value = ControlCenterConfig.canonicalSpec(spec);
         if (value.contains("screenrecord")) return R.drawable.cc_icon_videocam;
         switch (value) {
             case "wifi": return R.drawable.cc_icon_wifi;
             case "bt": return R.drawable.cc_icon_bluetooth;
-            case "cell": case "internet": return R.drawable.cc_icon_swap_vert;
+            case "cell": return R.drawable.cc_icon_swap_vert;
+            case "internet": return R.drawable.cc_preview_internet;
+            case "vowifi1": return R.drawable.cc_preview_wifi_call_one;
+            case "vowifi2": return R.drawable.cc_preview_wifi_call_two;
             case "airplane": return R.drawable.cc_icon_airplanemode_active;
-            case "mute": case "quietmode": return R.drawable.cc_icon_notifications_off;
+            case "mute": return R.drawable.cc_icon_notifications_off;
+            case "quietmode": return R.drawable.cc_preview_night;
+            case "dnd": return R.drawable.cc_preview_modes;
+            case "modes_dnd": return R.drawable.cc_preview_dnd;
             case "flashlight": return R.drawable.cc_icon_flashlight_on;
             case "screenshot": return R.drawable.cc_icon_content_cut;
-            case "batterysaver": case "battery": return R.drawable.cc_icon_battery_saver;
+            case "batterysaver": return R.drawable.cc_icon_battery_saver;
+            case "saver": return R.drawable.cc_preview_data_saver;
+            case "wirelesspower": return R.drawable.cc_preview_wireless_power;
             case "rotation": return R.drawable.cc_icon_screen_lock_rotation;
+            case "custom(com.milink.service/com.milink.ui.service.milinktileservice)":
             case "cast": case "screenmirroring": return R.drawable.cc_icon_cast;
-            case "hotspot": case "link": return R.drawable.cc_icon_link;
+            case "custom(com.miui.mishare.connectivity/.tile.misharetileservice)": return R.drawable.cc_preview_share;
+            case "custom(tornaco.apps.shortx/.ui.service.tile.tile2)": return R.drawable.cc_preview_shortx;
+            case "hotspot": return R.drawable.cc_preview_hotspot;
+            case "link": return R.drawable.cc_icon_link;
             case "search": return R.drawable.cc_icon_search;
-            case "gps": case "location": return R.drawable.cc_icon_gps_fixed;
+            case "gps": return R.drawable.cc_icon_gps_fixed;
             case "nfc": return R.drawable.cc_icon_nfc;
-            case "controls": case "control:device-center": case "control:device-controls": return R.drawable.cc_preview_devices;
+            case "controls": return R.drawable.cc_preview_controls;
+            case "googlehome": return R.drawable.cc_preview_devices;
+            case "googlepay": return R.drawable.cc_preview_contactless;
+            case "uwb_shp": return R.drawable.cc_preview_point_connect;
             case "satellite": return R.drawable.cc_preview_satellite;
             case "autobrightness": return R.drawable.cc_preview_brightness_auto;
             case "screenlock": return R.drawable.cc_preview_lock;
-            case "night": return R.drawable.cc_preview_night;
+            case "night": return R.drawable.cc_preview_theme;
+            case "dark": return R.drawable.cc_preview_dark;
+            case "papermode": return R.drawable.cc_preview_reading;
+            case "dtmdtm": return R.drawable.cc_preview_desktop;
+            case "scanner": return R.drawable.cc_preview_scan;
+            case "qr_code_scanner": return R.drawable.cc_preview_qr_scan;
+            case "aisubtitles": return R.drawable.cc_preview_captions;
+            case "aitranslate": return R.drawable.cc_preview_translate;
+            case "voicetrans": return R.drawable.cc_preview_conversation;
+            case "freeformhang": return R.drawable.cc_preview_mini_window;
             case "sync": return R.drawable.cc_preview_sync;
             case "vibrate": return R.drawable.cc_preview_vibrate;
+            case "dolbyatomssound": return R.drawable.cc_preview_spatial_audio;
+            case "work": return R.drawable.cc_preview_work;
+            case "hearingassisttile": return R.drawable.cc_preview_listening;
+            case "hearing_devices": return R.drawable.cc_preview_hearing_aid;
+            case "taskmanager": return R.drawable.cc_preview_tasks;
+            case "camerahandle": return R.drawable.cc_preview_camera_grip;
+            case "carsickness": return R.drawable.cc_preview_motion_cues;
+            case "cameratoggle": return R.drawable.cc_preview_camera;
+            case "mictoggle": return R.drawable.cc_preview_mic;
+            case "alarm": return R.drawable.status_icon_alarm;
+            case "record_issue": return R.drawable.cc_preview_issue;
+            case "notes": return R.drawable.cc_preview_notes;
+            case "inversion": return R.drawable.cc_preview_invert;
+            case "reduce_brightness": return R.drawable.cc_preview_dim;
+            case "onehanded": return R.drawable.cc_preview_one_handed;
+            case "color_correction": return R.drawable.cc_preview_color_correction;
+            case "dream": return R.drawable.cc_preview_screensaver;
+            case "font_scaling": return R.drawable.cc_preview_font_size;
             case "edit": return R.drawable.cc_preview_edit;
             case "settings": return R.drawable.cc_preview_settings;
             case "wallet": return R.drawable.cc_preview_wallet;
-            case "control:brightness": case "control:slider": return R.drawable.cc_icon_wb_sunny;
-            case "control:volume": return R.drawable.cc_icon_volume_up;
-            case "control:media": return R.drawable.cc_icon_play_arrow;
-            // Missing artwork is represented as a generic service, never as a "more" action.
-            default: return R.drawable.cc_preview_app_service;
+            case ControlCenterComponentSpec.BRIGHTNESS: return R.drawable.cc_icon_wb_sunny;
+            case ControlCenterComponentSpec.SLIDER: return R.drawable.cc_preview_sliders;
+            case ControlCenterComponentSpec.VOLUME: return R.drawable.cc_icon_volume_up;
+            case ControlCenterComponentSpec.MEDIA: return R.drawable.cc_icon_play_arrow;
+            case ControlCenterComponentSpec.DEVICE_CENTER: return R.drawable.cc_preview_device_center;
+            case ControlCenterComponentSpec.DEVICE_CONTROLS: return R.drawable.cc_preview_home_controls;
+            case ControlCenterComponentSpec.FIVE_G: case "custom_5g": return R.drawable.cc_preview_five_g;
+            case ControlCenterComponentSpec.QS_CARD: return R.drawable.cc_preview_card;
+            default: return ControlCenterComponentSpec.isSpecial(value)
+                    ? R.drawable.cc_preview_component : R.drawable.cc_preview_app_service;
         }
     }
 

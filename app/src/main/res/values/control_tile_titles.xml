@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_title_vowifi1">WLAN 通话（SIM 1）</string>
+    <string name="cc_title_vowifi2">WLAN 通话（SIM 2）</string>
+    <string name="cc_title_googlehome">谷歌智能家居</string>
+    <string name="cc_title_googlepay">谷歌支付</string>
+    <string name="cc_title_desktop">工作台</string>
+    <string name="cc_title_scanner">扫一扫</string>
+    <string name="cc_title_uwb">一指连</string>
+    <string name="cc_title_interpret">同声传译</string>
+    <string name="cc_title_conversation">对话翻译</string>
+    <string name="cc_title_floating_window">迷你小窗</string>
+    <string name="cc_title_dolby">杜比全景声</string>
+    <string name="cc_title_work">工作应用</string>
+    <string name="cc_title_hearing_assist">耳机辅助收听</string>
+    <string name="cc_title_active_apps">运行中的应用</string>
+    <string name="cc_title_camera_grip">手柄充电</string>
+    <string name="cc_title_motion_relief">晕车缓解</string>
+    <string name="cc_title_cast">投放</string>
+    <string name="cc_title_saver">省流模式</string>
+    <string name="cc_title_camera_access">摄像头使用权限</string>
+    <string name="cc_title_mic_access">麦克风使用权限</string>
+    <string name="cc_title_alarm">闹钟</string>
+    <string name="cc_title_dark_theme">深色主题</string>
+    <string name="cc_title_qr_scanner">二维码扫描器</string>
+    <string name="cc_title_record_issue">录制问题</string>
+    <string name="cc_title_notes">记事</string>
+    <string name="cc_title_inversion">颜色反转</string>
+    <string name="cc_title_reduce_brightness">极暗</string>
+    <string name="cc_title_one_handed">单手模式</string>
+    <string name="cc_title_color_correction">色彩校正</string>
+    <string name="cc_title_screen_saver">屏保</string>
+    <string name="cc_title_font_size">字体大小</string>
+    <string name="cc_title_hearing_devices">助听装置</string>
+    <string name="cc_title_wireless_power">无线反向充电</string>
+    <string name="cc_title_reading">护眼模式</string>
+    <string name="cc_title_mishare">小米互传</string>
+    <string name="cc_title_milink">投屏</string>
+    <string name="cc_title_shortx_2">ShortX 磁贴 2</string>
+</resources>

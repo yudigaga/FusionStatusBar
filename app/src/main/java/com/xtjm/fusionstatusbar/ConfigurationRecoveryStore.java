@@ -46,7 +46,8 @@ final class ConfigurationRecoveryStore {
             JSONObject backups = read(recoveryFile);
             String active = FusionConfigStore.restoreToken(configFile);
             if (active.isEmpty() || !backups.has(active)) return new FusionConfigStore.WriteResult(false, current, "no_restore_backup");
-            FusionConfig before = ConfigurationBackupCodec.decode(backups.getJSONObject(active).toString().getBytes(StandardCharsets.UTF_8));
+            FusionConfig before = ConfigurationBackupCodec.decode(
+                    backups.getJSONObject(active).toString().getBytes(StandardCharsets.UTF_8), true);
             // No backup uses the new epoch, so retries after a successful undo cannot toggle back.
             return FusionConfigStore.write(configFile, before, fallback, UUID.randomUUID().toString());
         } catch (IOException | JSONException | RuntimeException error) {

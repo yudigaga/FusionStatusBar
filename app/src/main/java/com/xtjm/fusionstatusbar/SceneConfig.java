@@ -101,6 +101,7 @@ final class SceneConfig {
             LayoutPresetStore.Preset preset = panel == null ? null : base.scenes.presets.get(panel.presetId);
             if (preset != null && base.controlCenter.enabled) {
                 value = value.withControlCenter(preset.config.withEnabled(true)
+                        .withSampleGlassBackdrop(base.controlCenter.sampleGlassBackdrop)
                         .withSystemSurfaces(base.controlCenter.systemSurfaces));
             }
             return value.revision == base.revision ? value : value.withRevision(base.revision);

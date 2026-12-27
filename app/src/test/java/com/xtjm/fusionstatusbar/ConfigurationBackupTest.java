@@ -16,6 +16,53 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {33, 34, 35})
 public class ConfigurationBackupTest {
+    @Test public void refractionSurvivesPresetsAndBackupsWithoutTransferringConsent() throws Exception {
+        var settings = ControlCenterConfig.defaults().withSurface(ControlCenterSurface.SOFT_GLASS).withRefractionPercent(0)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withRefractionPercent(150)
+                .withSurface(ControlCenterSurface.ADAPTIVE_GLASS).withRefractionPercent(80);
+        var local = settings.withSampleGlassBackdrop(true);
+        JSONObject config = new JSONObject(new String(ConfigurationBackupCodec.encode(
+                FusionConfig.defaults().withControlCenter(local)), StandardCharsets.UTF_8)).getJSONObject("config");
+        assertTrue(ControlCenterEditorSession.sameConfig(settings, decode(config.toString()).controlCenter));
+        var store = new LayoutPresetStore(new MemoryFile());
+        store.save("Glass", local, false);
+        assertTrue(ControlCenterEditorSession.sameConfig(settings, store.list().get(0).config));
+        config.put(ControlCenterConfig.KEY_ADAPTIVE_REFRACTION_PERCENT, 201);
+        assertThrows(IOException.class, () -> decode(config.toString()));
+        config.remove(ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT);
+        config.remove(ControlCenterConfig.KEY_HIGHLIGHT_REFRACTION_PERCENT);
+        config.remove(ControlCenterConfig.KEY_ADAPTIVE_REFRACTION_PERCENT);
+        var legacy = decode(config.toString()).controlCenter;
+        assertEquals(100, legacy.refractionPercent());
+        assertEquals(100, legacy.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).refractionPercent());
+        assertEquals(100, legacy.withSurface(ControlCenterSurface.SOFT_GLASS).refractionPercent());
+    }
+
+    @Test public void samplingConsentIsLocalToPublishedSettingsAndTheirUndoSnapshot() throws Exception {
+        var center = ControlCenterConfig.defaults().withEnabled(true).withSampleGlassBackdrop(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withBlur(50, 60, 70).withGlobalBorder(true, 2);
+        var source = FusionConfig.defaults().withControlCenter(center);
+        var file = new MemoryFile();
+        var recovery = new MemoryFile();
+        assertTrue(FusionConfigStore.write(file, source, FusionConfig.defaults()).success);
+        assertTrue(FusionConfigStore.read(file, FusionConfig.defaults()).controlCenter.sampleGlassBackdrop);
+        String key = ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP;
+        JSONObject backup = new JSONObject(new String(ConfigurationBackupCodec.encode(source), StandardCharsets.UTF_8));
+        JSONObject config = backup.getJSONObject("config");
+        assertFalse(config.has(key));
+        assertFalse(decode(backup.toString()).controlCenter.sampleGlassBackdrop);
+        config.put(key, true);
+        var imported = decode(backup.toString());
+        assertFalse(imported.controlCenter.sampleGlassBackdrop);
+        JSONObject preset = ConfigurationBackupCodec.configJson(center);
+        assertFalse(preset.has(key));
+        assertFalse(ConfigurationBackupCodec.controlCenterFromJson(preset.put(key, true)).sampleGlassBackdrop);
+        var result = ConfigurationRecoveryStore.restore(file, recovery, imported, FusionConfig.defaults());
+        assertTrue(result.success);
+        assertFalse(result.config.controlCenter.sampleGlassBackdrop);
+        assertTrue(ConfigurationRecoveryStore.undo(file, recovery, FusionConfig.defaults()).config.controlCenter.sampleGlassBackdrop);
+    }
+
     @Test public void networkVerticalOffsetsRoundTripAndPreviousSchemaSixBackupDefaultsToZero() throws Exception {
         FusionConfig source = FusionConfig.defaults().withFusionWifiOffsetYPercent(-6)
                 .withFusionMobileOffsetYPercent(11).withFusionContentScale(FusionContentConfig.NETWORK, 125);

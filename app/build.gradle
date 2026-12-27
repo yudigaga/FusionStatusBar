@@ -10,8 +10,9 @@ android {
         applicationId "io.github.yudigaga.fusionstatusbar"
         minSdk 33
         targetSdk 35
-        versionCode 254
-        versionName "0.5.40"
+        versionCode 260
+        versionName "0.5.46"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {

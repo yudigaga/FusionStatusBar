@@ -27,29 +27,34 @@ public class ControlCenterGlassSoftEdgeRegressionTest {
 
     @After public void clear() { ControlCenterMaterials.clearForTest(); }
 
-    @Test public void genericCanvasAndSystemMenusUseTheSameAutomaticGlassEdgeInBothThemes() {
+    @Test public void genericCanvasAndSystemMenusUseTheSameGlassEdgeInBothThemes() {
+        assertMatchingGlassEdge(ControlCenterSurface.SOFT_GLASS);
+        assertMatchingGlassEdge(ControlCenterSurface.HIGHLIGHT_GLASS);
+        assertMatchingGlassEdge(ControlCenterSurface.ADAPTIVE_GLASS);
+    }
+
+    private static void assertMatchingGlassEdge(ControlCenterSurface style) {
         for (boolean night : new boolean[] {false, true}) {
             Context context = context(night);
             QSCardItemView qs = new QSCardItemView(context);
             FrameLayout systemMenu = new FrameLayout(context);
             configure(qs); configure(systemMenu);
             ControlCenterConfig config = ControlCenterConfig.defaults().withEnabled(true)
-                    .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withCornerRadius(24)
+                    .withSurface(style).withCornerRadius(24)
                     .withGlobalBorder(false, 1).withBlur(100, 100, 100);
             try {
-                // Exercise the shared Canvas profile directly; automatic QS material ownership now falls back on UNKNOWN.
-                ((GradientDrawable) qs.getBackground()).setColor(night ? 0xc03c4149 : 0x18ffffff);
-                ControlCenterSoftGlass.apply(qs, ControlCenterSurface.HIGHLIGHT_GLASS, true, 100);
+                ((GradientDrawable) qs.getBackground()).setColor(style.resolve(context).color);
+                ControlCenterSoftGlass.apply(qs, style, true, 100);
                 SystemSurfaceStyle.apply(systemMenu, config, true);
                 Bitmap qsImage = draw(qs), systemMenuImage = draw(systemMenu);
                 try {
                     assertEquals("The comparison must use the same material body", qsImage.getPixel(90, 90),
                             systemMenuImage.getPixel(90, 90));
                     for (int depth = 0; depth <= 7; depth++) {
-                        assertEquals("Generic Canvas and system menu top reflection must share one profile at night=" + night
+                        assertEquals(style + " top reflection at night=" + night
                                         + " depth=" + depth,
                                 qsImage.getPixel(WIDTH / 2, depth), systemMenuImage.getPixel(WIDTH / 2, depth));
-                        assertEquals("Generic Canvas and system menu side reflection must share one profile at night=" + night
+                        assertEquals(style + " side reflection at night=" + night
                                         + " depth=" + depth,
                                 qsImage.getPixel(depth, HEIGHT / 2), systemMenuImage.getPixel(depth, HEIGHT / 2));
                     }

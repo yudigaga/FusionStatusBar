@@ -89,8 +89,7 @@ final class SystemSurfaceStyle {
         // This background is also wrapped by NotificationSurfaceHooks. Keep its
         // reflection inside the drawable so actual-height clipping and fade apply.
         ControlCenterSoftGlass.apply(view, false, 0);
-        if (config.surface == ControlCenterSurface.HIGHLIGHT_GLASS) watchTheme(view);
-        else releaseTheme(view);
+        updateTheme(view);
         if (SURFACES.get(view) != state || state.revision != revision) return;
         updateNative(view, state);
         view.invalidate();
@@ -98,6 +97,13 @@ final class SystemSurfaceStyle {
 
     static void applyTrack(View view, ControlCenterConfig config, boolean enabled) {
         apply(view, config, enabled, true);
+    }
+
+    static void setVolumeTrackCovered(View slider, boolean covered) {
+        if (slider.getBackground() instanceof SurfaceDrawable surface && surface.volumeTrackCovered != covered) {
+            surface.volumeTrackCovered = covered;
+            surface.invalidateSelf();
+        }
     }
 
     static boolean isApplied(View view) { return SURFACES.containsKey(view); }
@@ -151,6 +157,7 @@ final class SystemSurfaceStyle {
         if (view == null) return;
         State state = SURFACES.remove(view);
         if (state == null) return;
+        ControlCenterLiquidGlass.stopTracking(view);
         Drawable external = view.getBackground();
         boolean preserveExternal = state.notification && !ownsBackground(external, state.material.get())
                 && HostDrawableGraph.inspect(external) == HostDrawableGraph.Result.UNKNOWN;
@@ -158,7 +165,7 @@ final class SystemSurfaceStyle {
             captureHostBackground(view, state);
         }
         ControlCenterSoftGlass.apply(view, false, 0);
-        releaseTheme(view);
+        updateTheme(view);
         int left = view.getPaddingLeft(), top = view.getPaddingTop();
         int right = view.getPaddingRight(), bottom = view.getPaddingBottom();
         Drawable original = originalBackground(view, state);
@@ -176,13 +183,7 @@ final class SystemSurfaceStyle {
 
     static void applyContent(View root, ControlCenterConfig config, boolean enabled) {
         if (root == null) return;
-        if (enabled && config.surface == ControlCenterSurface.HIGHLIGHT_GLASS)
-            watchTheme(root).contentConfig = config;
-        else {
-            ThemeState theme = THEMES.get(root);
-            if (theme != null) theme.contentConfig = null;
-            releaseTheme(root);
-        }
+        updateTheme(root, enabled && config.surface.followsTheme() ? config : null);
         content(root, config, enabled, 0, new int[1]);
     }
 
@@ -397,25 +398,39 @@ final class SystemSurfaceStyle {
         try { action.run(); } finally { APPLYING.set(was); }
     }
 
-    private static ThemeState watchTheme(View view) {
+    private static void updateTheme(View view) {
         ThemeState theme = THEMES.get(view);
+        updateTheme(view, theme == null ? null : theme.contentConfig);
+    }
+
+    // A power slider can own both its background and its labels, released independently.
+    private static void updateTheme(View view, ControlCenterConfig contentConfig) {
+        State state = SURFACES.get(view);
+        ControlCenterSurface background = state == null ? ControlCenterSurface.DEFAULT : state.config.surface;
+        ThemeState theme = THEMES.get(view);
+        if (!background.followsTheme() && contentConfig == null) {
+            if (theme != null) {
+                theme.onViewDetachedFromWindow(view);
+                view.removeOnAttachStateChangeListener(theme);
+                THEMES.remove(view);
+            }
+            return;
+        }
         if (theme == null) {
             theme = new ThemeState(view);
             THEMES.put(view, theme);
             view.addOnAttachStateChangeListener(theme);
             theme.observe(view);
         }
-        return theme;
-    }
-
-    private static void releaseTheme(View view) {
-        ThemeState theme = THEMES.get(view);
-        State surface = SURFACES.get(view);
-        if (theme == null || surface != null && surface.config.surface == ControlCenterSurface.HIGHLIGHT_GLASS
-                || theme.contentConfig != null) return;
-        theme.stopObserving();
-        view.removeOnAttachStateChangeListener(theme);
-        THEMES.remove(view);
+        theme.contentConfig = contentConfig;
+        boolean adaptive = background == ControlCenterSurface.ADAPTIVE_GLASS
+                || contentConfig != null && contentConfig.surface == ControlCenterSurface.ADAPTIVE_GLASS;
+        if (theme.adaptive == adaptive) return;
+        theme.adaptive = adaptive;
+        if (view.isAttachedToWindow()) {
+            if (adaptive) ControlCenterWallpaperTone.watch(view);
+            else ControlCenterWallpaperTone.unwatch(view);
+        }
     }
 
     /** OEM notification/menu views survive theme changes without rebinding their content. */
@@ -425,6 +440,8 @@ final class SystemSurfaceStyle {
         ControlCenterConfig contentConfig;
         WeakReference<ViewTreeObserver> observer = new WeakReference<>(null);
         int nightMode, densityDpi;
+        boolean adaptive;
+        Boolean wallpaperTone;
 
         ThemeState(View view) {
             owner = new WeakReference<>(view);
@@ -436,6 +453,8 @@ final class SystemSurfaceStyle {
         void observe(View view) {
             stopObserving();
             ViewTreeObserver current = view.getViewTreeObserver();
+            // Android merges a detached view's listeners into the window before attachment.
+            current.removeOnPreDrawListener(this);
             observer = new WeakReference<>(current);
             current.addOnPreDrawListener(this);
         }
@@ -448,31 +467,51 @@ final class SystemSurfaceStyle {
 
         @Override public boolean onPreDraw() {
             View view = owner.get();
-            if (view == null) { stopObserving(); return true; }
+            if (view == null) stopObserving();
+            else refresh(view, false);
+            return true;
+        }
+
+        private void refresh(View view, boolean attaching) {
             android.content.res.Configuration configuration = view.getResources().getConfiguration();
             int nextMode = configuration.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
             State state = SURFACES.get(view);
-            if (nightMode == nextMode && densityDpi == configuration.densityDpi) {
+            Boolean nextTone = adaptive ? ControlCenterWallpaperTone.bright() : null;
+            boolean configurationChanged = nightMode != nextMode || densityDpi != configuration.densityDpi;
+            boolean wallpaperChanged = adaptive && (attaching || !java.util.Objects.equals(wallpaperTone, nextTone));
+            if (!configurationChanged && !wallpaperChanged) {
                 SurfaceDrawable material = state == null ? null : state.material.get();
                 if (material != null && material.notificationTone != null
                         && (view.getVisibility() != View.VISIBLE
                             || !ownsBackground(view.getBackground(), material)
                             || material.contrastCarrier.get() != nativeBackground(view)))
                     NotificationSurfaceHooks.refreshContrast(view);
-                return true;
+                return;
             }
             nightMode = nextMode;
             densityDpi = configuration.densityDpi;
-            if (state != null) {
+            wallpaperTone = nextTone;
+            if (state != null && configurationChanged) {
                 apply(view, state.config, true, state.track, state.notification);
                 if (state.notification) NotificationSurfaceHooks.refreshContrast(view);
+            } else if (state != null && state.config.surface == ControlCenterSurface.ADAPTIVE_GLASS
+                    && ownsBackground(view.getBackground(), state.material.get())) {
+                // The drawable resolves the new tone when drawn. Keep the host blur untouched.
+                view.getBackground().invalidateSelf();
             }
-            if (contentConfig != null) content(view, contentConfig, true, 0, new int[1]);
-            return true;
+            if (contentConfig != null && (configurationChanged || contentConfig.surface == ControlCenterSurface.ADAPTIVE_GLASS))
+                content(view, contentConfig, true, 0, new int[1]);
         }
 
-        @Override public void onViewAttachedToWindow(View view) { observe(view); onPreDraw(); }
-        @Override public void onViewDetachedFromWindow(View view) { stopObserving(); }
+        @Override public void onViewAttachedToWindow(View view) {
+            observe(view);
+            if (adaptive) ControlCenterWallpaperTone.watch(view);
+            refresh(view, true);
+        }
+        @Override public void onViewDetachedFromWindow(View view) {
+            stopObserving();
+            if (adaptive) ControlCenterWallpaperTone.unwatch(view);
+        }
     }
 
     private static final class State {
@@ -595,8 +634,10 @@ final class SystemSurfaceStyle {
         private float density;
         private int strength, alpha = 255;
         private boolean notificationFallback, followNativeBackground, notification;
+        private boolean volumeTrackCovered;
         private ColorFilter colorFilter;
         private ControlCenterSoftGlass.GlassDrawable reflection;
+        private ControlCenterLiquidGlass lens;
         private WeakReference<Drawable> contrastCarrier = new WeakReference<>(null);
         private NotificationGlassContrast.Tone notificationTone;
 
@@ -625,11 +666,15 @@ final class SystemSurfaceStyle {
         }
 
         private void updateReflection(View view) {
-            if (config.surface == ControlCenterSurface.HIGHLIGHT_GLASS
+            if (config.surface.hasSoftGlassReflection()
                     && (!notificationFallback || notificationTone != null)) {
                 if (reflection == null) reflection = new ControlCenterSoftGlass.GlassDrawable(view);
                 reflection.configureBackground(view, strength, config.surface);
             } else reflection = null;
+            if (reflection == null || strength == 0 || config.refractionPercent() == 0) {
+                lens = null;
+                ControlCenterLiquidGlass.stopTracking(view);
+            }
         }
 
         boolean nativeContent() {
@@ -637,6 +682,7 @@ final class SystemSurfaceStyle {
         }
 
         @Override public void draw(Canvas canvas) {
+            if (volumeTrackCovered) return;
             bounds.set(getBounds());
             if (bounds.isEmpty()) return;
             View view = owner.get();
@@ -666,6 +712,11 @@ final class SystemSurfaceStyle {
             path.addRoundRect(bounds, radius, radius, Path.Direction.CW);
             int save = canvas.save();
             canvas.clipPath(path);
+            float refraction = ControlCenterLiquidGlass.strength(strength, config.refractionPercent());
+            if (view != null && refraction > 0 && reflection != null && (!notificationFallback || readableGlass)) {
+                if (lens == null) lens = new ControlCenterLiquidGlass();
+                lens.drawBackground(canvas, view, getBounds(), radius, config.surface, refraction, borderOpacity);
+            }
             if (readableGlass) {
                 int tint = notificationTone.tint;
                 paint.setStyle(Paint.Style.FILL);
@@ -704,13 +755,6 @@ final class SystemSurfaceStyle {
                 reflection.setAlpha(notificationFallback ? Math.round(borderOpacity * 255f) : alpha);
                 reflection.setColorFilter(colorFilter);
                 reflection.drawRoundRect(canvas, getBounds(), radius);
-            } else if (surface == ControlCenterSurface.SOFT_GLASS) {
-                bounds.set(getBounds());
-                bounds.inset(density / 2f, density / 2f);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(density);
-                paint.setColor(ControlCenterMaterials.color(0x70ffffff, Math.round(opacity * 100)));
-                canvas.drawRoundRect(bounds, radius, radius, paint);
             }
         }
 

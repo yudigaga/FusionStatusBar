@@ -131,7 +131,7 @@ public class ControlCenterUnknownBlurFallbackTest {
         for (int state : new int[] {1, 2}) {
             tile.state = state;
             ControlCenterMaterials.syncTileView(tile, automatic(30), true);
-            ControlCenterMaterials.applyTileBacking(backing, tile, automatic(30));
+            ControlCenterMaterials.applyTileBacking(backing, tile, automatic(30), ControlCenterMaterials.Layer.CARD);
             assertEquals(1, icon.viewMode); assertEquals(2, icon.backgroundMode); assertEquals(180, icon.radius);
             assertEquals(state == 2 ? 0x4df8f9fb : 0x07ffffff,
                     fill.getColor().getDefaultColor());

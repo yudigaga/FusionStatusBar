@@ -85,6 +85,28 @@ public class ControlCenterGridEditorShapeTest {
         assertEquals(editor.getChildAt(0).getMeasuredHeight(), surface.getMeasuredHeight());
         assertTrue(surface.getLeft() > 0);
     }
+    @Test public void wideCircleAndFiveGUseTileStrengthWhileWideCapsuleUsesCardStrength() {
+        ControlCenterGridEditor editor = editor();
+        editor.setCells(5, Arrays.asList(
+                cell("wifi", "wifi", ControlCenterLayoutPlan.Shape.CIRCLE, 0, 0, 2, 1, false, false, 0, null, false),
+                cell("bt", "bt", ControlCenterLayoutPlan.Shape.CAPSULE, 0, 2, 2, 1, false, false, 0, null, false),
+                cell("5g", ControlCenterComponentSpec.FIVE_G, ControlCenterLayoutPlan.Shape.CIRCLE,
+                        0, 4, 1, 1, false, false, 0, null, false)));
+        layout(editor);
+        for (ControlCenterSurface style : new ControlCenterSurface[] {ControlCenterSurface.SOFT_GLASS,
+                ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
+            editor.setSurface(style);
+            editor.setMaterialStrength(0, 100);
+            assertEquals(255, material(surface(editor, 0)).getAlpha());
+            assertEquals(0, material(surface(editor, 1)).getAlpha());
+            assertEquals(255, material(surface(editor, 2)).getAlpha());
+            assertEquals(ControlCenterCardView.ACTIVE_SURFACE, material(surface(editor, 2)).getColor().getDefaultColor());
+            editor.setMaterialStrength(100, 0);
+            assertEquals(0, material(surface(editor, 0)).getAlpha());
+            assertEquals(255, material(surface(editor, 1)).getAlpha());
+            assertEquals(0, material(surface(editor, 2)).getAlpha());
+        }
+    }
     @Test public void capsuleRadiusIsHalfTheShortEdge() {
         ControlCenterGridEditor editor = editor();
         editor.setCells(4, Collections.singletonList(simple("wifi", "wifi",

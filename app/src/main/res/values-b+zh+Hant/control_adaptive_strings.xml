@@ -15,4 +15,8 @@
     <string name="cc_media_summary">未播放時收合音樂卡片，播放時恢復原位</string>
     <string name="cc_adaptive_glass">自適應玻璃（隨桌布）</string>
     <string name="cc_media_preview">預覽未播放時的佈局</string>
+    <string name="cc_sample_glass_backdrop">展開時取樣背景</string>
+    <string name="cc_sample_glass_backdrop_summary">僅用於玻璃折射。每次展開控制中心時，以低解析度取樣一次下層應用程式畫面，排除受保護內容。在記憶體中模糊處理，收合即清除。</string>
+    <string name="cc_refraction_strength">折射強度</string>
+    <string name="cc_refraction_strength_summary" formatted="false">每款玻璃分別儲存。設為 0% 只會關閉折射。</string>
 </resources>

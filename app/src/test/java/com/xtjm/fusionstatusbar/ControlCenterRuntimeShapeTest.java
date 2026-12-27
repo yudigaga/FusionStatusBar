@@ -265,6 +265,73 @@ public class ControlCenterRuntimeShapeTest {
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void singleNativeCardCarriesItsGlassAndBorderThroughPressAndRelease() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        var grid = grid(activity, 12);
+        QSCardItemView card = new QSCardItemView(activity);
+        grid.addTile(card, ControlCenterLayoutPlan.Item.tile("bt", 1, 0, 2, 1)
+                .withShape(ControlCenterLayoutPlan.Shape.CAPSULE, 0), 0);
+        var settings = ControlCenterConfig.defaults().withEnabled(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withGlobalBorder(true, 3);
+        grid.applyMaterials(settings);
+        layout(grid);
+        var original = draw(grid);
+        int mid = card.getHeight() / 2;
+        assertTrue(Color.alpha(original.getPixel(card.getLeft() + 1, mid)) > 0);
+        card.setPivotX(0f);
+        card.setPivotY(card.getHeight());
+        card.setScaleX(.8f);
+        card.setScaleY(.8f);
+        var scaled = draw(grid);
+        assertEquals(0, Color.alpha(scaled.getPixel(card.getRight() - 1, mid)));
+        assertTrue(Color.alpha(scaled.getPixel(card.getLeft() + Math.round(.8f * card.getWidth()) - 1,
+                Math.round(.6f * card.getHeight()))) > 0);
+        scaled.recycle();
+        card.setScaleX(1f);
+        card.setScaleY(1f);
+        card.setTranslationX(-16f);
+        var moved = draw(grid);
+        assertTrue(Color.alpha(moved.getPixel(card.getLeft() - 15, mid)) > 0);
+        assertEquals(0, Color.alpha(moved.getPixel(card.getRight() - 1, mid)));
+        moved.recycle();
+        card.setTranslationX(0f);
+        card.setRotationX(5f);
+        card.setRotationY(5f);
+        ControlCenterMaterials.registerRoot(card, settings);
+        var tilted = draw(grid);
+        float[] edge = {card.getWidth() - 1.5f, mid};
+        card.getMatrix().mapPoints(edge);
+        assertTrue(Color.alpha(tilted.getPixel(card.getLeft() + (int) edge[0], (int) edge[1])) > 0);
+        assertEquals(5f, card.getRotationX(), 0f);
+        assertEquals(5f, card.getRotationY(), 0f);
+        tilted.recycle();
+        card.setRotationX(0f);
+        card.setRotationY(0f);
+        card.resetPivot();
+        var released = draw(grid);
+        assertTrue(original.sameAs(released));
+        released.recycle();
+        card.setAlpha(0f);
+        var faded = draw(grid);
+        assertEquals(0, Color.alpha(faded.getPixel(card.getLeft() + 1, mid)));
+        faded.recycle();
+        card.setAlpha(1f);
+        grid.updateDecorations(settings.withEnabled(false));
+        var disabled = draw(grid);
+        assertEquals(0, Color.alpha(disabled.getPixel(card.getLeft() + 1, mid)));
+        disabled.recycle();
+        grid.updateDecorations(settings);
+        var restored = draw(grid);
+        assertTrue(original.sameAs(restored));
+        restored.recycle();
+        original.recycle();
+        grid.releaseMaterials();
+        var recycled = draw(grid);
+        assertEquals(0, Color.alpha(recycled.getPixel(card.getLeft() + 1, mid)));
+        recycled.recycle();
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void nativeCardBackgroundIsClippedToItsRoundedSlot() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         var grid = grid(activity, 12);

@@ -13,8 +13,10 @@ import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.FrameLayout;
+import android.widget.SeekBar;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -50,6 +52,7 @@ final class SystemMenuHooks {
     private static final Map<Object, Boolean> VOLUME_MENUS = new WeakHashMap<>();
     private static final Map<View, PowerGeometry> POWER_GEOMETRY = new WeakHashMap<>();
     private static final Map<View, ProgressOutline> VOLUME_PROGRESS = new WeakHashMap<>();
+    private static final Map<Object, VolumeTrackLayers> VOLUME_TRACKS = new WeakHashMap<>();
     private static final Set<View> VOLUME_SURFACES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final ThreadLocal<Boolean> REFRESHING = new ThreadLocal<>();
     private static volatile ControlCenterConfig config = ControlCenterConfig.defaults();
@@ -236,6 +239,10 @@ final class SystemMenuHooks {
                     applyVolume(controller);
                 }, "volume refresh");
             }
+            if (!next.systemSurfaces.volumeDialog || !next.surface.hasSoftGlassReflection()) {
+                for (VolumeTrackLayers layers : VOLUME_TRACKS.values()) layers.release();
+                VOLUME_TRACKS.clear();
+            }
             if (!next.systemSurfaces.volumeDialog) {
                 for (View view : new ArrayList<>(VOLUME_SURFACES)) SystemSurfaceStyle.restore(view);
                 VOLUME_SURFACES.clear();
@@ -390,18 +397,112 @@ final class SystemMenuHooks {
     }
 
     private static void applyColumn(Object column) throws Exception {
-        if (column == null || !booleanField(column, "isNeedShowDialog", true)) return;
+        if (column == null) return;
+        if (!booleanField(column, "isNeedShowDialog", true)) {
+            VolumeTrackLayers old = VOLUME_TRACKS.remove(column);
+            if (old != null) old.leaveDialog();
+            return;
+        }
         boolean enabled = config.systemSurfaces.volumeDialog;
-        style(viewField(column, "slider"), enabled, true);
+        View slider = viewField(column, "slider");
         View track = viewField(column, "progressViewBg");
         View progress = viewField(column, "progressView");
+        style(slider, enabled, true);
         style(track, enabled, true);
+        VolumeTrackLayers layers = VOLUME_TRACKS.get(column);
+        boolean paired = enabled && config.surface.hasSoftGlassReflection() && slider instanceof SeekBar
+                && track instanceof ViewGroup && progress != null && progress.getParent() == track;
+        if (layers != null && (!paired || layers.slider.get() != slider || layers.track.get() != track
+                || layers.progress.get() != progress)) {
+            layers.release();
+            VOLUME_TRACKS.remove(column);
+            layers = null;
+        }
+        if (paired) {
+            if (layers == null) {
+                layers = new VolumeTrackLayers(slider, track, progress);
+                VOLUME_TRACKS.put(column, layers);
+            }
+            layers.onPreDraw();
+        }
         if (progress != null && track != null && enabled) {
             float density = progress.getResources().getDisplayMetrics().density;
             insetVolumeProgress(progress, track, config.borderEnabled
                     ? config.borderWidthDp * density : 0f);
         } else if (progress != null) {
             restoreVolumeProgress(progress);
+        }
+    }
+
+    // HyperOS layers a touch SeekBar behind a separate track containing the live level.
+    // Keep the host blur and hit target on both, but paint the shared glass only once.
+    private static final class VolumeTrackLayers implements ViewTreeObserver.OnPreDrawListener,
+            View.OnAttachStateChangeListener {
+        final WeakReference<View> slider, track, progress;
+        private WeakReference<ViewTreeObserver> observer = new WeakReference<>(null);
+        private boolean sharedOnce;
+
+        VolumeTrackLayers(View slider, View track, View progress) {
+            this.slider = new WeakReference<>(slider);
+            this.track = new WeakReference<>(track);
+            this.progress = new WeakReference<>(progress);
+            slider.addOnAttachStateChangeListener(this);
+            if (slider.isAttachedToWindow()) onViewAttachedToWindow(slider);
+        }
+
+        @Override public boolean onPreDraw() {
+            View touch = slider.get(), surface = track.get(), fill = progress.get();
+            if (touch == null || surface == null || fill == null) {
+                release();
+                return true;
+            }
+            boolean shared = fill.getParent() == surface && touch.getParent() != null
+                    && touch.getParent() == surface.getParent()
+                    && touch.getVisibility() == View.VISIBLE && surface.getVisibility() == View.VISIBLE
+                    && touch.getAlpha() > 0 && surface.getAlpha() > 0
+                    && touch.getWidth() > 0 && touch.getHeight() > 0
+                    && touch.getLeft() == surface.getLeft() && touch.getTop() == surface.getTop()
+                    && touch.getRight() == surface.getRight() && touch.getBottom() == surface.getBottom()
+                    && touch.getMatrix().equals(surface.getMatrix())
+                    && surface.getBackground() instanceof SystemSurfaceStyle.SurfaceDrawable glass
+                    && glass.getAlpha() > 0;
+            sharedOnce |= shared;
+            SystemSurfaceStyle.setVolumeTrackCovered(touch, shared);
+            return true;
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            ViewTreeObserver tree = view.getViewTreeObserver();
+            observer = new WeakReference<>(tree);
+            tree.addOnPreDrawListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            releaseObserver();
+            SystemSurfaceStyle.setVolumeTrackCovered(view, false);
+        }
+
+        void leaveDialog() {
+            release();
+            if (!sharedOnce) return;
+            style(slider.get(), false, true);
+            style(track.get(), false, true);
+            restoreVolumeProgress(progress.get());
+        }
+
+        void release() {
+            releaseObserver();
+            View touch = slider.get();
+            if (touch != null) {
+                touch.removeOnAttachStateChangeListener(this);
+                SystemSurfaceStyle.setVolumeTrackCovered(touch, false);
+            }
+        }
+
+        private void releaseObserver() {
+            ViewTreeObserver tree = observer.get();
+            if (tree != null && tree.isAlive()) tree.removeOnPreDrawListener(this);
+            observer.clear();
         }
     }
 

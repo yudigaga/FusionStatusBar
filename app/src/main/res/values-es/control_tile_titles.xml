@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_title_googlehome">Google Home</string>
+    <string name="cc_title_googlepay">Google Pay</string>
+    <string name="cc_title_vowifi1">Llamadas Wi-Fi (SIM 1)</string>
+    <string name="cc_title_vowifi2">Llamadas Wi-Fi (SIM 2)</string>
+    <string name="cc_title_desktop">Estación de trabajo</string>
+    <string name="cc_title_scanner">Escáner</string>
+    <string name="cc_title_uwb">Xiaomi Magic Control</string>
+    <string name="cc_title_interpret">Interpretación simultánea</string>
+    <string name="cc_title_conversation">Traducción de conversaciones</string>
+    <string name="cc_title_floating_window">Ventanas flotantes</string>
+    <string name="cc_title_dolby">Dolby Atmos</string>
+    <string name="cc_title_work">Aplicaciones de trabajo</string>
+    <string name="cc_title_hearing_assist">Escucha asistida con auriculares</string>
+    <string name="cc_title_active_apps">Aplicaciones activas</string>
+    <string name="cc_title_camera_grip">Cargar mediante la empuñadura</string>
+    <string name="cc_title_motion_relief">Alivio del mareo por movimiento</string>
+    <string name="cc_title_cast">Enviar pantalla</string>
+    <string name="cc_title_saver">Ahorro de datos</string>
+    <string name="cc_title_camera_access">Acceso a la cámara</string>
+    <string name="cc_title_mic_access">Acceso al micrófono</string>
+    <string name="cc_title_alarm">Alarma</string>
+    <string name="cc_title_dark_theme">Tema oscuro</string>
+    <string name="cc_title_qr_scanner">Escáner de códigos QR</string>
+    <string name="cc_title_record_issue">Registrar problema</string>
+    <string name="cc_title_notes">Notas</string>
+    <string name="cc_title_inversion">Inversión de colores</string>
+    <string name="cc_title_reduce_brightness">Atenuación extra</string>
+    <string name="cc_title_one_handed">Modo a una mano</string>
+    <string name="cc_title_color_correction">Corrección del color</string>
+    <string name="cc_title_screen_saver">Salvapantallas</string>
+    <string name="cc_title_font_size">Tamaño de fuente</string>
+    <string name="cc_title_hearing_devices">Dispositivos auditivos</string>
+    <string name="cc_title_wireless_power">Carga inalámbrica inversa</string>
+    <string name="cc_title_reading">Modo lectura</string>
+    <string name="cc_title_mishare">Mi Share</string>
+    <string name="cc_title_milink">Duplicar pantalla</string>
+    <string name="cc_title_shortx_2">Botón 2 de ShortX</string>
+</resources>

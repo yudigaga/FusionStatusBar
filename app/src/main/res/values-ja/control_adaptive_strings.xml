@@ -15,4 +15,8 @@
     <string name="cc_media_summary">再生していない間はカードを隠し、再生が始まると元の位置に戻します。</string>
     <string name="cc_adaptive_glass">壁紙に合わせたガラス</string>
     <string name="cc_media_preview">停止中の配置をプレビュー</string>
+    <string name="cc_sample_glass_backdrop">展開時に背景をサンプリング</string>
+    <string name="cc_sample_glass_backdrop_summary">ガラスの屈折にのみ使用します。コントロールセンターを開くたびに、保護されたコンテンツを除き、背後のアプリ画面を低解像度で一度だけ取得します。メモリ内でぼかし、閉じると消去します。</string>
+    <string name="cc_refraction_strength">屈折の強さ</string>
+    <string name="cc_refraction_strength_summary" formatted="false">ガラスの種類ごとに保存します。0% にすると屈折のみオフになります。</string>
 </resources>

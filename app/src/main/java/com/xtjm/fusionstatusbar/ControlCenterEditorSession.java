@@ -109,7 +109,9 @@ final class ControlCenterEditorSession {
     }
 
     boolean loadPreset(ControlCenterConfig next, boolean compactMode) {
-        if (next == null || (sameConfig(draft, next) && compact == compactMode)) return false;
+        if (next == null) return false;
+        next = next.withSampleGlassBackdrop(draft.sampleGlassBackdrop);
+        if (sameConfig(draft, next) && compact == compactMode) return false;
         undo.push(state());
         while (undo.size() > MAX_HISTORY) undo.removeLast();
         redo.clear();

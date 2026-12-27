@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -12,6 +13,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.animation.DecelerateInterpolator;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import java.util.ArrayList;
@@ -107,7 +109,13 @@ final class ControlCenterGridEditor extends ViewGroup {
     private int columns = 4, rows = 1, gap, rowHeight, radius, cellWidth;
     private int regionScale = 100;
     private int cardStrength = 100, tileStrength = 100;
+    private int refractionPercent = ControlCenterConfig.DEFAULT_REFRACTION_PERCENT;
     private ControlCenterSurface surface = ControlCenterSurface.DEFAULT;
+    private View glassBackdrop;
+    private final Matrix glassPosition = new Matrix();
+    private final Matrix positionProbe = new Matrix();
+    private final ViewTreeObserver.OnPreDrawListener glassMotion = this::refreshGlassPosition;
+    private ViewTreeObserver glassObserver;
     private boolean globalBorderEnabled;
     private int globalBorderWidthDp = 1;
     private boolean snapGuides;
@@ -160,8 +168,13 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     void setMaterialStrength(int card, int tile) {
+        boolean changed = cardStrength != card || tileStrength != tile;
         cardStrength = card; tileStrength = tile;
         for (EditorItemHost host : hosts) host.card.setMaterialStrength(card, tile);
+        if (changed && surface.hasSoftGlassReflection()) {
+            observeGlassMotion();
+            invalidate();
+        }
     }
 
     void setSurface(ControlCenterSurface next) {
@@ -169,7 +182,60 @@ final class ControlCenterGridEditor extends ViewGroup {
         if (isAttachedToWindow() && surface == ControlCenterSurface.ADAPTIVE_GLASS)
             ControlCenterWallpaperTone.watch(this);
         else ControlCenterWallpaperTone.unwatch(this);
+        observeGlassMotion();
         refreshGlassTone();
+    }
+
+    void setRefractionPercent(int value) {
+        if (value == refractionPercent) return;
+        refractionPercent = value;
+        if (value == 0) for (EditorItemHost host : hosts) host.card.releaseRefraction();
+        observeGlassMotion();
+        invalidate();
+    }
+
+    void setGlassBackdrop(View backdrop) {
+        if (glassBackdrop == backdrop) return;
+        glassBackdrop = backdrop;
+        for (EditorItemHost host : hosts) host.card.releaseRefraction();
+        invalidate();
+    }
+
+    private boolean refracting() {
+        return refractionPercent > 0 && surface.hasSoftGlassReflection() && (cardStrength > 0 || tileStrength > 0);
+    }
+
+    private void observeGlassMotion() {
+        ViewTreeObserver next = isAttachedToWindow() && refracting() ? getViewTreeObserver() : null;
+        if (glassObserver == next) return;
+        stopGlassMotion();
+        glassObserver = next;
+        if (next != null) next.addOnPreDrawListener(glassMotion);
+    }
+
+    private void stopGlassMotion() {
+        ControlCenterLiquidGlass.stopTracking(this);
+        if (glassObserver != null && glassObserver.isAlive()) glassObserver.removeOnPreDrawListener(glassMotion);
+        glassObserver = null;
+    }
+
+    // Scrolling and property animations can move a card without re-recording the editor's display list.
+    private boolean refreshGlassPosition() {
+        positionProbe.reset();
+        transformMatrixToGlobal(positionProbe);
+        if (glassBackdrop != null) glassBackdrop.transformMatrixToLocal(positionProbe);
+        boolean changed = !positionProbe.equals(glassPosition);
+        if (changed) glassPosition.set(positionProbe);
+        for (int i = 0; i < hosts.size(); i++) {
+            EditorItemHost host = hosts.get(i);
+            positionProbe.setConcat(host.getMatrix(), host.card.getMatrix());
+            if (!positionProbe.equals(host.glassPosition)) {
+                host.glassPosition.set(positionProbe);
+                changed = true;
+            }
+        }
+        if (changed) invalidate();
+        return true;
     }
 
     void refreshGlassTone() {
@@ -301,6 +367,7 @@ final class ControlCenterGridEditor extends ViewGroup {
     private final class EditorItemHost extends FrameLayout {
         private Cell cell;
         private final ControlCenterCardView card;
+        private final Matrix glassPosition = new Matrix();
         private String panel;
         private float panelWidth;
         private float fromX = Float.NaN, fromY, fromWidth, fromHeight;
@@ -359,7 +426,7 @@ final class ControlCenterGridEditor extends ViewGroup {
             card.bind(new ControlCenterCardView.Model(next.firstSpec, next.secondSpec,
                     next.firstLabel, next.secondLabel, next.horizontalPair,
                     capturedActive(next.firstStyle, next.firstSpec), capturedActive(next.secondStyle, next.secondSpec),
-                    next.width > next.height, next.shape,
+                    ControlCenterLayoutPlan.isCardTile(next.width, next.height, next.shape), next.shape,
                     next.cornerRadius > 0 ? dp(next.cornerRadius) : radius, 100,
                     next.firstStyle, next.secondStyle));
             card.setMaterialStrength(cardStrength, tileStrength);
@@ -565,6 +632,7 @@ final class ControlCenterGridEditor extends ViewGroup {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        observeGlassMotion();
         if (surface == ControlCenterSurface.ADAPTIVE_GLASS) {
             ControlCenterWallpaperTone.watch(this);
             refreshGlassTone();
@@ -572,9 +640,13 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     @Override protected void onDetachedFromWindow() {
+        stopGlassMotion();
         ControlCenterWallpaperTone.unwatch(this);
         finishEditing();
-        for (EditorItemHost host : hosts) host.stopAnimations();
+        for (EditorItemHost host : hosts) {
+            host.card.releaseRefraction();
+            host.stopAnimations();
+        }
         super.onDetachedFromWindow();
     }
     @Override protected void onVisibilityChanged(View changedView, int visibility) {
@@ -602,6 +674,12 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     @Override protected void dispatchDraw(Canvas canvas) {
+        if (refracting()) {
+            for (int i = 0; i < hosts.size(); i++) {
+                EditorItemHost host = hosts.get(i);
+                host.card.drawRefraction(canvas, this, host.getAlpha(), glassBackdrop, refractionPercent);
+            }
+        }
         super.dispatchDraw(canvas);
         if (!snapGuides || phase != Phase.DRAG || !moved || !validPlacement) return;
         paint.setStyle(Paint.Style.STROKE);

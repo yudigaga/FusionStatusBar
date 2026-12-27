@@ -64,12 +64,41 @@ final class ControlCenterSurfaceShape {
         else setRoundRect(radius, null);
     }
 
-    /** Draw a band inward from the same exact contour, without re-resolving OEM geometry. */
-    void drawInside(Canvas canvas, Paint paint, float offset) {
-        boolean previous = clipStroke;
-        clipStroke = true;
-        try { draw(canvas, paint, offset); }
-        finally { clipStroke = previous; }
+    boolean drawHighlight(Canvas canvas, Paint paint, ControlCenterGlassHighlight highlight,
+            ControlCenterSurface style) {
+        float width = geometryRight - geometryLeft, height = geometryBottom - geometryTop;
+        if (geometryKind == OVAL && width != height) return false;
+        if (geometryKind == CORNER_RADII) {
+            float limit = Math.min(width, height) * .5f;
+            for (int i = 0; i < geometryRadii.length; i += 2)
+                if (geometryRadii[i] != geometryRadii[i + 1] || geometryRadii[i] > limit) return false;
+        }
+        // An OEM outline can have a different curvature even with identical bounding boxes.
+        if (geometryKind == NATIVE_PATH || geometryKind == NONE) return false;
+        return highlight.draw(canvas, path, paint, style, geometryVersion,
+                geometryLeft, geometryTop, geometryRight, geometryBottom,
+                geometryKind == OVAL ? width * .5f : geometryRadius,
+                geometryKind == CORNER_RADII ? geometryRadii : null);
+    }
+
+    /** Clip once for the whole reflection. Only the inner half of each stroke is visible. */
+    void drawInside(Canvas canvas, Paint paint, float[] widths, float[] opacity) {
+        if (path.isEmpty()) return;
+        int saved = canvas.save();
+        float width = paint.getStrokeWidth();
+        int alpha = paint.getAlpha();
+        try {
+            canvas.clipPath(path);
+            for (int i = 0; i < widths.length; i++) {
+                paint.setStrokeWidth(2f * width * widths[i]);
+                paint.setAlpha(Math.round(alpha * opacity[i]));
+                drawPath(canvas, paint);
+            }
+        } finally {
+            paint.setStrokeWidth(width);
+            paint.setAlpha(alpha);
+            canvas.restoreToCount(saved);
+        }
     }
 
     /** Native paths retain their exact contour; offset their stroke with a clipped edge band. */

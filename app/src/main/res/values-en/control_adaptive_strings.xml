@@ -15,4 +15,8 @@
     <string name="cc_media_summary">Hide the media card when playback stops and restore it when playback starts.</string>
     <string name="cc_adaptive_glass">Adaptive glass (wallpaper)</string>
     <string name="cc_media_preview">Preview idle layout</string>
+    <string name="cc_sample_glass_backdrop">Sample background on opening</string>
+    <string name="cc_sample_glass_backdrop_summary">For glass refraction only. Each time Control Center opens, it samples the app underneath once at low resolution, excluding protected content. The sample is blurred in memory and cleared when you close the panel.</string>
+    <string name="cc_refraction_strength">Refraction strength</string>
+    <string name="cc_refraction_strength_summary" formatted="false">Saved separately for each glass style. Setting this to 0% turns off only refraction.</string>
 </resources>

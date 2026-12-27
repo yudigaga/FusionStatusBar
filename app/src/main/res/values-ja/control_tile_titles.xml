@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_title_googlehome">Google Home</string>
+    <string name="cc_title_googlepay">Google Pay</string>
+    <string name="cc_title_vowifi1">Wi-Fi 通話（SIM 1）</string>
+    <string name="cc_title_vowifi2">Wi-Fi 通話（SIM 2）</string>
+    <string name="cc_title_desktop">ワークステーション</string>
+    <string name="cc_title_scanner">スキャナー</string>
+    <string name="cc_title_uwb">Xiaomi マジックコントロール</string>
+    <string name="cc_title_interpret">同時通訳</string>
+    <string name="cc_title_conversation">会話翻訳</string>
+    <string name="cc_title_floating_window">フローティングウィンドウ</string>
+    <string name="cc_title_dolby">Dolby Atmos</string>
+    <string name="cc_title_work">仕事用アプリ</string>
+    <string name="cc_title_hearing_assist">ライブインイヤーモニター</string>
+    <string name="cc_title_active_apps">実行中のアプリ</string>
+    <string name="cc_title_camera_grip">グリップで充電</string>
+    <string name="cc_title_motion_relief">乗り物酔いの緩和</string>
+    <string name="cc_title_cast">キャスト</string>
+    <string name="cc_title_saver">データセーバー</string>
+    <string name="cc_title_camera_access">カメラへのアクセス</string>
+    <string name="cc_title_mic_access">マイクへのアクセス</string>
+    <string name="cc_title_alarm">アラーム</string>
+    <string name="cc_title_dark_theme">ダークテーマ</string>
+    <string name="cc_title_qr_scanner">QR コード スキャナ</string>
+    <string name="cc_title_record_issue">問題を記録</string>
+    <string name="cc_title_notes">メモ</string>
+    <string name="cc_title_inversion">色反転</string>
+    <string name="cc_title_reduce_brightness">さらに輝度を下げる</string>
+    <string name="cc_title_one_handed">片手モード</string>
+    <string name="cc_title_color_correction">色補正</string>
+    <string name="cc_title_screen_saver">スクリーン セーバー</string>
+    <string name="cc_title_font_size">フォントサイズ</string>
+    <string name="cc_title_hearing_devices">補聴デバイス</string>
+    <string name="cc_title_wireless_power">リバースワイヤレス充電</string>
+    <string name="cc_title_reading">読書モード</string>
+    <string name="cc_title_mishare">Mi Share</string>
+    <string name="cc_title_milink">画面ミラーリング</string>
+    <string name="cc_title_shortx_2">ShortX タイル 2</string>
+</resources>

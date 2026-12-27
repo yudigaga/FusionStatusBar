@@ -10,6 +10,34 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {33, 34, 35})
 public class RuntimeConfigDiffTest {
+    @Test public void onlyActiveRefractionStrengthRefreshesTheRenderedMaterials() {
+        var current = ControlCenterConfig.defaults().withEnabled(true).withSurface(ControlCenterSurface.ADAPTIVE_GLASS);
+        var base = FusionConfig.defaults().withControlCenter(current);
+        var other = current.withSurface(ControlCenterSurface.SOFT_GLASS).withRefractionPercent(30)
+                .withSurface(current.surface);
+        var inactive = RuntimeConfigDiff.between(base, base.withControlCenter(other));
+        assertFalse(inactive.controlCenter());
+        assertFalse(RuntimeConfigDiff.materialsChanged(current, other));
+        var changed = other.withRefractionPercent(0);
+        var active = RuntimeConfigDiff.between(base, base.withControlCenter(changed));
+        assertTrue(active.controlCenterMaterials);
+        assertTrue(RuntimeConfigDiff.materialsChanged(current, changed));
+        assertFalse(active.controlCenterLayout);
+        assertTrue(active.systemMenus);
+        assertTrue(active.notificationSurfaces);
+    }
+
+    @Test public void backdropConsentUpdatesOnlyControlCenterMaterials() {
+        var original = FusionConfig.defaults();
+        var next = original.withControlCenter(original.controlCenter.withSampleGlassBackdrop(true));
+        var diff = RuntimeConfigDiff.between(original, next);
+        assertTrue(diff.controlCenterMaterials);
+        assertTrue(RuntimeConfigDiff.materialsChanged(next.controlCenter, original.controlCenter));
+        assertFalse(diff.controlCenterLayout);
+        assertFalse(diff.systemMenus);
+        assertFalse(diff.notificationSurfaces);
+    }
+
     @Test public void fusionContentOrderAndSizeRefreshOnlyTheStatusBar() {
         for (FusionConfig changed : new FusionConfig[] {
                 FusionConfig.defaults().withFusionContentPosition(FusionContentConfig.SIGNAL, FusionContentConfig.TOP),

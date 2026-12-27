@@ -71,11 +71,14 @@ final class ControlCenterCardView extends FrameLayout {
     private Model model;
     private ControlCenterSurface containerSurface = ControlCenterSurface.DEFAULT;
     private int cardStrength = 100, tileStrength = 100;
+    private int refractionStrength;
+    private ControlCenterLiquidGlass refraction;
     private boolean borderEnabled;
     private int borderWidthDp = 1;
     private final java.util.Map<GradientDrawable, Integer> nativeColors = new java.util.IdentityHashMap<>();
 
     void setSurface(ControlCenterSurface next) {
+        if (containerSurface != next) releaseRefraction();
         containerSurface = next == null ? ControlCenterSurface.DEFAULT : next;
         setMaterialStrength(cardStrength, tileStrength);
         applyGlobalBorder();
@@ -100,11 +103,14 @@ final class ControlCenterCardView extends FrameLayout {
         cardStrength = card; tileStrength = tile;
         if (model == null) return;
         tintPreviewSurface(surface);
-        boolean cardSurface = model.large || model.paired || ControlCenterComponentSpec.isSpecial(model.spec)
-                || model.spec.startsWith("group:");
+        boolean cardSurface = !ControlCenterComponentSpec.FIVE_G.equals(model.spec)
+                && (model.large || model.paired || ControlCenterComponentSpec.isSpecial(model.spec)
+                || model.spec.startsWith("group:"));
         int strength = cardSurface ? card : tile;
         ControlCenterSurface resolvedSurface = containerSurface.resolve(getContext());
         boolean glass = resolvedSurface.hasSoftGlassReflection();
+        refractionStrength = glass ? strength : 0;
+        if (refractionStrength <= 0) releaseRefraction();
         material.setAlpha(Math.round(255f * strength / 100));
         View content = surface.getChildCount() == 0 ? null : surface.getChildAt(0);
         boolean groupSurface = content instanceof ControlCenterGroupView;
@@ -146,6 +152,18 @@ final class ControlCenterCardView extends FrameLayout {
         }
     }
 
+    void drawRefraction(Canvas canvas, View editor, float opacity, View backdrop, int refractionPercent) {
+        if (refractionStrength <= 0) return;
+        View target = surface.getChildAt(0) instanceof ControlCenterGroupView group ? group : surface;
+        float radius = model.shape == ControlCenterLayoutPlan.Shape.RECTANGLE
+                ? material.getCornerRadius() : Math.min(target.getWidth(), target.getHeight()) / 2f;
+        if (refraction == null) refraction = new ControlCenterLiquidGlass();
+        refraction.draw(canvas, editor, target, radius, containerSurface,
+                ControlCenterLiquidGlass.strength(refractionStrength, refractionPercent), opacity, backdrop);
+    }
+
+    void releaseRefraction() { refraction = null; }
+
     private void tintPreviewSurface(View view) {
         if (!(view.getBackground() instanceof GradientDrawable background)) return;
         if (!nativeColors.containsKey(background)) {
@@ -157,7 +175,8 @@ final class ControlCenterCardView extends FrameLayout {
         int tint = view == surface && model.spec.startsWith("group:") ? Color.TRANSPARENT
                 : resolvedSurface == ControlCenterSurface.DEFAULT ? nativeColors.get(background)
                 : resolvedSurface.stateColor(view == surface
-                        ? model.active && !model.paired && !ControlCenterComponentSpec.isSpecial(model.spec)
+                        ? model.active && !model.paired && (ControlCenterComponentSpec.FIVE_G.equals(model.spec)
+                                || !ControlCenterComponentSpec.isSpecial(model.spec))
                         : nativeColors.get(background) == ACTIVE_SURFACE);
         background.setColor(tint);
     }
@@ -209,9 +228,7 @@ final class ControlCenterCardView extends FrameLayout {
         model = next;
         nativeColors.clear();
         surface.removeAllViews();
-        material.setColor(ControlCenterComponentSpec.FIVE_G.equals(next.spec)
-                ? containerSurface.resolve(getContext()).stateColor(next.active)
-                : !next.paired && next.active ? ACTIVE_SURFACE : INACTIVE_SURFACE);
+        material.setColor(!next.paired && next.active ? ACTIVE_SURFACE : INACTIVE_SURFACE);
         material.setShape(next.shape == ControlCenterLayoutPlan.Shape.CIRCLE
                 ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
         if (next.paired) {
@@ -263,7 +280,8 @@ final class ControlCenterCardView extends FrameLayout {
         if (ControlCenterComponentSpec.MEDIA.equalsIgnoreCase(spec)) return new MediaPreview(getContext());
         if (ControlCenterComponentSpec.isSpecial(spec)) return new ComponentCardPreview(getContext(), label);
         return new ControlCenterPreviewTile(getContext(), spec,
-                captured != null && !captured.label.isEmpty() ? captured.label : label,
+                captured != null && ControlCenterTileTitles.isTitle(ControlCenterConfig.canonicalSpec(spec), captured.label)
+                        ? captured.label : label,
                 captured != null && !captured.subtitle.isEmpty() ? captured.subtitle : active ? tr(R.string.ui_control_card_enabled) : tr(R.string.ui_control_card_disabled),
                 large ? ControlCenterPreviewTile.MODE_LARGE : ControlCenterPreviewTile.MODE_CIRCLE,
                 active, 0, model.scale, false, captured == null ? null : captured.icon);

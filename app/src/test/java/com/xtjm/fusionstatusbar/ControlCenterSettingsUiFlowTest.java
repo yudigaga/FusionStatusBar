@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Switch;
@@ -225,7 +226,7 @@ public class ControlCenterSettingsUiFlowTest {
         assertTrue(dialog.isShowing());
         View dialogContent = dialog.getWindow().getDecorView();
         assertTrue(texts(dialogContent, "磁贴风格").isEmpty());
-        for (String label : new String[] {"画布列数", "隐藏日期", "隐藏运营商", "全局容器背景", "全局描边", "描边粗细", "内容缩放", "默认圆角", "项目间距", "背景模糊", "卡片模糊", "磁贴模糊"}) {
+        for (String label : new String[] {"画布列数", "隐藏日期", "隐藏运营商", "全局容器背景", "折射强度", "全局描边", "描边粗细", "内容缩放", "默认圆角", "项目间距", "背景模糊", "卡片模糊", "磁贴模糊"}) {
             assertEquals(label, 1, texts(dialogContent, label).size());
         }
         assertEquals(0, texts(page, "控制中心设置").size());
@@ -269,6 +270,71 @@ public class ControlCenterSettingsUiFlowTest {
         assertTrue(activity.editorSession().canUndo());
         assertTrue(activity.editorSession().undo());
         assertEquals(ControlCenterSurface.DEFAULT, activity.editorSession().draft().surface);
+    }
+
+    @Test public void refractionSliderFollowsEachGlassStyleWithoutChangingSamplingOrAddingHistory() throws Exception {
+        LinearLayout page = launch();
+        findDescription(page, "布局与外观").performClick();
+        View root = latestDialog().getWindow().getDecorView();
+        var styles = (SettingsChoiceSelector) findDescription(root, "全局容器背景");
+        View row = (View) texts(root, "折射强度").get(0).getParent().getParent();
+        var slider = (MiuixControls.Range) findSeekBar(row);
+        assertFalse(slider.isEnabled());
+        assertEquals(200, slider.getMax());
+        int changes = historyCount();
+        ControlCenterSurface[] glass = {ControlCenterSurface.SOFT_GLASS, ControlCenterSurface.HIGHLIGHT_GLASS,
+                ControlCenterSurface.ADAPTIVE_GLASS};
+        int[] amounts = {0, 200, 73};
+        for (int i = 0; i < glass.length; i++) {
+            styles.optionView(glass[i].ordinal()).performClick();
+            assertEquals(++changes, historyCount());
+            assertTrue(slider.isEnabled());
+            assertEquals(100, slider.getValue());
+            assertEquals(1, texts(row, "100%").size());
+            slider.changeFromUi(amounts[i]);
+            assertEquals(++changes, historyCount());
+            assertEquals(amounts[i], activity.editorSession().draft().refractionPercent());
+            assertFalse(activity.editorSession().draft().sampleGlassBackdrop);
+        }
+        styles.optionView(ControlCenterSurface.ICE.ordinal()).performClick();
+        assertFalse(slider.isEnabled());
+        slider.changeFromUi(50);
+        assertEquals(++changes, historyCount());
+        for (int i = 0; i < glass.length; i++) {
+            styles.optionView(glass[i].ordinal()).performClick();
+            assertEquals(++changes, historyCount());
+            assertEquals(amounts[i], slider.getValue());
+            assertEquals(1, texts(row, amounts[i] + "%").size());
+            assertEquals(amounts[i], activity.editorSession().draft().refractionPercent());
+            assertEquals(100, FusionConfigStore.read(activity).controlCenter.withSurface(glass[i]).refractionPercent());
+        }
+    }
+
+    @Test public void backdropSamplingRequiresAnExplicitGlassDraftEdit() throws Exception {
+        LinearLayout page = launch();
+        findDescription(page, "布局与外观").performClick();
+        View root = latestDialog().getWindow().getDecorView();
+        var styles = (SettingsChoiceSelector) findDescription(root, "全局容器背景");
+        ViewGroup row = (ViewGroup) texts(root, "展开时采样背景").get(0).getParent().getParent();
+        Switch sample = (Switch) row.getChildAt(1);
+        assertFalse(sample.isEnabled());
+        assertFalse(sample.isChecked());
+        for (ControlCenterSurface style : new ControlCenterSurface[] {
+                ControlCenterSurface.SOFT_GLASS, ControlCenterSurface.HIGHLIGHT_GLASS,
+                ControlCenterSurface.ADAPTIVE_GLASS}) {
+            styles.optionView(style.ordinal()).performClick();
+            assertTrue(sample.isEnabled());
+            assertFalse(activity.editorSession().draft().sampleGlassBackdrop);
+        }
+        sample.setChecked(true);
+        assertTrue(activity.editorSession().draft().sampleGlassBackdrop);
+        assertFalse(FusionConfigStore.read(activity).controlCenter.sampleGlassBackdrop);
+        styles.optionView(ControlCenterSurface.ICE.ordinal()).performClick();
+        assertFalse(sample.isEnabled());
+        styles.optionView(ControlCenterSurface.SOFT_GLASS.ordinal()).performClick();
+        assertTrue(sample.isChecked());
+        sample.setChecked(false);
+        assertFalse(activity.editorSession().draft().sampleGlassBackdrop);
     }
 
     @Test public void transparentStylePausesContainerBlurControlsAndGlobalBorderEditsTheDraft() throws Exception {
@@ -357,6 +423,21 @@ public class ControlCenterSettingsUiFlowTest {
         assertTrue(icon instanceof android.graphics.drawable.BitmapDrawable);
         Bitmap bitmap = ((android.graphics.drawable.BitmapDrawable) icon).getBitmap();
         assertEquals(android.graphics.Color.RED, bitmap.getPixel(bitmap.getWidth() / 2, bitmap.getHeight() / 2));
+    }
+
+    @Test public void choosingALocalizedHostTilePreservesItsSpecInTheDraft() throws Exception {
+        launch();
+        String stored = FusionConfigStore.read(activity).controlCenter.layoutPlan;
+        @SuppressWarnings("unchecked")
+        var catalog = (List<String>) field("controlCenterNativeCatalog");
+        catalog.addAll(List.of("dtmdtm", "uwb_shp", "camerahandle", "hearingassisttile"));
+        Dialog add = openTileChoices();
+        for (String title : List.of("工作台", "一指连", "手柄充电", "耳机辅助收听"))
+            assertTrue(choiceIndex(add, title) >= 0);
+        int index = choiceIndex(add, "一指连");
+        choiceList(add).performItemClick(null, index, index);
+        assertEquals("uwb_shp", draftPlan().regular.items.get(0).firstSpec);
+        assertEquals(stored, FusionConfigStore.read(activity).controlCenter.layoutPlan);
     }
 
     @Test public void pairTileChoicesKeepApplicationAndSystemIconsAtTheSameFixedSize() throws Exception {
@@ -621,9 +702,84 @@ public class ControlCenterSettingsUiFlowTest {
         assertEquals(1, draftPlan().compact.items.get(0).x);
     }
 
+    @Test public void contentScaleSliderUpdatesTheEditorAndFollowsWallpaperUndo() throws Exception {
+        var editor = prepareOverlayPlan(false);
+        var parent = editor.getParent();
+        findDescription(activity.getWindow().getDecorView(), "布局与外观").performClick();
+        Dialog settings = latestDialog();
+        View row = (View) texts(settings.getWindow().getDecorView(), "内容缩放").get(0).getParent().getParent();
+        SeekBar slider = findSeekBar(row);
+        for (int percent : new int[] {70, 130}) {
+            slider.setProgress(percent - 70);
+            Shadows.shadowOf(slider).getOnSeekBarChangeListener().onProgressChanged(slider, percent - 70, true);
+            assertEditorScale(editor, percent / 100f);
+        }
+        settings.dismiss();
+        compose.waitForIdle();
+        texts(activity.getWindow().getDecorView(), "壁纸画布").get(0).performClick();
+        assertNotSame(parent, editor.getParent());
+        assertEditorScale(editor, 1.3f);
+        View workspace = findDescription(activity.getWindow().getDecorView(), "控制中心编辑画布");
+        texts(workspace, "撤销").get(0).performClick();
+        assertEditorScale(editor, .7f);
+        texts(workspace, "返回设置").get(0).performClick();
+        assertEditorRestored(editor, parent);
+        assertEditorScale(editor, .7f);
+        assertEquals(100, FusionConfigStore.read(activity).controlCenter.tileScale);
+    }
+
+    @Test public void foldedAndLandscapePreviewsReserveTheScaledCanvasHeight() throws Exception {
+        launch();
+        var mode = new ControlCenterLayoutPlan.Mode(4, List.of(
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.MEDIA, 0, 0, 2, 2),
+                ControlCenterLayoutPlan.Item.tile("wifi", 0, 2, 1, 1),
+                ControlCenterLayoutPlan.Item.tile("bt", 2, 0, 1, 1)));
+        String plan = ControlCenterLayoutPlan.of(mode, mode).forPublication(false).encode();
+        activity.updateControlCenterDraft(activity.editorSession().draft().withEnabled(true)
+                .withLayoutPlan(plan).withLandscapePlan(plan).withCollapseMedia(true).withTileScale(70));
+        ((Button) field("mediaPreviewButton")).performClick();
+        Dialog folded = latestDialog();
+        assertEquals(1, checkPreviewScales(folded.getWindow().getDecorView(), .7f));
+        folded.dismiss();
+        compose.waitForIdle();
+        activity.updateControlCenterDraft(activity.editorSession().draft().withTileScale(130));
+        ((Button) field("landscapeCanvasButton")).performClick();
+        ((Button) field("landscapePreviewButton")).performClick();
+        Dialog landscape = latestDialog();
+        assertEquals(2, checkPreviewScales(landscape.getWindow().getDecorView(), 1.3f));
+        landscape.dismiss();
+    }
+
+    private static int checkPreviewScales(View view, float scale) {
+        if (view instanceof ControlCenterGridEditor editor) {
+            assertEditorScale(editor, scale);
+            return 1;
+        }
+        int count = 0;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) count += checkPreviewScales(group.getChildAt(i), scale);
+        }
+        return count;
+    }
+
+    private static void assertEditorScale(ControlCenterGridEditor editor, float scale) {
+        var viewport = (ControlCenterScaleViewport) editor.getParent().getParent();
+        viewport.measure(View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        viewport.layout(0, 0, 360, viewport.getMeasuredHeight());
+        assertEquals(scale, editor.getScaleX(), 0f);
+        assertEquals(scale, editor.getScaleY(), 0f);
+        assertEquals(Math.round(editor.getMeasuredHeight() * scale), viewport.getMeasuredHeight());
+    }
+
+    private void assertEditorRestored(ControlCenterGridEditor editor, ViewParent parent) throws Exception {
+        assertSame(parent, editor.getParent());
+        assertSame(field("controlCenterGridPanel"), parent.getParent().getParent());
+    }
+
     @Test public void wallpaperWorkspaceBackRestoresEditorAndDoesNotSave() throws Exception {
         ControlCenterGridEditor editor = prepareOverlayPlan(false);
-        Object parent = editor.getParent();
+        var parent = editor.getParent();
         String before = activity.editorSession().draft().layoutPlan;
         String persisted = FusionConfigStore.read(activity).controlCenter.layoutPlan;
         texts(activity.getWindow().getDecorView(), "壁纸画布").get(0).performClick();
@@ -633,13 +789,14 @@ public class ControlCenterSettingsUiFlowTest {
         activity.onBackPressed();
         assertFalse(workspace.isOpen());
         assertFalse(activity.isFinishing());
-        assertSame(parent, editor.getParent());
+        assertEditorRestored(editor, parent);
         assertEquals(before, activity.editorSession().draft().layoutPlan);
         assertEquals(persisted, FusionConfigStore.read(activity).controlCenter.layoutPlan);
         assertEquals(0, historyCount());
     }
     @Test public void wallpaperWorkspaceReusesDraftActionsAndUndo() throws Exception {
         ControlCenterGridEditor editor = prepareOverlayPlan(false);
+        var parent = editor.getParent();
         String before = activity.editorSession().draft().layoutPlan;
         String persisted = FusionConfigStore.read(activity).controlCenter.layoutPlan;
         texts(activity.getWindow().getDecorView(), "壁纸画布").get(0).performClick();
@@ -652,26 +809,28 @@ public class ControlCenterSettingsUiFlowTest {
         texts(workspace, "撤销").get(0).performClick();
         assertEquals(before, activity.editorSession().draft().layoutPlan);
         texts(workspace, "返回设置").get(0).performClick();
-        assertSame(field("controlCenterGridPanel"), editor.getParent());
+        assertEditorRestored(editor, parent);
         assertEquals(persisted, FusionConfigStore.read(activity).controlCenter.layoutPlan);
     }
     @Test public void wallpaperWorkspacePauseRestoresPageAndClearsSelection() throws Exception {
         ControlCenterGridEditor editor = prepareOverlayPlan(false);
+        var parent = editor.getParent();
         texts(activity.getWindow().getDecorView(), "壁纸画布").get(0).performClick();
         layoutEditor(editor);
         editor.getChildAt(0).performLongClick();
         controller.pause();
         assertFalse(((ControlCenterWallpaperWorkspace) field("controlCenterWallpaperWorkspace")).isOpen());
-        assertSame(field("controlCenterGridPanel"), editor.getParent());
+        assertEditorRestored(editor, parent);
         assertNull(findDescription(editor, "移除项目"));
         controller.resume();
     }
     @Test public void wallpaperWorkspaceStateSaveRestoresOriginalHierarchy() throws Exception {
         ControlCenterGridEditor editor = prepareOverlayPlan(false);
+        var parent = editor.getParent();
         texts(activity.getWindow().getDecorView(), "壁纸画布").get(0).performClick();
         activity.onSaveInstanceState(new android.os.Bundle());
         assertFalse(((ControlCenterWallpaperWorkspace) field("controlCenterWallpaperWorkspace")).isOpen());
-        assertSame(field("controlCenterGridPanel"), editor.getParent());
+        assertEditorRestored(editor, parent);
     }
 
     @Test public void wallpaperWorkspaceRemovesActualSettingsRootEvenAfterDraftRefresh() throws Exception {

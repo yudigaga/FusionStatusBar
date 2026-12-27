@@ -48,7 +48,10 @@ final class ControlCenterWallpaperWorkspace {
 
     void setBackgroundStrength(int value) {
         if (workspace != null && workspace.getBackground() != null) {
-            workspace.getBackground().mutate().setAlpha(Math.round(255f * Math.max(0, Math.min(100, value)) / 100));
+            int alpha = Math.round(255f * Math.max(0, Math.min(100, value)) / 100);
+            if (workspace.getBackground().getAlpha() == alpha) return;
+            workspace.getBackground().mutate().setAlpha(alpha);
+            editor.invalidate();
         }
     }
 
@@ -105,6 +108,7 @@ final class ControlCenterWallpaperWorkspace {
         addButton(actions, tr(R.string.ui_control_workspace_return_settings), this::close);
         workspace.addView(actions, new LinearLayout.LayoutParams(-1, -2));
         content.addView(workspace, new ViewGroup.LayoutParams(-1, -1));
+        editor.setGlassBackdrop(workspace);
         workspace.requestApplyInsets();
         // The bundled image is already blurred and opaque. No live-wallpaper surface
         // or transparent-window format transition is needed to display it.
@@ -129,6 +133,7 @@ final class ControlCenterWallpaperWorkspace {
     boolean close() {
         if (!isOpen()) return false;
         removeFirstDrawProbe();
+        editor.setGlassBackdrop(null);
         editor.finishEditing();
         activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
         ((ViewGroup) editor.getParent()).removeView(editor);

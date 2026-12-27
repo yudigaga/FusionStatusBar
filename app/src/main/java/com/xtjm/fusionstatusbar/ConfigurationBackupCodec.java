@@ -28,8 +28,10 @@ final class ConfigurationBackupCodec {
 
     static byte[] encode(FusionConfig config) throws IOException {
         try {
+            JSONObject settings = new JSONObject(FusionConfigStore.encode(config));
+            settings.remove(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP);
             JSONObject document = new JSONObject().put("format", FORMAT).put("version", 1)
-                    .put("config", new JSONObject(FusionConfigStore.encode(config)));
+                    .put("config", settings);
             byte[] bytes = document.toString().getBytes(StandardCharsets.UTF_8);
             if (bytes.length > MAX_BYTES) throw new IOException("backup_too_large");
             return bytes;
@@ -49,6 +51,10 @@ final class ConfigurationBackupCodec {
     }
 
     static FusionConfig decode(byte[] bytes) throws IOException {
+        return decode(bytes, false);
+    }
+
+    static FusionConfig decode(byte[] bytes, boolean localRecovery) throws IOException {
         if (bytes == null || bytes.length == 0 || bytes.length > MAX_BYTES) throw new IOException("invalid_backup_size");
         try {
             JSONObject document = parseObject(strictText(bytes));
@@ -61,24 +67,32 @@ final class ConfigurationBackupCodec {
                 // Earlier releases stored a bare configuration object. Its schema controls migration.
                 config = document;
             }
-            return configFromJson(config, false);
+            return configFromJson(config, false, localRecovery);
         } catch (JSONException | IllegalArgumentException error) { throw new IOException("invalid_backup", error); }
     }
 
     static JSONObject configJson(ControlCenterConfig config) throws JSONException {
         Bundle values = new Bundle();
         config.writeTo(values);
+        values.remove(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP);
+        // Embedded scene presets must keep their canonical JSON when old settings use defaults.
+        for (String key : new String[] {ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT,
+                ControlCenterConfig.KEY_HIGHLIGHT_REFRACTION_PERCENT,
+                ControlCenterConfig.KEY_ADAPTIVE_REFRACTION_PERCENT}) {
+            if (values.getInt(key) == ControlCenterConfig.DEFAULT_REFRACTION_PERCENT) values.remove(key);
+        }
         JSONObject result = new JSONObject();
         for (String key : new java.util.TreeSet<>(values.keySet())) result.put(key, values.get(key));
         return result;
     }
 
     static ControlCenterConfig controlCenterFromJson(JSONObject object) throws IOException {
-        try { return configFromJson(object, true).controlCenter; }
+        try { return configFromJson(object, true, false).controlCenter; }
         catch (JSONException error) { throw new IOException("invalid_preset", error); }
     }
 
-    private static FusionConfig configFromJson(JSONObject object, boolean controlCenterOnly) throws IOException, JSONException {
+    private static FusionConfig configFromJson(JSONObject object, boolean controlCenterOnly,
+            boolean localRecovery) throws IOException, JSONException {
         Bundle expected = FusionConfig.defaults().toBundle();
         if (controlCenterOnly) {
             expected.clear();
@@ -118,6 +132,10 @@ final class ConfigurationBackupCodec {
                     || key.equals(ControlCenterConfig.KEY_LANDSCAPE_SIDES)
                     || key.equals(ControlCenterConfig.KEY_COLLAPSE_MEDIA)
                     || key.equals(ControlCenterConfig.KEY_SNAP_GUIDES)
+                    || key.equals(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP)
+                    || key.equals(ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT)
+                    || key.equals(ControlCenterConfig.KEY_HIGHLIGHT_REFRACTION_PERCENT)
+                    || key.equals(ControlCenterConfig.KEY_ADAPTIVE_REFRACTION_PERCENT)
                     || key.equals(ControlCenterConfig.KEY_SHORTCUT_ACTIONS))) expectedFields--;
         }
         if (current && object.length() != expectedFields) throw new IOException("incomplete_configuration");
@@ -140,7 +158,9 @@ final class ConfigurationBackupCodec {
             else if (type instanceof Long && (value instanceof Integer || value instanceof Long)) values.putLong(key, ((Number) value).longValue());
             else if (type instanceof String && value instanceof String && ((String) value).length() <= 128 * 1024) values.putString(key, (String) value);
             else throw new IOException("invalid_configuration_type");
-            if (!key.equals(FusionConfig.KEY_SCHEMA_VERSION) && !key.equals(FusionConfig.KEY_REVISION)) settings++;
+            // Only the local undo snapshot may restore this device's sampling consent.
+            if (!localRecovery && key.equals(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP)) values.remove(key);
+            else if (!key.equals(FusionConfig.KEY_SCHEMA_VERSION) && !key.equals(FusionConfig.KEY_REVISION)) settings++;
         }
         if (settings == 0) throw new IOException("empty_configuration");
         String layout = values.getString(ControlCenterConfig.KEY_LAYOUT_PLAN, "");

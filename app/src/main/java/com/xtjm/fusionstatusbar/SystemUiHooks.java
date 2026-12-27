@@ -3218,6 +3218,7 @@ public final class SystemUiHooks {
                 FusionActivationStatus.WAITING, "status_bar_refresh_pending");
         if (controlCenterChanged) reportFeature(FusionActivationStatus.FEATURE_CONTROL_CENTER,
                 FusionActivationStatus.WAITING, "control_center_mount_pending");
+        if (controlCenterChanged) ControlCenterBackdrop.settingsChanged(loaded.controlCenter);
         if (changes.controlCenterMaterials) ControlCenterMaterials.refresh(loaded.controlCenter);
         if (controlCenterChanged) {
             ControlCenterLayoutPlan nextPlan = ControlCenterLayoutPlan.decode(
@@ -3398,6 +3399,8 @@ public final class SystemUiHooks {
                 || oldSettings.cardBlur != newSettings.cardBlur
                 || oldSettings.tileBlur != newSettings.tileBlur
                 || oldSettings.surface != newSettings.surface
+                || oldSettings.refractionPercent() != newSettings.refractionPercent()
+                || oldSettings.sampleGlassBackdrop != newSettings.sampleGlassBackdrop
                 || oldSettings.borderEnabled != newSettings.borderEnabled
                 || oldSettings.borderWidthDp != newSettings.borderWidthDp
                 || oldSettings.hideDate != newSettings.hideDate
