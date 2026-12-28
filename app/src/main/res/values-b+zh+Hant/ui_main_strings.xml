@@ -163,4 +163,6 @@
     <string name="ui_main_fed31d5ca1" formatted="false">"實際版面參考  "</string>
     <string name="ui_main_icon_visibility_customization">自訂圖示顯示</string>
     <string name="ui_main_icon_visibility_customization_summary">分別設定系統狀態與互聯裝置</string>
+    <string name="remove_screenshot_restrictions">移除截圖、螢幕錄影和投放限制</string>
+    <string name="remove_screenshot_restrictions_summary">允許在截圖、螢幕錄影和投放畫面時顯示應用程式標記為安全的視窗。需在 LSPosed 勾選系統並重新啟動手機</string>
 </resources>

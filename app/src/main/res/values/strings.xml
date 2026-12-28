@@ -248,7 +248,7 @@
     <string name="fingerprint_quick_open_thaw_failed">解冻失败，请检查权限或应用状态。</string>
     <string name="fingerprint_shell_success">Shell 命令执行成功</string>
     <string name="fingerprint_quick_open_thaw_restricted">当前用户的策略限制解冻应用。</string>
-    <string name="fingerprint_quick_open_delay">弹出延迟</string>
+    <string name="fingerprint_quick_open_delay">解锁后按住时长</string>
     <string name="fingerprint_quick_open_expand">展开动画时长</string>
     <string name="fingerprint_quick_open_test">测试启动</string>
     <string name="fingerprint_quick_open_testing">正在测试…</string>

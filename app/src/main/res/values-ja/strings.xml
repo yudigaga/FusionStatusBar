@@ -248,7 +248,7 @@
     <string name="fingerprint_quick_open_thaw_failed">凍結を解除できませんでした。権限とアプリの状態を確認してください。</string>
     <string name="fingerprint_shell_success">Shell コマンドの実行に成功しました</string>
     <string name="fingerprint_quick_open_thaw_restricted">現在のユーザーのポリシーにより、アプリの凍結を解除できません。</string>
-    <string name="fingerprint_quick_open_delay">表示までの時間</string>
+    <string name="fingerprint_quick_open_delay">ロック解除後の長押し時間</string>
     <string name="fingerprint_quick_open_expand">展開アニメーションの長さ</string>
     <string name="fingerprint_quick_open_test">起動テスト</string>
     <string name="fingerprint_quick_open_testing">テスト中…</string>

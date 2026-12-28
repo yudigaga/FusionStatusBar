@@ -335,8 +335,12 @@ class DesktopComposeUiTest {
         compose.onNodeWithTag("fingerprint_quick_open").performClick()
         val delay = compose.onNodeWithTag("fingerprint_quick_open_delay")
         val expand = compose.onNodeWithTag("fingerprint_quick_open_expand")
-        delay.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        delay.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(400f) }
         expand.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(205f) }
+        val delayInput = compose.onNodeWithTag("fingerprint_quick_open_delay_input")
+        delayInput.assertTextContains("400").performTextReplacement("635")
+        compose.onNodeWithTag("fingerprint_quick_open_expand_input").assertTextContains("205")
+            .performTextReplacement("275")
 
         val slot = compose.onNodeWithTag("fingerprint_quick_open_slot_4")
         val input = compose.onNodeWithTag("fingerprint_quick_open_uri")
@@ -356,8 +360,8 @@ class DesktopComposeUiTest {
         confirm.performClick()
         compose.runOnIdle {
             val saved = FingerprintQuickOpenConfig.read(compose.activity)
-            assertEquals(0, saved.showDelayMs())
-            assertEquals(205, saved.expandDurationMs())
+            assertEquals(635, saved.showDelayMs())
+            assertEquals(275, saved.expandDurationMs())
             assertEquals(FingerprintQuickOpenShell.MEDIA_NEXT.input(), saved.entries()[4].uri())
         }
     }

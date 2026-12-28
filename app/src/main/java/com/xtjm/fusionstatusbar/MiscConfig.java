@@ -13,32 +13,42 @@ public final class MiscConfig {
     static final String KEY_SCHEMA = "misc_schema_version";
     static final String KEY_REMOVE_CHAIN_START_DIALOG = "remove_chain_start_dialog";
     static final String KEY_SCREENSHOT_CLIPBOARD_ENABLED = "screenshot_clipboard_enabled";
+    static final String KEY_REMOVE_SCREENSHOT_RESTRICTIONS = "remove_screenshot_restrictions";
     static final String KEY_SCREEN_ON_TIME_PRECISION = "security_center_screen_on_time_precision_minutes";
     static final int SCHEMA_VERSION = 1;
 
     public final boolean removeChainStartDialog;
     public final boolean screenshotClipboardEnabled;
+    public final boolean removeScreenshotRestrictions;
     public final int screenOnTimePrecisionMinutes;
     private final EnumSet<SecurityCenterFeature> securityFeatures;
 
     private MiscConfig(boolean removeChainStartDialog, boolean screenshotClipboardEnabled,
-            EnumSet<SecurityCenterFeature> securityFeatures, int precision) {
+            boolean removeScreenshotRestrictions, EnumSet<SecurityCenterFeature> securityFeatures, int precision) {
         this.removeChainStartDialog = removeChainStartDialog;
         this.screenshotClipboardEnabled = screenshotClipboardEnabled;
+        this.removeScreenshotRestrictions = removeScreenshotRestrictions;
         this.securityFeatures = securityFeatures.clone();
         this.screenOnTimePrecisionMinutes = Math.max(1, Math.min(60, precision));
     }
 
     public static MiscConfig defaults() {
-        return new MiscConfig(false, false, EnumSet.noneOf(SecurityCenterFeature.class), 1);
+        return new MiscConfig(false, false, false, EnumSet.noneOf(SecurityCenterFeature.class), 1);
     }
 
     public MiscConfig withRemoveChainStartDialog(boolean enabled) {
-        return new MiscConfig(enabled, screenshotClipboardEnabled, securityFeatures, screenOnTimePrecisionMinutes);
+        return new MiscConfig(enabled, screenshotClipboardEnabled, removeScreenshotRestrictions,
+                securityFeatures, screenOnTimePrecisionMinutes);
     }
 
     public MiscConfig withScreenshotClipboardEnabled(boolean enabled) {
-        return new MiscConfig(removeChainStartDialog, enabled, securityFeatures, screenOnTimePrecisionMinutes);
+        return new MiscConfig(removeChainStartDialog, enabled, removeScreenshotRestrictions,
+                securityFeatures, screenOnTimePrecisionMinutes);
+    }
+
+    public MiscConfig withRemoveScreenshotRestrictions(boolean enabled) {
+        return new MiscConfig(removeChainStartDialog, screenshotClipboardEnabled, enabled,
+                securityFeatures, screenOnTimePrecisionMinutes);
     }
 
     public boolean isEnabled(SecurityCenterFeature feature) { return securityFeatures.contains(feature); }
@@ -46,11 +56,13 @@ public final class MiscConfig {
     public MiscConfig withSecurityFeature(SecurityCenterFeature feature, boolean enabled) {
         EnumSet<SecurityCenterFeature> next = securityFeatures.clone();
         if (enabled) next.add(feature); else next.remove(feature);
-        return new MiscConfig(removeChainStartDialog, screenshotClipboardEnabled, next, screenOnTimePrecisionMinutes);
+        return new MiscConfig(removeChainStartDialog, screenshotClipboardEnabled, removeScreenshotRestrictions,
+                next, screenOnTimePrecisionMinutes);
     }
 
     public MiscConfig withScreenOnTimePrecisionMinutes(int precision) {
-        return new MiscConfig(removeChainStartDialog, screenshotClipboardEnabled, securityFeatures, precision);
+        return new MiscConfig(removeChainStartDialog, screenshotClipboardEnabled, removeScreenshotRestrictions,
+                securityFeatures, precision);
     }
 
     public static Uri contentUri() {
@@ -62,6 +74,7 @@ public final class MiscConfig {
         values.putInt(KEY_SCHEMA, SCHEMA_VERSION);
         values.putBoolean(KEY_REMOVE_CHAIN_START_DIALOG, removeChainStartDialog);
         values.putBoolean(KEY_SCREENSHOT_CLIPBOARD_ENABLED, screenshotClipboardEnabled);
+        values.putBoolean(KEY_REMOVE_SCREENSHOT_RESTRICTIONS, removeScreenshotRestrictions);
         for (SecurityCenterFeature feature : SecurityCenterFeature.values())
             values.putBoolean(feature.key(), isEnabled(feature));
         values.putInt(KEY_SCREEN_ON_TIME_PRECISION, screenOnTimePrecisionMinutes);
@@ -77,7 +90,8 @@ public final class MiscConfig {
             if (Boolean.TRUE.equals(values.get(feature.key()))) enabled.add(feature);
         Object precision = values.get(KEY_SCREEN_ON_TIME_PRECISION);
         return new MiscConfig(Boolean.TRUE.equals(values.get(KEY_REMOVE_CHAIN_START_DIALOG)),
-                Boolean.TRUE.equals(values.get(KEY_SCREENSHOT_CLIPBOARD_ENABLED)), enabled,
+                Boolean.TRUE.equals(values.get(KEY_SCREENSHOT_CLIPBOARD_ENABLED)),
+                Boolean.TRUE.equals(values.get(KEY_REMOVE_SCREENSHOT_RESTRICTIONS)), enabled,
                 precision instanceof Integer ? (Integer) precision : 1);
     }
 

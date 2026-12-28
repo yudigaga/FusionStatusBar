@@ -35,6 +35,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private android.widget.Switch hideGestureLineSwitch;
     private android.widget.Switch chainStartSwitch;
     private android.widget.Switch screenshotClipboardSwitch;
+    private android.widget.Switch removeScreenshotRestrictionsSwitch;
     private android.widget.Switch moduleLoggingSwitch;
     private boolean updatingAuxiliarySwitches;
     private android.widget.TextView clockSettingsSummary;
@@ -657,9 +658,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         miscellaneousPage.addView(sectionTitle(getString(R.string.ui_main_9bed17eabd)));
         android.widget.LinearLayout screenshotCard = card();
         miscellaneousPage.addView(screenshotCard, matchWrap());
+        MiscConfig screenshotConfig = MiscConfig.read(this);
         screenshotClipboardSwitch = addSwitch(screenshotCard, getString(R.string.ui_main_10045df8c9),
                 getString(R.string.ui_main_0c1893535c),
-                MiscConfig.read(this).screenshotClipboardEnabled, this::setScreenshotClipboardEnabled);
+                screenshotConfig.screenshotClipboardEnabled, this::setScreenshotClipboardEnabled);
+        removeScreenshotRestrictionsSwitch = addSwitch(screenshotCard,
+                getString(R.string.remove_screenshot_restrictions),
+                getString(R.string.remove_screenshot_restrictions_summary),
+                screenshotConfig.removeScreenshotRestrictions, this::setRemoveScreenshotRestrictions);
         installSecurityCenterOptions(miscellaneousPage);
         android.widget.LinearLayout settingsPage = newPage(root, 5, getString(R.string.ui_main_7debf9cb03));
         settingsPage.addView(sectionTitle(getString(R.string.ui_main_3b3dedd8c5)));
@@ -968,6 +974,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (!MiscConfig.save(this, MiscConfig.read(this).withScreenshotClipboardEnabled(enabled))) {
             updatingAuxiliarySwitches = true;
             screenshotClipboardSwitch.setChecked(!enabled);
+            updatingAuxiliarySwitches = false;
+            Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void setRemoveScreenshotRestrictions(boolean enabled) {
+        if (updatingAuxiliarySwitches) return;
+        if (!MiscConfig.save(this, MiscConfig.read(this).withRemoveScreenshotRestrictions(enabled))) {
+            updatingAuxiliarySwitches = true;
+            removeScreenshotRestrictionsSwitch.setChecked(!enabled);
             updatingAuxiliarySwitches = false;
             Toast.makeText(this, R.string.editor_save_failed, Toast.LENGTH_LONG).show();
         }

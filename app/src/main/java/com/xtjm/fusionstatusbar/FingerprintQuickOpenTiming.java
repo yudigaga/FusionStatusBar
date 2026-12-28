@@ -22,7 +22,7 @@ import java.util.function.Supplier;
 
 final class FingerprintQuickOpenTiming {
     private static final String FOD = "com.miui.keyguard.biometrics.fod.";
-    private static final long FAST_LOADING_DURATION_MS = 80;
+    private static final long HOLD_INDICATOR_MS = 180;
     private static final long NATIVE_MIN_DELAY_MS = 500;
 
     private FingerprintQuickOpenTiming() { }
@@ -82,9 +82,9 @@ final class FingerprintQuickOpenTiming {
                         listener.getDeclaredMethod("onAnimationStart", Animator.class), chain -> {
                             Animator animation = (Animator) chain.getArg(0);
                             if (settings.get() != null && owner.get(chain.getThisObject()) instanceof View view
-                                    && loading.get(view) == animation && animation.getDuration() > FAST_LOADING_DURATION_MS
+                                    && loading.get(view) == animation && animation.getDuration() > HOLD_INDICATOR_MS
                                     && eligible(view)) {
-                                animation.setDuration(FAST_LOADING_DURATION_MS);
+                                animation.setDuration(HOLD_INDICATOR_MS);
                             }
                             return chain.proceed();
                         });
@@ -102,8 +102,8 @@ final class FingerprintQuickOpenTiming {
                         panel.getDeclaredMethod("startShowQuickOpenItemAnimation"), chain -> {
                             Object result = chain.proceed();
                             FingerprintQuickOpenConfig config = settings.get();
-                            if (config == null || config.expandDurationMs() == FingerprintQuickOpenConfig.DEFAULT_EXPAND_DURATION_MS
-                                    || !(chain.getThisObject() instanceof View view) || !eligible(view)) return result;
+                            if (config == null || !(chain.getThisObject() instanceof View view) || !eligible(view))
+                                return result;
                             if (!(first.get(view) instanceof AnimatorSet anchor)
                                     || !(items.get(view) instanceof List<?> nativeItems)) return result;
                             List<View> icons = new ArrayList<>(nativeItems.size());
@@ -143,9 +143,9 @@ final class FingerprintQuickOpenTiming {
         handler.removeCallbacksAndMessages(token);
         if (!handler.hasCallbacks(task)) return;
         long now = SystemClock.uptimeMillis();
-        long deadline = now + delay;
+        long deadline = now + Math.max(delay, FingerprintQuickOpenConfig.MIN_SHOW_DELAY_MS);
         // For a longer delay, move the pending native task before the launcher can run it at 500 ms.
-        long checkAt = delay >= NATIVE_MIN_DELAY_MS ? now : deadline;
+        long checkAt = deadline >= now + NATIVE_MIN_DELAY_MS ? now : deadline;
         handler.postAtTime(new Runnable() {
             @Override public void run() {
                 if (!handler.hasCallbacks(task)) return;

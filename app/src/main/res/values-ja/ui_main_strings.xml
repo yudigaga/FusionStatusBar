@@ -163,5 +163,7 @@
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;実際のレイアウトの参考画像  &quot;</string>
     <string name="ui_main_icon_visibility_customization">アイコン表示をカスタマイズ</string>
     <string name="ui_main_icon_visibility_customization_summary">システム状態と接続デバイスごとに設定</string>
+    <string name="remove_screenshot_restrictions">スクリーンショット・画面録画・キャストの制限を解除</string>
+    <string name="remove_screenshot_restrictions_summary">アプリが保護したウィンドウをスクリーンショット、画面録画、キャストに表示します。LSPosed のシステムスコープを有効にして端末を再起動してください</string>
 </resources>
 

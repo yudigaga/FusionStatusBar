@@ -107,10 +107,7 @@ final class MiscSystemConfigExchange {
             return;
         }
         boolean changed = config.removeChainStartDialog != loaded.removeChainStartDialog;
-        boolean previousScreenshot = config.screenshotClipboardEnabled;
-        config = loaded;
-        persist(context, loaded);
-        ScreenshotClipboardHooks.configChanged(previousScreenshot, loaded.screenshotClipboardEnabled);
+        apply(context, loaded);
         if (changed || retries >= 0) report("system start confirmation config origin=provider enabled="
                 + loaded.removeChainStartDialog);
         retries = -1;
@@ -122,12 +119,18 @@ final class MiscSystemConfigExchange {
                 || !SYSTEM_PACKAGE.equals(intent.getPackage())) return false;
         Bundle values = intent.getExtras();
         if (!MiscConfig.validUpdate(values)) return false;
-        MiscConfig loaded = MiscConfig.fromBundle(values);
-        boolean previousScreenshot = config.screenshotClipboardEnabled;
+        apply(context, MiscConfig.fromBundle(values));
+        return true;
+    }
+
+    private static void apply(Context context, MiscConfig loaded) {
+        MiscConfig previous = config;
         config = loaded;
         persist(context, loaded);
-        ScreenshotClipboardHooks.configChanged(previousScreenshot, loaded.screenshotClipboardEnabled);
-        return true;
+        ScreenshotClipboardHooks.configChanged(previous.screenshotClipboardEnabled, loaded.screenshotClipboardEnabled);
+        if (worker != null && previous.removeScreenshotRestrictions != loaded.removeScreenshotRestrictions) {
+            worker.post(ScreenshotRestrictionHooks::refreshWindows);
+        }
     }
 
     private static void persist(Context context, MiscConfig loaded) {

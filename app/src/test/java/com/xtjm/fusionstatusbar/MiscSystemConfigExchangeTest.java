@@ -61,6 +61,21 @@ public class MiscSystemConfigExchangeTest {
         assertFalse(MiscConfigStore.read(snapshot).screenshotClipboardEnabled);
     }
 
+    @Test public void windowCaptureUpdatesAreIndependentOfClipboardAndRejectMalformedValues() {
+        Context system = systemContext();
+        Intent enabled = update(false).putExtra(MiscConfig.KEY_REMOVE_SCREENSHOT_RESTRICTIONS, true);
+        assertTrue(MiscSystemConfigExchange.receive(system, enabled));
+        assertTrue(MiscSystemConfigExchange.current().removeScreenshotRestrictions);
+        assertTrue(MiscConfigStore.read(snapshot).removeScreenshotRestrictions);
+        assertFalse(MiscSystemConfigExchange.current().screenshotClipboardEnabled);
+        assertFalse(MiscSystemConfigExchange.receive(system,
+                update(false).putExtra(MiscConfig.KEY_REMOVE_SCREENSHOT_RESTRICTIONS, "false")));
+        assertTrue(MiscSystemConfigExchange.current().removeScreenshotRestrictions);
+        assertTrue(MiscSystemConfigExchange.receive(system, update(false)));
+        assertFalse(MiscSystemConfigExchange.current().removeScreenshotRestrictions);
+        assertFalse(MiscConfigStore.read(snapshot).removeScreenshotRestrictions);
+    }
+
     @Test public void malformedFutureAndWrongDestinationUpdatesPreserveTheSnapshot() {
         Context system = systemContext();
         assertTrue(MiscSystemConfigExchange.receive(system, update(true)));

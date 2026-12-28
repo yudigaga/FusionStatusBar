@@ -248,7 +248,7 @@
     <string name="fingerprint_quick_open_thaw_failed">解凍失敗，請檢查權限或應用程式狀態。</string>
     <string name="fingerprint_shell_success">Shell 指令執行成功</string>
     <string name="fingerprint_quick_open_thaw_restricted">目前使用者的政策限制解凍應用程式。</string>
-    <string name="fingerprint_quick_open_delay">彈出延遲</string>
+    <string name="fingerprint_quick_open_delay">解鎖後按住時間</string>
     <string name="fingerprint_quick_open_expand">展開動畫時間</string>
     <string name="fingerprint_quick_open_test">測試啟動</string>
     <string name="fingerprint_quick_open_testing">測試中…</string>

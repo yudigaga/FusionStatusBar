@@ -163,5 +163,7 @@
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;실제 레이아웃 참고 이미지  &quot;</string>
     <string name="ui_main_icon_visibility_customization">아이콘 표시 사용자 지정</string>
     <string name="ui_main_icon_visibility_customization_summary">시스템 상태와 연결 기기별로 설정</string>
+    <string name="remove_screenshot_restrictions">스크린샷, 화면 녹화 및 전송 제한 해제</string>
+    <string name="remove_screenshot_restrictions_summary">앱이 보호한 창을 스크린샷, 화면 녹화 및 화면 전송에 표시합니다. LSPosed에서 시스템 범위를 선택한 뒤 휴대전화를 다시 시작하세요</string>
 </resources>
 

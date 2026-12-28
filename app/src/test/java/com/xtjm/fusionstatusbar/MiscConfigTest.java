@@ -47,11 +47,13 @@ public class MiscConfigTest {
                 .getBytes(StandardCharsets.UTF_8);
         MiscConfig legacy = MiscConfigStore.read(file);
         assertTrue(legacy.removeChainStartDialog);
+        assertFalse(legacy.removeScreenshotRestrictions);
         assertFalse(legacy.toBundle().getBoolean(SCREENSHOT_KEY));
         Bundle values = legacy.toBundle();
         values.putBoolean(SCREENSHOT_KEY, true);
-        assertTrue(MiscConfigStore.write(file, MiscConfig.fromBundle(values)));
+        assertTrue(MiscConfigStore.write(file, MiscConfig.fromBundle(values).withRemoveScreenshotRestrictions(true)));
         MiscConfig restored = MiscConfigStore.read(file);
+        assertTrue(restored.removeScreenshotRestrictions);
         assertTrue(restored.toBundle().getBoolean(SCREENSHOT_KEY));
         assertTrue(restored.removeChainStartDialog);
         assertTrue("keep".equals(new JSONObject(new String(file.bytes, StandardCharsets.UTF_8))

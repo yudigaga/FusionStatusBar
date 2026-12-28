@@ -136,6 +136,31 @@ class MiscSettingsUiTest {
         }
     }
 
+    @Test fun captureToggleSurvivesRecreationAndKeepsClipboardIndependent() {
+        val title = "去除截图、录屏和投屏限制"
+        compose.waitUntil(10_000) { compose.activity.settingsLoaded() }
+        compose.onNodeWithTag("navigation_4").performClick()
+        scrollToSetting(title)
+        compose.runOnIdle { assertFalse(MiscConfig.read(compose.activity).removeScreenshotRestrictions) }
+        compose.onNodeWithTag("setting_$title").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("setting_截屏自动写入剪贴板").performClick()
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.activity.settingsLoaded() }
+        compose.onNodeWithTag("navigation_4").performClick()
+        scrollToSetting(title)
+        compose.runOnIdle {
+            val config = MiscConfig.read(compose.activity)
+            assertTrue(config.removeScreenshotRestrictions)
+            assertTrue(config.screenshotClipboardEnabled)
+        }
+        compose.onNodeWithTag("setting_$title").performClick()
+        compose.runOnIdle {
+            val config = MiscConfig.read(compose.activity)
+            assertFalse(config.removeScreenshotRestrictions)
+            assertTrue(config.screenshotClipboardEnabled)
+        }
+    }
+
     @Test fun miscellaneousTogglePersistsAndCanBeDisabled() {
         compose.waitUntil(10_000) { compose.activity.settingsLoaded() }
         compose.onNodeWithTag("navigation_4").performClick().assertIsSelected()

@@ -64,9 +64,9 @@ public class FingerprintQuickOpenConfigTest {
     @Test public void restoresTimingAndKeepsValidSlotsIfTimingIsOutOfRange() {
         var slots = List.of(new FingerprintQuickOpenConfig.Entry(
                 "#Intent;component=com.example.first/.Main;end", "Scan", ""));
-        var value = new FingerprintQuickOpenConfig(true, slots, 0, 600);
+        var value = new FingerprintQuickOpenConfig(true, slots, 400, 600);
         assertEquals(value, FingerprintQuickOpenConfig.decode(value.encode()));
-        String invalid = value.encode().replace("\"showDelayMs\":0", "\"showDelayMs\":-1")
+        String invalid = value.encode().replace("\"showDelayMs\":400", "\"showDelayMs\":-1")
                 .replace("\"expandDurationMs\":600", "\"expandDurationMs\":601");
         assertEquals(new FingerprintQuickOpenConfig(true, slots), FingerprintQuickOpenConfig.decode(invalid));
     }

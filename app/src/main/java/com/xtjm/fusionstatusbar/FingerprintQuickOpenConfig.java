@@ -16,9 +16,10 @@ import java.util.Locale;
 
 record FingerprintQuickOpenConfig(boolean enabled, List<Entry> entries, int showDelayMs, int expandDurationMs) {
     static final int MAX_ENTRIES = 5;
-    static final int DEFAULT_SHOW_DELAY_MS = 120;
+    static final int MIN_SHOW_DELAY_MS = 400;
+    static final int DEFAULT_SHOW_DELAY_MS = 500;
     static final int MAX_SHOW_DELAY_MS = 1000;
-    static final int DEFAULT_EXPAND_DURATION_MS = 150;
+    static final int DEFAULT_EXPAND_DURATION_MS = 260;
     static final int MAX_EXPAND_DURATION_MS = 600;
     static final int MAX_ACTIVITY_LENGTH = 256;
     static final int MAX_URI_LENGTH = 24 * 1024;
@@ -32,7 +33,7 @@ record FingerprintQuickOpenConfig(boolean enabled, List<Entry> entries, int show
 
     FingerprintQuickOpenConfig {
         entries = List.copyOf(entries);
-        if (showDelayMs < 0 || showDelayMs > MAX_SHOW_DELAY_MS) showDelayMs = DEFAULT_SHOW_DELAY_MS;
+        if (showDelayMs < MIN_SHOW_DELAY_MS || showDelayMs > MAX_SHOW_DELAY_MS) showDelayMs = DEFAULT_SHOW_DELAY_MS;
         if (expandDurationMs < 0 || expandDurationMs > MAX_EXPAND_DURATION_MS) {
             expandDurationMs = DEFAULT_EXPAND_DURATION_MS;
         }

@@ -29,18 +29,32 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 34, manifest = Config.NONE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class FingerprintQuickOpenTimingTest {
+    @Test public void releasingDuringAnOrdinaryUnlockCancelsEvenALegacyFastPanel() {
+        Handler handler = new Handler(Looper.getMainLooper());
+        for (int savedDelay : new int[] {0, 120, 250}) {
+            String saved = "{\"enabled\":true,\"entries\":[],\"showDelayMs\":" + savedDelay + "}";
+            var config = FingerprintQuickOpenConfig.decode(saved);
+            AtomicInteger calls = new AtomicInteger();
+            Runnable show = calls::incrementAndGet;
+            handler.postDelayed(show, 500);
+            FingerprintQuickOpenTiming.scheduleShow(handler, show, new Object(), config.showDelayMs(), () -> true);
+            idle(300);
+            handler.removeCallbacks(show);
+            idle(1000);
+            assertEquals("delay " + savedDelay, 0, calls.get());
+        }
+    }
+
     @Test public void nativeTaskRunsOnceAtTheConfiguredShortOrLongDelay() {
         Handler handler = new Handler(Looper.getMainLooper());
-        for (int delay : new int[] {0, 120, 500, 1000}) {
+        for (int delay : new int[] {400, 500, 1000}) {
             AtomicInteger calls = new AtomicInteger();
             Runnable show = calls::incrementAndGet;
             handler.postDelayed(show, 500);
             FingerprintQuickOpenTiming.scheduleShow(handler, show, new Object(), delay, () -> true);
-            if (delay > 0) {
-                idle(delay - 1);
-                assertEquals(0, calls.get());
-            }
-            idle(delay == 0 ? 0 : 1);
+            idle(delay - 1);
+            assertEquals(0, calls.get());
+            idle(1);
             assertEquals(1, calls.get());
             idle(1000);
             assertEquals(1, calls.get());
@@ -53,7 +67,7 @@ public class FingerprintQuickOpenTimingTest {
         AtomicInteger calls = new AtomicInteger();
         Runnable show = calls::incrementAndGet;
         handler.postDelayed(show, 500);
-        FingerprintQuickOpenTiming.scheduleShow(handler, show, token, 100, () -> true);
+        FingerprintQuickOpenTiming.scheduleShow(handler, show, token, 400, () -> true);
         handler.removeCallbacks(show);
         idle(600);
         assertEquals(0, calls.get());
@@ -64,7 +78,7 @@ public class FingerprintQuickOpenTimingTest {
         idle(1000);
         assertEquals(0, calls.get());
         handler.postDelayed(show, 500);
-        FingerprintQuickOpenTiming.scheduleShow(handler, show, token, 100, () -> false);
+        FingerprintQuickOpenTiming.scheduleShow(handler, show, token, 400, () -> false);
         idle(499);
         assertEquals(0, calls.get());
         idle(1);

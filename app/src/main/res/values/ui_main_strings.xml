@@ -163,4 +163,6 @@
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;真实布局参考  &quot;</string>
     <string name="ui_main_icon_visibility_customization">图标显示自定义</string>
     <string name="ui_main_icon_visibility_customization_summary">按系统状态和互联设备分别设置</string>
+    <string name="remove_screenshot_restrictions">去除截图、录屏和投屏限制</string>
+    <string name="remove_screenshot_restrictions_summary">允许在截图、录屏和投屏时显示应用标记为安全的窗口。需在 LSPosed 勾选系统并重启手机</string>
 </resources>

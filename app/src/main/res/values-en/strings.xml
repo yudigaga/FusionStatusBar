@@ -249,7 +249,7 @@
     <string name="fingerprint_quick_open_thaw_failed">Could not unfreeze the app. Check permissions and app status.</string>
     <string name="fingerprint_shell_success">Shell command completed successfully</string>
     <string name="fingerprint_quick_open_thaw_restricted">User policy prevents unfreezing apps.</string>
-    <string name="fingerprint_quick_open_delay">Panel delay</string>
+    <string name="fingerprint_quick_open_delay">Hold after unlock</string>
     <string name="fingerprint_quick_open_expand">Expansion duration</string>
     <string name="fingerprint_quick_open_test">Test launch</string>
     <string name="fingerprint_quick_open_testing">Testing…</string>

@@ -251,7 +251,7 @@
     <string name="fingerprint_quick_open_thaw_failed">Не удалось разморозить приложение. Проверьте разрешения и его состояние.</string>
     <string name="fingerprint_shell_success">Команда Shell выполнена успешно</string>
     <string name="fingerprint_quick_open_thaw_restricted">Политика текущего пользователя запрещает размораживать приложения.</string>
-    <string name="fingerprint_quick_open_delay">Задержка открытия</string>
+    <string name="fingerprint_quick_open_delay">Удержание после разблокировки</string>
     <string name="fingerprint_quick_open_expand">Длительность анимации</string>
     <string name="fingerprint_quick_open_test">Проверить запуск</string>
     <string name="fingerprint_quick_open_testing">Проверка…</string>

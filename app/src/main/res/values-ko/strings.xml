@@ -248,7 +248,7 @@
     <string name="fingerprint_quick_open_thaw_failed">앱 동결을 해제할 수 없습니다. 권한과 앱 상태를 확인하세요.</string>
     <string name="fingerprint_shell_success">Shell 명령어를 실행했습니다.</string>
     <string name="fingerprint_quick_open_thaw_restricted">현재 사용자 정책으로 인해 앱 동결을 해제할 수 없습니다.</string>
-    <string name="fingerprint_quick_open_delay">표시 지연 시간</string>
+    <string name="fingerprint_quick_open_delay">잠금 해제 후 누르는 시간</string>
     <string name="fingerprint_quick_open_expand">펼치기 애니메이션 시간</string>
     <string name="fingerprint_quick_open_test">실행 테스트</string>
     <string name="fingerprint_quick_open_testing">테스트 중…</string>

@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -37,13 +40,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,7 +60,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xtjm.fusionstatusbar.FingerprintQuickOpenConfig.Entry
@@ -172,6 +181,11 @@ internal class FingerprintQuickOpenEditor(private val context: Context) {
             onCheckedChange = { enabled = it },
             modifier = Modifier.testTag("fingerprint_quick_open_enabled"),
         )
+        TimingSlider(stringResource(R.string.fingerprint_quick_open_delay), showDelayMs,
+            FingerprintQuickOpenConfig.MIN_SHOW_DELAY_MS, FingerprintQuickOpenConfig.MAX_SHOW_DELAY_MS,
+            "fingerprint_quick_open_delay") { showDelayMs = it }
+        TimingSlider(stringResource(R.string.fingerprint_quick_open_expand), expandDurationMs,
+            0, FingerprintQuickOpenConfig.MAX_EXPAND_DURATION_MS, "fingerprint_quick_open_expand") { expandDurationMs = it }
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp))
                 .background(Color(0xFF171D2C)).testTag("fingerprint_quick_open_preview"),
@@ -181,32 +195,11 @@ internal class FingerprintQuickOpenEditor(private val context: Context) {
             val radius = panelWidth / 2 - 32.dp
             val origin = radius + 38.dp
             Box(Modifier.fillMaxWidth().height(origin + 34.dp)) {
-                Canvas(Modifier.matchParentSize()) {
-                    val center = Offset(size.width / 2, origin.toPx())
-                    val outer = radius.toPx()
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(Color(0xFF384F85), Color(0xFF171D2C)),
-                            center = center, radius = size.width * .6f,
-                        ),
-                    )
-                    drawArc(
-                        color = Color.White.copy(alpha = .18f),
-                        startAngle = 180f, sweepAngle = 180f, useCenter = false,
-                        topLeft = center - Offset(outer, outer), size = Size(outer * 2, outer * 2),
-                        style = Stroke(width = 1.dp.toPx()),
-                    )
-                    drawCircle(Color.White.copy(alpha = .12f), 21.dp.toPx(), center)
-                    for (ring in 0..2) {
-                        val width = (7 + ring * 4).dp.toPx()
-                        val height = (9 + ring * 4).dp.toPx()
-                        drawArc(
-                            color = Color(0xFFD9E5FF), startAngle = 146f, sweepAngle = 258f, useCenter = false,
-                            topLeft = center - Offset(width / 2, height / 2),
-                            size = Size(width, height), style = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round),
-                        )
-                    }
-                }
+                Box(Modifier.matchParentSize().drawWithCache {
+                    val appearance = FingerprintQuickOpenAppearance(size.width / 2, origin.toPx(), radius.toPx(), density)
+                    appearance.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+                    onDrawBehind { drawIntoCanvas { appearance.draw(it.nativeCanvas) } }
+                })
                 repeat(FingerprintQuickOpenConfig.MAX_ENTRIES) { index ->
                     val entry = entries.getOrNull(index) ?: Entry.EMPTY
                     val angle = -Math.PI + index * Math.PI / (FingerprintQuickOpenConfig.MAX_ENTRIES - 1)
@@ -228,8 +221,10 @@ internal class FingerprintQuickOpenEditor(private val context: Context) {
                             x = panelWidth / 2 + radius * cos(angle).toFloat() - button / 2,
                             y = origin + radius * sin(angle).toFloat() - button / 2,
                         ).size(button).clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (configured) .22f else .10f))
-                            .border(1.dp, Color.White.copy(alpha = if (configured) .40f else .25f), CircleShape)
+                            .background(Brush.verticalGradient(if (configured)
+                                listOf(Color(0x65ECFAFF), Color(0x2F90B4D8))
+                            else listOf(Color(0x28ECFAFF), Color(0x1290B4D8))))
+                            .border(1.dp, Color(0x85DDF5FF), CircleShape)
                             .testTag("fingerprint_quick_open_slot_$index")
                             .semantics {
                                 contentDescription = description
@@ -252,10 +247,6 @@ internal class FingerprintQuickOpenEditor(private val context: Context) {
             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
             color = MiuixTheme.colorScheme.onSurfaceSecondary, fontSize = 13.sp,
         )
-        TimingSlider(stringResource(R.string.fingerprint_quick_open_delay), showDelayMs,
-            FingerprintQuickOpenConfig.MAX_SHOW_DELAY_MS, "fingerprint_quick_open_delay") { showDelayMs = it }
-        TimingSlider(stringResource(R.string.fingerprint_quick_open_expand), expandDurationMs,
-            FingerprintQuickOpenConfig.MAX_EXPAND_DURATION_MS, "fingerprint_quick_open_expand") { expandDurationMs = it }
     }
 
     @Composable
@@ -290,15 +281,43 @@ internal class FingerprintQuickOpenEditor(private val context: Context) {
     }
 
     @Composable
-    private fun TimingSlider(title: String, value: Int, maximum: Int, tag: String, change: (Int) -> Unit) {
+    private fun TimingSlider(title: String, value: Int, minimum: Int, maximum: Int, tag: String, change: (Int) -> Unit) {
+        val focus = LocalFocusManager.current
+        var input by remember { mutableStateOf<String?>(null) }
+        val invalid = input != null && (input?.toIntOrNull() ?: -1) !in minimum..maximum
         val formatted = stringResource(R.string.desktop_back_hold_delay_value, value)
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, modifier = Modifier.weight(1f))
-            Text(formatted, color = MiuixTheme.colorScheme.primary)
+        val range = "$minimum–" + stringResource(R.string.desktop_back_hold_delay_value, maximum)
+        val primary = MiuixTheme.colorScheme.primary
+        val error = Color(0xFFD32F2F)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, modifier = Modifier.weight(1f), fontSize = 15.sp)
+            Text(range, fontSize = 12.sp, color = if (invalid) error else MiuixTheme.colorScheme.onSurfaceSecondary)
+            BasicTextField(
+                value = input ?: value.toString(),
+                onValueChange = { text ->
+                    if (text.length <= 4 && text.all(Char::isDigit)) {
+                        input = text
+                        text.toIntOrNull()?.takeIf { it in minimum..maximum }?.let(change)
+                    }
+                },
+                singleLine = true,
+                textStyle = TextStyle(color = if (invalid) error else primary, fontSize = 16.sp,
+                    textAlign = TextAlign.Center),
+                cursorBrush = SolidColor(primary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier.padding(start = 8.dp).width(64.dp)
+                    .background(primary.copy(alpha = .09f), RoundedCornerShape(12.dp)).padding(vertical = 9.dp)
+                    .onFocusChanged { if (!it.isFocused) input = null }
+                    .testTag("${tag}_input").semantics { contentDescription = title },
+            )
         }
         Slider(
-            value = value.toFloat(), valueRange = 0f..maximum.toFloat(),
-            onValueChange = { change(it.roundToInt().coerceIn(0, maximum)) },
+            value = value.toFloat(), valueRange = minimum.toFloat()..maximum.toFloat(),
+            onValueChange = {
+                input = null
+                change(it.roundToInt().coerceIn(minimum, maximum))
+            },
             modifier = Modifier.testTag(tag).semantics {
                 contentDescription = title
                 stateDescription = formatted

@@ -250,7 +250,7 @@
     <string name="fingerprint_quick_open_thaw_failed">No se pudo descongelar la aplicación. Comprueba sus permisos y estado.</string>
     <string name="fingerprint_shell_success">Comando Shell ejecutado correctamente</string>
     <string name="fingerprint_quick_open_thaw_restricted">La política de este usuario impide descongelar aplicaciones.</string>
-    <string name="fingerprint_quick_open_delay">Retraso del panel</string>
+    <string name="fingerprint_quick_open_delay">Pulsación tras desbloquear</string>
     <string name="fingerprint_quick_open_expand">Duración de la animación</string>
     <string name="fingerprint_quick_open_test">Probar inicio</string>
     <string name="fingerprint_quick_open_testing">Probando…</string>

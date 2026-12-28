@@ -118,6 +118,12 @@ public final class FusionModule extends XposedModule {
     public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
         captureSystemLoggingContext(param.getClassLoader());
         try {
+            ScreenshotRestrictionHooks.install(this, param.getClassLoader());
+            logModule(this, Log.INFO, TAG, "screenshot restriction hook installed");
+        } catch (Throwable error) {
+            logModule(this, Log.ERROR, TAG, "screenshot restriction hook failed", error);
+        }
+        try {
             int installed = ScreenshotClipboardHooks.install(this);
             logModule(this, Log.INFO, TAG, "screenshot clipboard provider bootstrap installed=" + installed);
         } catch (Throwable error) {

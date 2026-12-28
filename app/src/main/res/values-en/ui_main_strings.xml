@@ -163,4 +163,6 @@
     <string name="ui_main_fed31d5ca1" formatted="false">&quot;Actual layout reference  &quot;</string>
     <string name="ui_main_icon_visibility_customization">Customize icon visibility</string>
     <string name="ui_main_icon_visibility_customization_summary">Set visibility for system status and connected devices</string>
+    <string name="remove_screenshot_restrictions">Allow screenshots, recording and casting</string>
+    <string name="remove_screenshot_restrictions_summary">Show windows marked secure by apps in screenshots, screen recordings and casts. Enable the System scope in LSPosed and reboot the phone.</string>
 </resources>
