@@ -4,6 +4,7 @@
 
 ## 使用与版本
 
+- [0.5.47：截图设置与指纹快捷启动](release-notes-v0.5.47.md)
 - [0.5.46：玻璃折射、磁贴预览与音量条](release-notes-v0.5.46.md)
 - [0.5.40：状态栏、控制中心与场景切换](release-notes-v0.5.40.md)
 - [0.5.39：隐藏全面屏手势提示条](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.39)
