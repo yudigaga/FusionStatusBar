@@ -71,13 +71,13 @@ final class ControlCenterWallpaperWorkspace {
         hadWallpaperFlag = (window.getAttributes().flags & WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) != 0;
         for (int i = 0; i < content.getChildCount(); i++) {
             View child = content.getChildAt(i);
+            // The editor opens the same property sheets from both canvases.
+            if (Boolean.TRUE.equals(child.getTag(R.id.miuix_shared_sheets))) continue;
             pageViews.add(child);
             pageVisibility.add(child.getVisibility());
             child.setVisibility(View.GONE);
         }
-        // Remove the old page from the render tree, rather than retaining a hidden sibling.
-        // Its view state, layout params and editor callbacks remain owned by the Activity.
-        content.removeAllViews();
+        for (View page : pageViews) content.removeView(page);
         originalParent.removeView(editor);
         workspace = new LinearLayout(activity);
         workspace.setOrientation(LinearLayout.VERTICAL);

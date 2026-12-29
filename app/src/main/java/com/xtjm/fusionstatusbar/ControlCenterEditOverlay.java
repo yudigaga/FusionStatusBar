@@ -82,7 +82,7 @@ final class ControlCenterEditOverlay extends ViewGroup {
         direction.setText(cell.horizontalPair ? tr(R.string.ui_control_overlay_vertical_pair) : tr(R.string.ui_control_overlay_horizontal_pair));
         direction.setVisibility(cell.secondLabel != null ? VISIBLE : GONE);
         split.setVisibility(paired ? VISIBLE : GONE);
-        resize.setVisibility(cell.locked ? GONE : VISIBLE);
+        resize.setVisibility(cell.locked || cell.footprint() != 0L ? GONE : VISIBLE);
         status.setVisibility(GONE);
         requestLayout();
     }

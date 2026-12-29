@@ -12,11 +12,16 @@
     <string name="cc_snap_guides">ドラッグ中に吸着</string>
     <string name="cc_snap_summary">端や中央、等間隔の位置に揃えてガイドを表示します。</string>
     <string name="cc_collapse_media">音楽カードを自動で折りたたむ</string>
-    <string name="cc_media_summary">再生していない間はカードを隠し、再生が始まると元の位置に戻します。</string>
+    <string name="cc_media_summary">停止中は空きを自動で埋めます。配置はキャンバスの下で編集でき、再生すると元に戻ります。</string>
     <string name="cc_adaptive_glass">壁紙に合わせたガラス</string>
-    <string name="cc_media_preview">停止中の配置をプレビュー</string>
+    <string name="cc_media_preview">停止中の配置を編集</string>
+    <string name="cc_media_edit_hint">タイルを長押ししてドラッグするか、同じサイズのタイルを順にタップして入れ替えます。このキャンバスの停止中の配置だけが変わります。</string>
+    <string name="cc_media_auto">自動配置に戻す</string>
+    <string name="cc_media_empty">音楽カードを隠すと、ここには他の項目がありません。</string>
     <string name="cc_sample_glass_backdrop">展開時に背景をサンプリング</string>
     <string name="cc_sample_glass_backdrop_summary">ガラスの屈折にのみ使用します。コントロールセンターを開くたびに、保護されたコンテンツを除き、背後のアプリ画面を低解像度で一度だけ取得します。メモリ内でぼかし、閉じると消去します。</string>
     <string name="cc_refraction_strength">屈折の強さ</string>
     <string name="cc_refraction_strength_summary" formatted="false">ガラスの種類ごとに保存します。0% にすると屈折のみオフになります。</string>
+    <string name="cc_hide_edit_button">下部の「編集」ボタンを非表示</string>
+    <string name="cc_hide_edit_button_summary">コントロールセンター下部のシステムの編集ボタンを隠します。モジュールでは引き続きレイアウトを変更できます。</string>
 </resources>

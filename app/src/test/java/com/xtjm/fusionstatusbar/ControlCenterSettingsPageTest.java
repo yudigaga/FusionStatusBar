@@ -89,12 +89,14 @@ public class ControlCenterSettingsPageTest {
         assertEquals(2, host.draftChanges);
     }
 
-    @Test public void headerVisibilityTogglesPersistAcrossOtherControlCenterEdits() {
+    @Test public void visibilityTogglesPersistAcrossOtherControlCenterEdits() {
         ControlCenterSettingsPage page = new ControlCenterSettingsPage(
                 new ControlCenterEditorSession(baseline()));
         FakeHost host = new FakeHost(page);
 
         page.showAppearanceDialog(host);
+        assertFalse(page.draft().hideEditButton);
+        host.toggles.get("隐藏底部“编辑”按钮").accept(true);
         host.toggles.get("隐藏日期").accept(true);
         host.toggles.get("隐藏运营商").accept(true);
         ControlCenterConfig edited = page.draft().withSpacing(9)
@@ -103,6 +105,7 @@ public class ControlCenterSettingsPageTest {
                 .withGlobalBorder(true, 2).withHideDate(true);
         assertTrue(edited.hideDate);
         assertTrue(edited.hideCarrier);
+        assertTrue(edited.hideEditButton);
 
         FusionConfig restoredConfig = FusionConfig.fromBundle(
                 FusionConfig.defaults().withControlCenter(edited).toBundle());
@@ -110,12 +113,13 @@ public class ControlCenterSettingsPageTest {
 
         assertTrue(restored.hideDate);
         assertTrue(restored.hideCarrier);
+        assertTrue(restored.hideEditButton);
         assertEquals(9, restored.spacing);
         assertTrue(restored.systemSurfaces.volumeDialog);
         assertEquals(ControlCenterSurface.SOFT_GLASS, restored.surface);
         assertTrue(restored.borderEnabled);
         assertEquals(2, restored.borderWidthDp);
-        assertEquals(2, host.draftChanges);
+        assertEquals(3, host.draftChanges);
     }
 
     @Test public void itemAppearanceEditsOnlyTheActiveCanvasAndCreatesOneUndoStep() {
@@ -365,6 +369,80 @@ public class ControlCenterSettingsPageTest {
         assertEquals("left", page.draft().landscapeSide(false, "wifi"));
     }
 
+    @Test public void shapingAPairKeepsBothTilesAndLandscapeSideInOneUndoStep() {
+        var pair = ControlCenterLayoutPlan.Item.pair("wifi", "bt",
+                ControlCenterLayoutPlan.Direction.HORIZONTAL, 2, 0, 2, 1).withZIndex(4);
+        var locked = ControlCenterLayoutPlan.Item.tile("mute", 3, 1, 1, 1).withLocked(true);
+        var plan = ControlCenterLayoutPlan.blank(4).withItem(false, pair).withItem(false, locked);
+        var initial = baseline().withLayoutPlan(plan.encode()).withLandscapePlan(plan.encode())
+                .withLandscapeSide(false, pair.id, "right");
+        var page = new ControlCenterSettingsPage(new ControlCenterEditorSession(initial));
+        var host = new FakeHost(page);
+        page.selectLandscape(true, host);
+        host.openFootprint(pair.id);
+        assertEquals(0, page.undoCount());
+        long l = ControlCenterFootprint.rectangle(2, 2) ^ ControlCenterFootprint.bit(1, 1);
+        assertTrue(host.applyFootprint.test(host.group.withFootprint(2, 2, l)));
+        var group = host.currentGridPlan().regular.items.get(0);
+        assertEquals(List.of("wifi", "bt"), group.specs());
+        assertEquals(l, group.footprint);
+        assertEquals(4, group.zIndex);
+        assertEquals("right", page.draft().landscapeSide(false, group.id));
+        assertEquals(initial.layoutPlan, page.draft().layoutPlan);
+        assertEquals(1, page.undoCount());
+        assertTrue(page.undo());
+        assertEquals(initial.landscapePlan, page.draft().landscapePlan);
+        assertEquals(initial.landscapeSides, page.draft().landscapeSides);
+    }
+
+    @Test public void reshapingChecksLockedCutoutsBeforeChangingDraft() {
+        var group = ControlCenterLayoutPlan.Item.group("group:tools", ControlCenterGroupData.empty(),
+                0, 0, 2, 2).withFootprint(2, 2, 67L);
+        var locked = ControlCenterLayoutPlan.Item.tile("mute", 1, 1, 1, 1).withLocked(true);
+        var initial = ControlCenterLayoutPlan.blank(4).withItem(false, group).withItem(false, locked);
+        var page = new ControlCenterSettingsPage(new ControlCenterEditorSession(
+                baseline().withLayoutPlan(initial.encode())));
+        var host = new FakeHost(page);
+        host.openFootprint(group.id);
+        assertFalse(host.applyFootprint.test(host.group.withFootprint(2, 2, 0)));
+        assertEquals(1, host.rejectedEdits);
+        assertEquals(0, page.undoCount());
+        assertEquals(initial.encode(), page.draft().layoutPlan);
+        assertTrue(page.commitGridGesture(group.id, 2, 0, -1, -1, host));
+        assertEquals(67L, host.currentGridPlan().regular.items.get(0).footprint);
+        host.openFootprint(group.id);
+        assertTrue(host.applyFootprint.test(host.group.withFootprint(2, 2, 0)));
+        assertEquals(0L, host.currentGridPlan().regular.items.get(0).footprint);
+    }
+
+    @Test public void pairConvertsOnlyWhenACornerIsCustomizedAndUndoRestoresBothTiles() {
+        var pair = ControlCenterLayoutPlan.Item.pair("wifi", "bt",
+                ControlCenterLayoutPlan.Direction.HORIZONTAL, 1, 1, 2, 1).withZIndex(4);
+        var plan = ControlCenterLayoutPlan.blank(4).withItem(false, pair).forPublication(false);
+        var page = new ControlCenterSettingsPage(new ControlCenterEditorSession(
+                baseline().withLayoutPlan(plan.encode())));
+        var host = new FakeHost(page);
+        host.openGroupEditor(pair.id, R.string.cc_corner_edit);
+        assertTrue(host.applyCorners.test(host.group));
+        assertEquals(0, page.undoCount());
+        assertEquals(plan.encode(), page.draft().layoutPlan);
+        int topLeft = ControlCenterCorners.key(0, 0, 3, false);
+        int bottomRight = ControlCenterCorners.key(2, 1, 1, false);
+        var overrides = Map.of(topLeft, 0, bottomRight, 16);
+        assertTrue(host.applyCorners.test(host.group.withCornerRadii(overrides)));
+        var group = host.currentGridPlan().regular.items.get(0);
+        assertEquals(List.of("wifi", "bt"), group.specs());
+        assertEquals(1, group.x);
+        assertEquals(1, group.y);
+        assertEquals(4, group.zIndex);
+        assertEquals(overrides, group.cornerRadii);
+        assertEquals(1, page.undoCount());
+        assertTrue(page.undo());
+        assertEquals(plan.encode(), page.draft().layoutPlan);
+        assertTrue(page.redo());
+        assertEquals(overrides, host.currentGridPlan().regular.items.get(0).cornerRadii);
+    }
+
     private static final class FakeHost implements ControlCenterSettingsPage.Host {
         @Override public Context pageContext() { return context; }
         private final ControlCenterSettingsPage page;
@@ -377,12 +455,46 @@ public class ControlCenterSettingsPageTest {
         private int rejectedEdits;
         private String rejectionReason;
         private String expectedTitle = "布局与外观";
+        private LinearLayout properties;
+        private ControlCenterLayoutPlan.Item group;
+        private java.util.function.Predicate<ControlCenterLayoutPlan.Item> applyFootprint;
+        private java.util.function.Predicate<ControlCenterLayoutPlan.Item> applyCorners;
 
         FakeHost(ControlCenterSettingsPage page) { this.page = page; }
 
+        void openFootprint(String id) {
+            openGroupEditor(id, R.string.cc_footprint_edit);
+        }
+
+        void openGroupEditor(String id, int title) {
+            expectedTitle = context.getString(R.string.ui_control_page_group_card);
+            page.showItemProperties(id, this);
+            for (int i = 0; i < properties.getChildCount(); i++) {
+                if (properties.getChildAt(i) instanceof Button button
+                        && context.getString(title).contentEquals(button.getText())) {
+                    button.performClick();
+                    return;
+                }
+            }
+            throw new AssertionError(context.getString(title));
+        }
+
         @Override public void showPageDialog(String title, ControlCenterSettingsPage.ContentBuilder builder) {
             assertEquals(expectedTitle, title);
-            builder.build(new LinearLayout(context));
+            properties = new LinearLayout(context);
+            builder.build(properties);
+        }
+
+        @Override public void showFootprintEditor(ControlCenterLayoutPlan.Item item, int columns,
+                java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply) {
+            group = item;
+            applyFootprint = apply;
+        }
+
+        @Override public void showCornerEditor(ControlCenterLayoutPlan.Item item, int columns,
+                java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply) {
+            group = item;
+            applyCorners = apply;
         }
 
         @Override public ControlCenterLayoutPlan currentGridPlan() {

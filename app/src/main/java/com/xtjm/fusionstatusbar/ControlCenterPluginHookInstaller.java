@@ -14,6 +14,8 @@ final class ControlCenterPluginHookInstaller {
             "miui.systemui.controlcenter.panel.main.qs.CompactQSListController";
     private static final String QS_LIST_CONTROLLER_CLASS =
             "miui.systemui.controlcenter.panel.main.qs.QSListController";
+    private static final String EDIT_BUTTON_CONTROLLER_CLASS =
+            "miui.systemui.controlcenter.panel.main.qs.EditButtonController";
     private static final String QS_RECORD_CLASS =
             "miui.systemui.controlcenter.panel.main.qs.QSRecord";
     private static final String QS_CONTROLLER_CLASS =
@@ -60,6 +62,7 @@ final class ControlCenterPluginHookInstaller {
         SHAPE,
         BIND,
         DISTRIBUTOR,
+        EDIT_BUTTON,
         COMPACT_SPECS,
         COMPACT_PAIR,
         VISUAL,
@@ -80,6 +83,7 @@ final class ControlCenterPluginHookInstaller {
         TILE_BIND,
         DISTRIBUTOR_NOTIFY,
         DISTRIBUTE_PANELS,
+        EDIT_BUTTON_AVAILABLE,
         SEPARATED_PANELS,
         COMPACT_SPECS,
         COMPACT_CARD_SPECS,
@@ -221,6 +225,8 @@ final class ControlCenterPluginHookInstaller {
             if (settings.hideCarrier && count(Group.HEADER_CARRIER) == 0
                     && (coreHeaderResult == null || coreHeaderResult.count(Group.HEADER_CARRIER) == 0))
                 return "control_center_carrier_visibility_hook_unavailable";
+            if (settings.hideEditButton && count(Group.EDIT_BUTTON) == 0)
+                return "control_center_edit_button_hook_unavailable";
             return "";
         }
     }
@@ -301,6 +307,8 @@ final class ControlCenterPluginHookInstaller {
                 "notifyChanged", 1, null, null, Callback.DISTRIBUTOR_NOTIFY));
         specs.add(Spec.count(Group.DISTRIBUTOR, MAIN_PANEL_DISTRIBUTOR_CLASS,
                 "distributePanels", 1, boolean.class, null, Callback.DISTRIBUTE_PANELS));
+        specs.add(Spec.exact(Group.EDIT_BUTTON, EDIT_BUTTON_CONTROLLER_CLASS,
+                "available", new Class<?>[]{boolean.class}, boolean.class, Callback.EDIT_BUTTON_AVAILABLE));
         specs.add(Spec.count(Group.DISTRIBUTOR, MAIN_PANEL_CONTROLLER_CLASS,
                 "setUseSeparatedPanels", 1, Boolean.class, null, Callback.SEPARATED_PANELS));
         specs.add(Spec.count(Group.COMPACT_SPECS, QS_CONTROLLER_CLASS,

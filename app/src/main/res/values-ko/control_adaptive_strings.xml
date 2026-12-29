@@ -12,11 +12,16 @@
     <string name="cc_snap_guides">드래그 시 맞춤</string>
     <string name="cc_snap_summary">가장자리, 중심선, 같은 간격에 맞추고 안내선을 표시합니다.</string>
     <string name="cc_collapse_media">음악 카드 자동 접기</string>
-    <string name="cc_media_summary">재생하지 않을 때 카드를 숨기고 재생 시 원래 위치로 복원합니다.</string>
+    <string name="cc_media_summary">재생이 멈추면 빈자리를 자동으로 채웁니다. 캔버스 아래에서 배치를 편집할 수 있으며 재생 시 원래대로 돌아옵니다.</string>
     <string name="cc_adaptive_glass">배경화면 맞춤 유리</string>
-    <string name="cc_media_preview">재생 중지 상태 미리보기</string>
+    <string name="cc_media_preview">재생 중지 시 배치 편집</string>
+    <string name="cc_media_edit_hint">타일을 길게 눌러 드래그하거나 크기가 같은 타일 두 개를 차례로 눌러 위치를 바꾸세요. 현재 캔버스의 재생 중지 시 배치에만 적용됩니다.</string>
+    <string name="cc_media_auto">자동 배치로 복원</string>
+    <string name="cc_media_empty">음악 카드를 숨기면 여기에 다른 항목이 없습니다.</string>
     <string name="cc_sample_glass_backdrop">열 때 배경 샘플링</string>
     <string name="cc_sample_glass_backdrop_summary">유리 굴절에만 사용합니다. 제어 센터를 열 때마다 보호된 콘텐츠를 제외하고 뒤에 있는 앱 화면을 저해상도로 한 번 샘플링합니다. 메모리에서 흐리게 처리하고 닫으면 삭제합니다.</string>
     <string name="cc_refraction_strength">굴절 강도</string>
     <string name="cc_refraction_strength_summary" formatted="false">유리 스타일별로 저장됩니다. 0%로 설정하면 굴절만 꺼집니다.</string>
+    <string name="cc_hide_edit_button">하단 편집 버튼 숨기기</string>
+    <string name="cc_hide_edit_button_summary">제어 센터 하단의 시스템 편집 버튼을 숨깁니다. 모듈에서는 계속 레이아웃을 조정할 수 있습니다.</string>
 </resources>

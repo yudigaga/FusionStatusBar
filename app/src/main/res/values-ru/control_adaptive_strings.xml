@@ -12,11 +12,16 @@
     <string name="cc_snap_guides">Привязка при перетаскивании</string>
     <string name="cc_snap_summary">Направляющие помогают выровнять края, центры и интервалы.</string>
     <string name="cc_collapse_media">Скрывать плеер при паузе</string>
-    <string name="cc_media_summary">Когда музыка не играет, карточка скрыта. При воспроизведении она вернётся на место.</string>
+    <string name="cc_media_summary">При остановке музыки место заполняется автоматически. Настройте размещение под холстом. При воспроизведении вернётся исходный вид.</string>
     <string name="cc_adaptive_glass">Стекло под цвет обоев</string>
-    <string name="cc_media_preview">Вид без воспроизведения</string>
+    <string name="cc_media_preview">Раскладка без воспроизведения</string>
+    <string name="cc_media_edit_hint">Нажмите и удерживайте плитку, чтобы перетащить её, или коснитесь двух плиток одного размера для обмена местами. Изменится только этот холст без воспроизведения.</string>
+    <string name="cc_media_auto">Вернуть авторасстановку</string>
+    <string name="cc_media_empty">Когда плеер скрыт, здесь нет других элементов.</string>
     <string name="cc_sample_glass_backdrop">Считывать фон при открытии</string>
     <string name="cc_sample_glass_backdrop_summary">Только для преломления стекла. При каждом открытии центра управления один раз считывается изображение приложения под ним в низком разрешении без защищённого содержимого. Оно размывается в памяти и удаляется при закрытии панели.</string>
     <string name="cc_refraction_strength">Сила преломления</string>
     <string name="cc_refraction_strength_summary" formatted="false">Сохраняется отдельно для каждого стиля стекла. При 0 % отключается только преломление.</string>
+    <string name="cc_hide_edit_button">Скрыть кнопку «Изменить»</string>
+    <string name="cc_hide_edit_button_summary">Скрывает системную кнопку редактирования внизу центра управления. Настраивать расположение плиток по-прежнему можно в модуле.</string>
 </resources>

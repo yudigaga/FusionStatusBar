@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_footprint_edit">Editar forma de la tarjeta</string>
+    <string name="cc_footprint_pair_hint">Al aplicar la forma, se agruparán los dos controles en una tarjeta. Podrás añadir más controles después.</string>
+    <string name="cc_footprint_arrangement_hint">Los controles ocupan las casillas seleccionadas en orden. Usa las flechas para cambiarlo.</string>
+    <string name="cc_footprint_columns_hint">La tarjeta de grupo requiere un lienzo de al menos %1$d columnas.</string>
+    <string name="cc_footprint_top_left">L superior izquierda</string>
+    <string name="cc_footprint_top_right">L superior derecha</string>
+    <string name="cc_footprint_bottom_left">L inferior izquierda</string>
+    <string name="cc_footprint_bottom_right">L inferior derecha</string>
+    <string name="cc_footprint_rectangle">Restaurar el rectángulo original</string>
+    <string name="cc_footprint_t">Forma de T</string>
+    <string name="cc_footprint_inverted_t">T invertida</string>
+    <string name="cc_footprint_u">Forma de U</string>
+    <string name="cc_footprint_cross">Cruz</string>
+    <string name="cc_footprint_rotate">Girar 90° a la derecha</string>
+    <string name="cc_footprint_hint">Toca las casillas para crear una forma. Al aplicar, se recortan las filas y columnas vacías del borde.</string>
+    <string name="cc_footprint_clear">Borrar</string>
+    <string name="cc_footprint_cell">Fila %1$d, columna %2$d</string>
+    <string name="cc_footprint_empty">Selecciona al menos una casilla</string>
+    <string name="cc_footprint_disconnected">Une las casillas por los lados</string>
+    <string name="cc_footprint_size">%1$d × %2$d · Seleccionadas: %3$d</string>
+    <string name="cc_footprint_rotate_limit">Al girar, la forma supera las %1$d columnas del lienzo.</string>
+    <string name="cc_outer_radius">Radio exterior</string>
+    <string name="cc_inner_follow_outer">Igualar el radio interior al exterior</string>
+    <string name="cc_inner_radius">Radio interior</string>
+    <string name="cc_corner_preview">Vista previa de las esquinas</string>
+</resources>

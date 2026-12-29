@@ -15,6 +15,10 @@ final class ControlCenterSettingsPage {
         ControlCenterLayoutPlan currentGridPlan();
         ControlCenterLayoutPlan.Mode resolvedGridMode(boolean compact);
         ControlCenterGridEditor createPageGridEditor(ControlCenterGridEditor.Listener listener);
+        void showFootprintEditor(ControlCenterLayoutPlan.Item item, int columns,
+                java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply);
+        void showCornerEditor(ControlCenterLayoutPlan.Item item, int columns,
+                java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply);
         View addPageGroupEditor(LinearLayout content, String id);
         void refreshPageGroupEditor(View editor);
         ControlCenterCardStylePicker addPageCardStylePicker(LinearLayout content,
@@ -137,6 +141,11 @@ final class ControlCenterSettingsPage {
 
     private void buildItemProperties(LinearLayout content, String id,
             ControlCenterLayoutPlan.Item selected, Host host) {
+        boolean pair = selected.type == ControlCenterLayoutPlan.Type.PAIR;
+        Button footprint = pair || selected.type == ControlCenterLayoutPlan.Type.GROUP
+                ? host.addPageButton(content, tr(host, R.string.cc_footprint_edit), !selected.locked,
+                        () -> editGroupShape(content, id, false, host)) : null;
+        if (pair) host.addPageHint(content, tr(host, R.string.cc_footprint_pair_hint));
         View groupEditor = selected.type == ControlCenterLayoutPlan.Type.GROUP
                 ? host.addPageGroupEditor(content, id) : null;
         boolean selectedCompact = compact();
@@ -170,17 +179,23 @@ final class ControlCenterSettingsPage {
                                 choice == 1 ? "left" : choice == 2 ? "right" : ""));
                     });
         }
-        host.addPageSlider(content, tr(host, R.string.ui_control_page_width), tr(host, R.string.ui_control_page_width_summary), 1, columns,
-                selected.width, tr(host, R.string.ui_control_page_columns_suffix), value -> editGridItem(id, item -> item.withSize(value,
-                        item.height), false, host));
-        host.addPageSlider(content, tr(host, R.string.ui_control_page_height), tr(host, R.string.ui_control_page_height_summary), 1, 6,
-                selected.height, tr(host, R.string.ui_control_page_rows_suffix), value -> editGridItem(id, item -> item.withSize(item.width,
-                        value), false, host));
+        if (selected.footprint == 0L) {
+            host.addPageSlider(content, tr(host, R.string.ui_control_page_width), tr(host, R.string.ui_control_page_width_summary), 1, columns,
+                    selected.width, tr(host, R.string.ui_control_page_columns_suffix), value -> editGridItem(id, item -> item.withSize(value,
+                            item.height), false, host));
+            host.addPageSlider(content, tr(host, R.string.ui_control_page_height), tr(host, R.string.ui_control_page_height_summary), 1, 6,
+                    selected.height, tr(host, R.string.ui_control_page_rows_suffix), value -> editGridItem(id, item -> item.withSize(item.width,
+                            value), false, host));
+        }
         ControlCenterCardStylePicker stylePicker = host.addPageCardStylePicker(content, selected,
                 proposed -> {
                     editItemAppearance(id, proposed, host);
                     return findResolvedItem(id, compact(), host);
                 });
+        if (footprint != null) {
+            stylePicker.setCornerButton(host.addPageButton(content, tr(host, R.string.cc_corner_edit),
+                    !selected.locked, () -> editGroupShape(content, id, true, host)));
+        }
 
         Button remove = host.addPageButton(content, tr(host, R.string.ui_control_page_remove_grid), !selected.locked, () -> {
             applyGridAction(id, ControlCenterGridEditor.EditAction.REMOVE, host);
@@ -196,6 +211,7 @@ final class ControlCenterSettingsPage {
                     lock[0].setText(current.locked ? tr(host, R.string.ui_control_page_unlock_item) : tr(host, R.string.ui_control_page_lock_item));
                     stylePicker.bind(current);
                     remove.setEnabled(!current.locked);
+                    if (footprint != null) footprint.setEnabled(!current.locked);
                     if (groupEditor != null) host.refreshPageGroupEditor(groupEditor);
                 });
         Button[] visibility = new Button[1];
@@ -234,6 +250,46 @@ final class ControlCenterSettingsPage {
         }
     }
 
+    private void editGroupShape(LinearLayout content, String id, boolean corners, Host host) {
+        boolean small = compact();
+        var target = findGridEditTarget(id, small, host);
+        if (target == null || target.stored.locked) return;
+        var current = target.stored;
+        var plan = host.currentGridPlan();
+        var mode = plan.mode(small);
+        boolean pair = current.type == ControlCenterLayoutPlan.Type.PAIR;
+        if (pair) {
+            var members = ControlCenterGroupData.empty().add(current.firstSpec).add(current.secondSpec)
+                    .arrange(current.direction == ControlCenterLayoutPlan.Direction.HORIZONTAL
+                            ? ControlCenterGroupData.Arrangement.HORIZONTAL : ControlCenterGroupData.Arrangement.VERTICAL);
+            current = ControlCenterLayoutPlan.Item.group("group:" + java.util.UUID.randomUUID(), members,
+                            current.x, current.y, current.width, current.height)
+                    .withShape(ControlCenterLayoutPlan.Shape.RECTANGLE, current.cornerRadius)
+                    .withState(false, current.hidden, current.zIndex);
+        }
+        java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply = proposed -> {
+            if (corners && proposed.cornerRadii.equals(target.stored.cornerRadii)) return true;
+            var candidate = proposed.withPosition(Math.min(target.displayed.x, mode.columns - proposed.width),
+                    Math.min(target.displayed.y, ControlCenterLayoutPlan.MAX_ROWS - proposed.height));
+            var source = pair || corners ? plan.withItem(small, candidate).mode(small) : mode;
+            var placed = corners ? source : ControlCenterGridPlacement.place(source, candidate);
+            if (placed == null) {
+                host.rejectPageEdit(tr(host, R.string.ui_control_page_placement_error));
+                return false;
+            }
+            var next = withCanvasPlan(draft(), plan.withMode(small, placed).encode());
+            if (pair && landscape()) {
+                next = next.withLandscapeSide(small, candidate.id, draft().landscapeSide(small, id));
+            }
+            update(host, next);
+            content.removeAllViews();
+            buildItemProperties(content, candidate.id, candidate, host);
+            return true;
+        };
+        if (corners) host.showCornerEditor(current, mode.columns, apply);
+        else host.showFootprintEditor(current, mode.columns, apply);
+    }
+
     boolean editItemAppearance(String id, ControlCenterLayoutPlan.Item proposed, Host host) {
         boolean selectedCompact = compact();
         ControlCenterLayoutPlan plan = host.currentGridPlan();
@@ -246,7 +302,8 @@ final class ControlCenterSettingsPage {
             return false;
         }
         ControlCenterLayoutPlan.Mode placed = ControlCenterGridPlacement.place(mode,
-                current.withShape(proposed.shape, proposed.cornerRadius));
+                current.withShape(proposed.shape, proposed.cornerRadius)
+                        .withInnerCornerRadius(proposed.innerCornerRadius));
         if (placed == null) {
             host.rejectPageEdit(tr(host, R.string.ui_control_page_placement_error));
             return false;
@@ -431,8 +488,12 @@ final class ControlCenterSettingsPage {
             String modeLabel = selectedCompact ? tr(host, R.string.ui_control_page_compact_mode) : tr(host, R.string.ui_control_page_regular_mode);
             host.addPageSectionLabel(content, tr(host, R.string.ui_control_page_current_canvas));
             ControlCenterLayoutPlan initialPlan = host.currentGridPlan();
-            host.addPageSlider(content, tr(host, R.string.ui_control_page_canvas_columns),
-                    tr(host, R.string.ui_control_page_canvas_columns_summary, modeLabel), 3, 6,
+            int minimum = initialPlan.mode(selectedCompact).minimumColumns();
+            if (minimum > ControlCenterLayoutPlan.MIN_COLUMNS) {
+                host.addPageHint(content, tr(host, R.string.cc_footprint_columns_hint, minimum));
+            }
+            if (minimum < ControlCenterLayoutPlan.MAX_COLUMNS) host.addPageSlider(content, tr(host, R.string.ui_control_page_canvas_columns),
+                    tr(host, R.string.ui_control_page_canvas_columns_summary, modeLabel), minimum, ControlCenterLayoutPlan.MAX_COLUMNS,
                     initialPlan.mode(selectedCompact).columns, tr(host, R.string.ui_control_page_columns_suffix), value -> {
                         ControlCenterConfig current = draft();
                         ControlCenterLayoutPlan plan = host.currentGridPlan();
@@ -453,6 +514,9 @@ final class ControlCenterSettingsPage {
                             update(host, ShortcutTileConfig.retainPlaced(draft().withLandscapePlan("")));
                         }
                     });
+            host.addPageToggle(content, tr(host, R.string.cc_hide_edit_button),
+                    tr(host, R.string.cc_hide_edit_button_summary), settings.hideEditButton,
+                    value -> update(host, draft().withHideEditButton(value)));
 
             host.addPageSectionLabel(content, tr(host, R.string.ui_control_page_header_info));
             host.addPageToggle(content, tr(host, R.string.ui_control_page_hide_date), tr(host, R.string.ui_control_page_hide_date_summary), settings.hideDate,

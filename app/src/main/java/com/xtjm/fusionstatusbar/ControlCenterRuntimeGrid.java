@@ -1,5 +1,8 @@
 package com.xtjm.fusionstatusbar;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.res.Configuration;
 import android.graphics.Outline;
 import android.graphics.Matrix;
@@ -16,6 +19,7 @@ import android.os.Looper;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -89,7 +93,9 @@ final class ControlCenterRuntimeGrid {
             for (WeakReference<GridState> reference : STATES.values()) {
                 GridState state = reference.get();
                 if (state != null && !state.disposed && !state.failed
-                        && state.layoutPlan.equals(settings.planFor(state.horizontal))) {
+                        && state.layoutPlan.equals(settings.planFor(state.horizontal))
+                        && state.materialSettings.foldedPlanFor(state.horizontal)
+                                .equals(settings.foldedPlanFor(state.horizontal))) {
                     state.materialSettings = settings;
                     GridView grid = state.grid;
                     if (grid != null && RuntimeConfigDiff.materialsChanged(grid.materialSettings, settings)) {
@@ -654,6 +660,7 @@ final class ControlCenterRuntimeGrid {
                     || materialSettings.tileScale != settings.tileScale
                     || spacingDp != settings.spacing || radiusDp != settings.cornerRadius
                     || !layoutPlan.equals(settings.planFor(horizontal))
+                    || !materialSettings.foldedPlanFor(horizontal).equals(settings.foldedPlanFor(horizontal))
                     || !shortcutActions.equals(settings.shortcutActions)
                     || horizontal && !materialSettings.landscapeSides.equals(settings.landscapeSides)
                     || materialSettings.collapseMedia != settings.collapseMedia
@@ -675,9 +682,10 @@ final class ControlCenterRuntimeGrid {
                         || !a.firstSpec.equals(b.firstSpec)
                         || !a.secondSpec.equals(b.secondSpec)
                         || a.x != b.x || a.y != b.y
-                        || a.width != b.width || a.height != b.height
+                        || a.width != b.width || a.height != b.height || a.footprint != b.footprint
                         || a.direction != b.direction || a.shape != b.shape
-                        || a.cornerRadius != b.cornerRadius || a.locked != b.locked
+                        || a.cornerRadius != b.cornerRadius || a.innerCornerRadius != b.innerCornerRadius
+                        || !a.cornerRadii.equals(b.cornerRadii) || a.locked != b.locked
                         || a.hidden != b.hidden || a.zIndex != b.zIndex
                         || !java.util.Objects.equals(a.group, b.group)) return false;
             }
@@ -741,6 +749,8 @@ final class ControlCenterRuntimeGrid {
                 unbind();
                 GridView nextGrid = new GridView(view.getContext(), columns, spacingDp,
                         radiusDp, firstRow, rowCount);
+                nextGrid.horizontal = horizontal;
+                nextGrid.compact = compact;
                 if (horizontal) {
                     ControlCenterLayoutPlan saved = ControlCenterLayoutPlan.decode(layoutPlan);
                     if (saved != null) nextGrid.editorMode = saved.mode(compact);
@@ -801,7 +811,7 @@ final class ControlCenterRuntimeGrid {
         }
 
         private void addGroup(GridView target, List<TileBinding> created, ControlCenterLayoutPlan.Item placement) {
-            ControlCenterGroupView group = new ControlCenterGroupView(target.getContext(), placement, radiusDp, member -> {
+            ControlCenterGroupView group = new ControlCenterGroupView(target.getContext(), placement, radiusDp, target.gap, member -> {
                 try {
                     View tile = createTile(target, created, member.spec);
                     boolean custom = tile instanceof ShortcutTileView;
@@ -957,7 +967,8 @@ final class ControlCenterRuntimeGrid {
             // QSTileItemView.changeExpand() can restore its native one-row
             // height after the proxy is mounted. The minimum keeps the
             // RecyclerView item large enough for every custom-grid row.
-            if (view.getMinimumHeight() < target || child.foldedRows != null && view.getMinimumHeight() > target)
+            if (view.getMinimumHeight() < target || child.mediaView != null && child.materialSettings.collapseMedia
+                    && view.getMinimumHeight() > target)
                 view.setMinimumHeight(target);
             // Both setters above request layout when needed. An unconditional request
             // from the layout-change listener schedules redundant traversals.
@@ -983,7 +994,7 @@ final class ControlCenterRuntimeGrid {
             }
             for (int index = 0; index < grid.getChildCount(); index++) {
                 View child = grid.getChildAt(index);
-                if (grid.foldedRows != null && child == grid.mediaView) continue;
+                if (grid.foldedItems != null && child == grid.mediaView) continue;
                 if (child.getVisibility() != View.VISIBLE) {
                     child.setVisibility(View.VISIBLE);
                     changed = true;
@@ -1355,10 +1366,16 @@ final class ControlCenterRuntimeGrid {
         private int lastMeasuredWidth = -1;
         private int lastMeasuredHeight = -1;
         private ControlCenterLayoutPlan.Mode editorMode;
+        private boolean horizontal;
+        private boolean compact;
         private ControlCenterPlayback playback;
         private View mediaView;
-        private Map<String, Integer> foldedRows;
+        private Map<String, ControlCenterLayoutPlan.Item> foldedItems;
         private int foldedHeight;
+        private boolean playbackReady;
+        private boolean touching;
+        private boolean requestedFold;
+        private MediaTransition mediaTransition;
         private Runnable mediaHeightChanged;
         private boolean materialsReleased;
         private boolean syncingMaterials;
@@ -1418,7 +1435,7 @@ final class ControlCenterRuntimeGrid {
         }
 
         int contentHeight() {
-            return ControlCenterGridGeometry.contentHeightPx(foldedRows == null ? rowCount : foldedHeight, rowHeight, gap);
+            return ControlCenterGridGeometry.contentHeightPx(foldedItems == null ? rowCount : foldedHeight, rowHeight, gap);
         }
 
         int scalePercent() { return materialSettings.enabled ? materialSettings.tileScale : 100; }
@@ -1437,30 +1454,101 @@ final class ControlCenterRuntimeGrid {
         }
 
         void setMediaFolded(boolean fold) {
-            if (mediaView == null || fold == (foldedRows != null)) return;
-            if (fold) {
-                var projection = ControlCenterMediaLayout.folded(placedItems());
-                foldedRows = new LinkedHashMap<>();
-                foldedHeight = 0;
-                for (var item : projection.items) {
-                    foldedRows.put(item.id, item.y);
-                    foldedHeight = Math.max(foldedHeight, item.y + item.height);
-                }
-            } else {
-                foldedRows = null;
+            if (mediaView == null) return;
+            if (mediaTransition != null) {
+                if (fold == requestedFold) return;
+                mediaTransition.animator.cancel();
             }
-            mediaView.setVisibility(fold ? GONE : VISIBLE);
+            requestedFold = fold;
+            if (touching || fold == (foldedItems != null)) return;
+            Map<String, ControlCenterLayoutPlan.Item> next = null;
+            if (fold) {
+                var projection = ControlCenterFoldedLayout.resolve(placedItems(), materialSettings, horizontal, compact);
+                next = new LinkedHashMap<>();
+                for (var item : projection.items) next.put(item.id, item);
+            }
+            if (playbackReady && firstDrawSampled && ValueAnimator.areAnimatorsEnabled()
+                    && getParent() instanceof View region
+                    && region.getParent() instanceof ControlCenterScaleViewport viewport
+                    && viewport.getParent() instanceof View carrier
+                    && isSettledDraw(carrier, viewport, region, renderedHeight())) {
+                mediaTransition = new MediaTransition(next);
+                mediaTransition.animator.start();
+            } else {
+                applyMediaLayout(next);
+            }
+        }
+
+        private void applyMediaLayout(Map<String, ControlCenterLayoutPlan.Item> next) {
+            foldedItems = next;
+            foldedHeight = 0;
+            if (next != null) {
+                for (var item : next.values()) foldedHeight = Math.max(foldedHeight, item.y + item.height);
+            }
+            mediaView.setVisibility(next != null ? GONE : VISIBLE);
             requestLayout();
             if (mediaHeightChanged != null) mediaHeightChanged.run();
+        }
+
+        // Slot clips and glass rims are in grid coordinates. Change their geometry together at zero opacity.
+        private final class MediaTransition extends AnimatorListenerAdapter {
+            final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f).setDuration(250L);
+            final Map<String, ControlCenterLayoutPlan.Item> positions;
+            final Map<View, Float> targets = new IdentityHashMap<>();
+            float opacity = 1f;
+
+            MediaTransition(Map<String, ControlCenterLayoutPlan.Item> next) {
+                positions = next != null ? next : foldedItems;
+                for (Slot slot : slots) {
+                    if (moves(slot.item)) targets.put(slot.view, slot.view.getTransitionAlpha());
+                }
+                for (Decoration decoration : decorations.values()) {
+                    if (moves(decoration.item)) targets.put(decoration.view, decoration.view.getTransitionAlpha());
+                }
+                animator.addListener(this);
+                animator.addUpdateListener(frame -> {
+                    float progress = frame.getAnimatedFraction();
+                    if (progress >= 0.5f && foldedItems != next) {
+                        fade(0f);
+                        applyMediaLayout(next);
+                    } else {
+                        fade(Math.abs(2f * progress - 1f));
+                    }
+                });
+            }
+
+            boolean moves(ControlCenterLayoutPlan.Item item) {
+                var position = positions.get(item.id);
+                return position == null || position.x != item.x || position.y != item.y
+                        || position.width != item.width || position.height != item.height;
+            }
+
+            private void fade(float value) {
+                targets.forEach((view, initial) -> {
+                    if (view.getTransitionAlpha() == initial * opacity) view.setTransitionAlpha(initial * value);
+                });
+                opacity = value;
+                invalidate();
+            }
+
+            @Override public void onAnimationEnd(Animator animation) {
+                fade(1f);
+                mediaTransition = null;
+            }
         }
 
         private void syncPlayback() {
             if (!materialSettings.enabled || !materialSettings.collapseMedia || mediaView == null || materialsReleased) {
                 if (playback != null) playback.close();
                 playback = null;
+                playbackReady = false;
+                if (mediaTransition != null) mediaTransition.animator.cancel();
                 setMediaFolded(false);
             } else if (isAttachedToWindow() && playback == null) {
-                playback = new ControlCenterPlayback(this::setMediaFolded);
+                playback = new ControlCenterPlayback(fold -> {
+                    setMediaFolded(fold);
+                    playbackReady = true;
+                });
                 playback.start(getContext());
             }
         }
@@ -1471,6 +1559,7 @@ final class ControlCenterRuntimeGrid {
             ControlCenterBackdrop.forget(this);
             shortcuts.release();
             materialsReleased = true;
+            touching = false;
             releaseRefractions();
             mediaHeightChanged = null;
             syncPlayback();
@@ -1518,8 +1607,19 @@ final class ControlCenterRuntimeGrid {
             scheduleMaterialProbes();
         }
 
-        @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-            return shortcuts.dispatch(event) || super.dispatchTouchEvent(event);
+        @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                touching = true;
+                if (mediaTransition != null) mediaTransition.animator.cancel();
+            }
+            boolean handled = shortcuts.dispatch(event) || super.dispatchTouchEvent(event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                    || action == MotionEvent.ACTION_DOWN && !handled) {
+                touching = false;
+                setMediaFolded(requestedFold);
+            }
+            return handled;
         }
 
         @Override protected void onDetachedFromWindow() {
@@ -1529,6 +1629,9 @@ final class ControlCenterRuntimeGrid {
             removeCallbacks(materialProbe);
             if (playback != null) playback.close();
             playback = null;
+            playbackReady = false;
+            touching = false;
+            if (mediaTransition != null) mediaTransition.animator.cancel();
             super.onDetachedFromWindow();
         }
 
@@ -1756,6 +1859,7 @@ final class ControlCenterRuntimeGrid {
         private ControlCenterLiquidGlass drawRefraction(Canvas canvas, View target,
                 ControlCenterLayoutPlan.Item item, float opacity, ControlCenterLiquidGlass refraction,
                 android.graphics.Bitmap backdrop) {
+            if (mediaTransition != null && mediaTransition.moves(item)) opacity *= mediaTransition.opacity;
             if (opacity <= 0f || target.getVisibility() != VISIBLE || target.getAlpha() <= 0f
                     || target.getWidth() <= 0 || target.getHeight() <= 0) return null;
             float strength = ControlCenterLiquidGlass.strength(
@@ -2095,7 +2199,7 @@ final class ControlCenterRuntimeGrid {
                 // The inner surface owns clipping; a second slot circle cuts it.
                 child.setClipToOutline(false);
             } else if (placement.type != ControlCenterLayoutPlan.Type.PAIR) {
-                applyShape(child, placement);
+                if (!ControlCenterGroupContour.usesContour(placement)) applyShape(child, placement);
                 slotClips.put(child, new Path());
             } else {
                 pairClips.put(child, new Path());
@@ -2168,7 +2272,7 @@ final class ControlCenterRuntimeGrid {
             int width = MeasureSpec.getSize(widthMeasureSpec);
             int unit = ControlCenterGridGeometry.columnUnitPx(width, columns, gap);
             for (Slot slot : slots) {
-                if (foldedRows != null && slot.view == mediaView) continue;
+                if (foldedItems != null && slot.view == mediaView) continue;
                 Rect rect = bounds(slot, unit);
                 if (slot.sliderLayout != null) slot.sliderLayout.measure(rect.width, rect.height);
                 slot.view.measure(MeasureSpec.makeMeasureSpec(rect.width, MeasureSpec.EXACTLY),
@@ -2194,7 +2298,7 @@ final class ControlCenterRuntimeGrid {
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             int unit = Math.max(1, (getWidth() - gap * (columns - 1)) / columns);
             for (Slot slot : slots) {
-                if (foldedRows != null && slot.view == mediaView) {
+                if (foldedItems != null && slot.view == mediaView) {
                     slot.view.layout(0, 0, 0, 0);
                     continue;
                 }
@@ -2205,7 +2309,9 @@ final class ControlCenterRuntimeGrid {
                     Path clip = slotClips.get(slot.view);
                     if (clip != null) {
                         clip.reset();
-                        addShapePath(clip, slot.item, rect);
+                        if (slot.view instanceof ControlCenterGroupView group && group.contour() != null)
+                            clip.addPath(group.contour(), rect.x, rect.y);
+                        else addShapePath(clip, slot.item, rect);
                     }
                 }
                 if (slot.half < 0 && slot.item.shape == ControlCenterLayoutPlan.Shape.CAPSULE
@@ -2359,12 +2465,12 @@ final class ControlCenterRuntimeGrid {
         }
 
         private Rect fullBounds(ControlCenterLayoutPlan.Item item, int unit) {
+            if (foldedItems != null) item = foldedItems.getOrDefault(item.id, item);
             int x = item.x * (unit + gap);
-            int row = foldedRows == null ? item.y : foldedRows.getOrDefault(item.id, item.y);
-            int y = (row - firstRow) * (rowHeight + gap);
+            int y = (item.y - firstRow) * (rowHeight + gap);
             int width = ControlCenterGridGeometry.spanPx(unit, gap, item.width);
             int height = ControlCenterGridGeometry.spanPx(rowHeight, gap, item.height);
-            if (item.shape == ControlCenterLayoutPlan.Shape.CIRCLE) {
+            if (item.footprint == 0 && item.shape == ControlCenterLayoutPlan.Shape.CIRCLE) {
                 // A grid cell is not guaranteed to be square (the row height is
                 // independent from the available column width). Keep circle
                 // surfaces circular by centering the smaller dimension.

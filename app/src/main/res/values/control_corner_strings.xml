@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_corner_edit">逐角编辑</string>
+    <string name="cc_corner_hint">点按轮廓上的圆点或下方编号，可多选。实心表示自定义，蓝圈表示已选。</string>
+    <string name="cc_corner_number">角 %1$d</string>
+    <string name="cc_corner_radius">选中角的半径</string>
+    <string name="cc_corner_mixed">半径不同，拖动滑杆可统一调整</string>
+    <string name="cc_corner_selected">已选 %1$d 个角</string>
+    <string name="cc_corner_choose">请选择要调整的角</string>
+    <string name="cc_corner_follow">恢复跟随</string>
+    <string name="cc_corner_reset">全部重置</string>
+    <string name="cc_corner_inner">内凹角</string>
+    <string name="cc_corner_outer">外角</string>
+    <string name="cc_corner_custom">自定义</string>
+    <string name="cc_corner_default">跟随</string>
+    <string name="cc_corner_detail">%1$s · %2$s · %3$d dp</string>
+</resources>

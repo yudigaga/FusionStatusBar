@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -14,6 +15,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import java.util.Arrays;
 import java.util.Collections;
 import static org.junit.Assert.*;
@@ -23,11 +25,12 @@ import static org.junit.Assert.*;
 public class ControlCenterGridEditorShapeTest {
     private String clicked;
     private int edits;
+    private int movedX, movedY;
     private ControlCenterGridEditor editor() {
         ControlCenterGridEditor editor = new ControlCenterGridEditor(RuntimeEnvironment.getApplication(),
                 new ControlCenterGridEditor.Listener() {
                     public void onItemClicked(String id) { clicked = id; }
-                    public void onItemMoved(String id, int x, int y) { edits++; }
+                    public void onItemMoved(String id, int x, int y) { edits++; movedX = x; movedY = y; }
                     public void onItemResized(String id, int width, int height) { edits++; }
                 });
         editor.setGeometry(4, 24);
@@ -47,6 +50,98 @@ public class ControlCenterGridEditorShapeTest {
         view.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void upperGroupPassesTapsThroughItsNotchToTheIndependentTile() {
+        var grid = editor();
+        var group = corner(true);
+        var tile = simple("wifi", "wifi", ControlCenterLayoutPlan.Shape.RECTANGLE, 0);
+        grid.setCells(4, Arrays.asList(tile, group));
+        layout(grid);
+        tap(grid, 45, 40);
+        assertEquals("wifi", clicked);
+        tap(grid, 145, 40);
+        assertEquals(group.id, clicked);
+        grid.setCells(4, Collections.singletonList(group));
+        layout(grid);
+        clicked = null;
+        tap(grid, 45, 40);
+        assertNull(clicked);
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void changingOnlyTheInnerCornerUpdatesEditorHitTesting() {
+        var grid = editor();
+        grid.setGeometry(0, 24);
+        for (int radius : new int[]{0, 40, 0}) {
+            var group = corner(false);
+            group.groupItem = group.groupItem.withInnerCornerRadius(radius);
+            grid.setCells(4, Collections.singletonList(group));
+            layout(grid);
+            View host = grid.getChildAt(0);
+            clicked = null;
+            tap(grid, host.getWidth() / 2f + 1, host.getHeight() / 2f - 10);
+            assertEquals(radius == 0 ? group.id : null, clicked);
+            tap(grid, host.getWidth() * .75f, host.getHeight() * .25f);
+            assertEquals(group.id, clicked);
+        }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void rectangularGroupRebindsIndependentLeftAndRightCornerHits() {
+        var grid = editor();
+        int tl = ControlCenterCorners.key(0, 0, 3, false), tr = ControlCenterCorners.key(2, 0, 0, false);
+        for (int left : new int[]{64, 0}) {
+            var item = ControlCenterLayoutPlan.Item.group("group:rect", ControlCenterGroupData.empty(), 0, 0, 2, 2)
+                    .withCornerRadii(java.util.Map.of(tl, left, tr, 64 - left));
+            var group = cell(item.id, "", item.shape, item.cornerRadius, 0, 2, 2, false, false, 0, null, false)
+                    .withGroup(item, Collections.emptyMap(), Collections.emptyMap());
+            grid.setCells(4, Collections.singletonList(group));
+            layout(grid);
+            clicked = null;
+            tap(grid, 2, 2);
+            assertEquals(left == 0 ? group.id : null, clicked);
+            clicked = null;
+            tap(grid, grid.getChildAt(0).getWidth() - 2, 2);
+            assertEquals(left == 64 ? group.id : null, clicked);
+        }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void droppingIntoALockedNotchUsesOnlyTheOccupiedCells() {
+        var grid = editor();
+        var tile = cell("bt", "bt", ControlCenterLayoutPlan.Shape.RECTANGLE,
+                0, 3, 1, 1, false, false, 0, null, true);
+        grid.setCells(4, Arrays.asList(tile, corner(true)));
+        layout(grid);
+        View view = grid.findViewWithTag("bt");
+        touch(grid, MotionEvent.ACTION_DOWN, view.getLeft() + 35, 40);
+        assertTrue(view.performLongClick());
+        touch(grid, MotionEvent.ACTION_MOVE, 35, 40);
+        touch(grid, MotionEvent.ACTION_UP, 35, 40);
+        assertEquals(1, edits);
+        assertEquals(0, movedX);
+        assertEquals(0, movedY);
+    }
+
+    private ControlCenterGridEditor.Cell corner(boolean locked) {
+        long shape = ControlCenterFootprint.rectangle(2, 2) ^ ControlCenterFootprint.bit(0, 0);
+        var item = ControlCenterLayoutPlan.Item.group("group:test", ControlCenterGroupData.empty().add("mute"),
+                0, 0, 2, 2).withFootprint(2, 2, shape).withLocked(locked).withZIndex(8);
+        return cell(item.id, "", item.shape, item.cornerRadius, 0, 2, 2, locked, false, 8, null, false)
+                .withGroup(item, Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    private static void tap(View grid, float x, float y) {
+        touch(grid, MotionEvent.ACTION_DOWN, x, y);
+        touch(grid, MotionEvent.ACTION_UP, x, y);
+    }
+
+    private static void touch(View grid, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(0, 0, action, x, y, 0);
+        try { grid.dispatchTouchEvent(event); }
+        finally { event.recycle(); }
     }
     private FrameLayout surface(ControlCenterGridEditor editor, int index) {
         ViewGroup host = (ViewGroup) editor.getChildAt(index);

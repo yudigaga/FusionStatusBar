@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_corner_edit">Editar cada esquina</string>
+    <string name="cc_corner_hint">Toca puntos o números para seleccionar una o varias esquinas. El relleno indica un radio personalizado y el aro azul, la selección.</string>
+    <string name="cc_corner_number">Esquina %1$d</string>
+    <string name="cc_corner_radius">Radio de esquina</string>
+    <string name="cc_corner_mixed">Hay varios radios. Mueve el control para igualarlos.</string>
+    <string name="cc_corner_selected">Esquinas seleccionadas: %1$d</string>
+    <string name="cc_corner_choose">Selecciona las esquinas que quieras ajustar</string>
+    <string name="cc_corner_follow">Predeterminado</string>
+    <string name="cc_corner_reset">Restablecer todo</string>
+    <string name="cc_corner_inner">Esquina interior</string>
+    <string name="cc_corner_outer">Esquina exterior</string>
+    <string name="cc_corner_custom">Personalizado</string>
+    <string name="cc_corner_default">Predeterminado</string>
+    <string name="cc_corner_detail">%1$s · %2$s · %3$d dp</string>
+</resources>

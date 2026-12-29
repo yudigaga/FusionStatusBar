@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_footprint_edit">Изменить форму карточки</string>
+    <string name="cc_footprint_pair_hint">После применения две плитки объединятся в карточку. Позже можно добавить ещё плитки.</string>
+    <string name="cc_footprint_arrangement_hint">Плитки занимают выбранные ячейки по порядку. Меняйте порядок стрелками вверх и вниз.</string>
+    <string name="cc_footprint_columns_hint">Для групповой карточки ширина сетки должна быть не менее %1$d столбцов.</string>
+    <string name="cc_footprint_top_left">Угол слева вверху</string>
+    <string name="cc_footprint_top_right">Угол справа вверху</string>
+    <string name="cc_footprint_bottom_left">Угол слева внизу</string>
+    <string name="cc_footprint_bottom_right">Угол справа внизу</string>
+    <string name="cc_footprint_rectangle">Вернуть прямоугольник исходного размера</string>
+    <string name="cc_footprint_t">Буква Т</string>
+    <string name="cc_footprint_inverted_t">Перевёрнутая Т</string>
+    <string name="cc_footprint_u">Форма U</string>
+    <string name="cc_footprint_cross">Крест</string>
+    <string name="cc_footprint_rotate">Повернуть на 90° по часовой стрелке</string>
+    <string name="cc_footprint_hint">Нажимайте на ячейки, чтобы создать фигуру. Пустые строки и столбцы по краям будут обрезаны при применении.</string>
+    <string name="cc_footprint_clear">Очистить</string>
+    <string name="cc_footprint_cell">Строка %1$d, столбец %2$d</string>
+    <string name="cc_footprint_empty">Выберите хотя бы одну ячейку</string>
+    <string name="cc_footprint_disconnected">Соедините ячейки по сторонам</string>
+    <string name="cc_footprint_size">%1$d × %2$d · Выбрано ячеек: %3$d</string>
+    <string name="cc_footprint_rotate_limit">После поворота фигура выйдет за пределы сетки шириной %1$d столбцов.</string>
+    <string name="cc_outer_radius">Внешний радиус</string>
+    <string name="cc_inner_follow_outer">Внутренний радиус как у внешних углов</string>
+    <string name="cc_inner_radius">Внутренний радиус</string>
+    <string name="cc_corner_preview">Предпросмотр скругления</string>
+</resources>

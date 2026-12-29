@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.HapticFeedbackConstants;
@@ -101,6 +102,8 @@ final class ControlCenterGridEditor extends ViewGroup {
                 java.util.Map<String, String> labels) {
             groupItem = item; groupStyles = styles; groupLabels = labels; return this;
         }
+
+        long footprint() { return groupItem == null ? 0L : groupItem.footprint; }
     }
 
     private final Listener listener;
@@ -119,10 +122,12 @@ final class ControlCenterGridEditor extends ViewGroup {
     private boolean globalBorderEnabled;
     private int globalBorderWidthDp = 1;
     private boolean snapGuides;
+    private boolean moveOnly;
     private final ControlCenterSnapGuide horizontalGuide = new ControlCenterSnapGuide();
     private final ControlCenterSnapGuide verticalGuide = new ControlCenterSnapGuide();
     private final java.util.Map<String, String> panelLabels = new java.util.HashMap<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path dropOutline = new Path();
     private final int touchSlop;
     private final DecelerateInterpolator settleInterpolator = new DecelerateInterpolator();
     private final android.animation.ValueAnimator.AnimatorUpdateListener settleUpdate = animation -> positionOverlay();
@@ -254,6 +259,10 @@ final class ControlCenterGridEditor extends ViewGroup {
         snapGuides = enabled;
     }
 
+    void setMoveOnly() {
+        moveOnly = true;
+    }
+
     void setLandscapePanels(ControlCenterConfig settings, ControlCenterLayoutPlan.Mode mode,
             boolean compact) {
         panelLabels.clear();
@@ -298,7 +307,7 @@ final class ControlCenterGridEditor extends ViewGroup {
         if (selected != null && !hosts.contains(selected)) finishEditing();
         if (selected != null) {
             selected.card.setEditing(!selected.cell.locked, true);
-            overlay.bind(selected.cell);
+            if (overlay != null) overlay.bind(selected.cell);
         }
         requestLayout();
         invalidate();
@@ -323,6 +332,10 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     private void select(EditorItemHost host) {
+        if (moveOnly && host.cell.locked) {
+            announceForAccessibility(tr(R.string.ui_control_grid_locked));
+            return;
+        }
         if (selected != host) {
             if (selected != null) {
                 selected.card.setEditing(false, true);
@@ -333,7 +346,7 @@ final class ControlCenterGridEditor extends ViewGroup {
         }
         host.card.setEditing(!host.cell.locked, true);
         host.setTranslationZ(dp(12));
-        if (overlay == null) {
+        if (!moveOnly && overlay == null) {
             overlay = new ControlCenterEditOverlay(getContext(), new ControlCenterEditOverlay.Actions() {
                 public void run(EditAction action) {
                     EditorItemHost current = selected;
@@ -348,11 +361,25 @@ final class ControlCenterGridEditor extends ViewGroup {
             });
             addView(overlay);
         }
-        overlay.bind(host.cell);
+        if (overlay != null) overlay.bind(host.cell);
         requestLayout();
         if (touching == host) {
             phase = host.cell.locked ? Phase.LOCKED : Phase.DRAG;
             disallowParent(true);
+        }
+    }
+
+    private void tapForMove(EditorItemHost host) {
+        if (host == selected) {
+            finishEditing();
+        } else if (selected != null && !host.cell.locked
+                && host.cell.footprint() == selected.cell.footprint()
+                && host.cell.width == selected.cell.width && host.cell.height == selected.cell.height) {
+            String id = selected.cell.id;
+            finishEditing();
+            listener.onItemMoved(id, host.cell.x, host.cell.y);
+        } else {
+            select(host);
         }
     }
 
@@ -379,7 +406,10 @@ final class ControlCenterGridEditor extends ViewGroup {
             setPivotY(0);
             card = new ControlCenterCardView(getContext());
             addView(card, new FrameLayout.LayoutParams(-1, -1));
-            setOnClickListener(view -> listener.onItemClicked(cell.id));
+            setOnClickListener(view -> {
+                if (moveOnly) tapForMove(this);
+                else listener.onItemClicked(cell.id);
+            });
             setOnLongClickListener(view -> { select(this); return true; });
         }
         void rememberVisualBounds() {
@@ -417,7 +447,7 @@ final class ControlCenterGridEditor extends ViewGroup {
                     tr(R.string.ui_control_grid_accessibility_separator), descriptions));
             if (next.groupItem != null) {
                 card.bindGroup(next.groupItem, next.groupStyles, next.groupLabels,
-                        Math.round(radius / getResources().getDisplayMetrics().density));
+                        Math.round(radius / getResources().getDisplayMetrics().density), gap);
                 card.setMaterialStrength(cardStrength, tileStrength);
                 card.setSurface(surface);
                 card.setGlobalBorder(globalBorderEnabled, globalBorderWidthDp);
@@ -433,16 +463,28 @@ final class ControlCenterGridEditor extends ViewGroup {
             card.setSurface(surface);
             card.setGlobalBorder(globalBorderEnabled, globalBorderWidthDp);
         }
+        @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                    && !containsPoint(event.getX(), event.getY())) return false;
+            return super.dispatchTouchEvent(event);
+        }
+        boolean containsPoint(float x, float y) {
+            return ControlCenterGroupContour.contains(cell.groupItem,
+                    getWidth(), getHeight(), gap, x, y, cell.cornerRadius > 0 ? dp(cell.cornerRadius) : radius,
+                    getResources().getDisplayMetrics().density);
+        }
         @Override protected void dispatchDraw(Canvas canvas) {
             super.dispatchDraw(canvas);
             if (panel == null) return;
+            int left = cell.footprint() == 0L ? 0
+                    : Integer.numberOfTrailingZeros(cell.groupItem.rowMask(0)) * (cellWidth + gap);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xc4202430);
-            canvas.drawRoundRect(dp(2), dp(2), panelWidth + dp(2), dp(19), dp(8), dp(8), paint);
+            canvas.drawRoundRect(left + dp(2), dp(2), left + panelWidth + dp(2), dp(19), dp(8), dp(8), paint);
             paint.setTextSize(dp(10));
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setColor(Color.WHITE);
-            canvas.drawText(panel, dp(8), dp(14), paint);
+            canvas.drawText(panel, left + dp(8), dp(14), paint);
         }
     }
 
@@ -526,6 +568,7 @@ final class ControlCenterGridEditor extends ViewGroup {
             int x = targetX, y = targetY, width = targetWidth, height = targetHeight;
             host.rememberVisualBounds();
             resetTouch(); // Clear before listener reentrancy: setCells may run synchronously.
+            if (moveOnly && completed == Phase.DRAG) finishEditing();
             if (completed == Phase.PENDING) {
                 host.performClick();
             } else if (commit && completed == Phase.DRAG && (x != host.cell.x || y != host.cell.y)) {
@@ -592,8 +635,9 @@ final class ControlCenterGridEditor extends ViewGroup {
         ControlCenterLayoutPlan.Item candidate = null;
         for (Cell other : cells) {
             // Geometry-only identities avoid depending on optional spec/label data in the View.
-            ControlCenterLayoutPlan.Item item = ControlCenterLayoutPlan.Item.tile("slot:" + items.size(),
-                    other.x, other.y, other.width, other.height).withLocked(other.locked);
+            ControlCenterLayoutPlan.Item item = other.footprint() != 0L ? other.groupItem
+                    : ControlCenterLayoutPlan.Item.tile("slot:" + items.size(),
+                            other.x, other.y, other.width, other.height).withLocked(other.locked);
             items.add(item);
             if (other.id.equals(source.id)) candidate = item.withPosition(x, y).withSize(width, height);
         }
@@ -608,7 +652,8 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
     private boolean hits(EditorItemHost host, float x, float y) {
         return x >= host.getX() && x < host.getX() + host.getWidth() * host.getScaleX()
-                && y >= host.getY() && y < host.getY() + host.getHeight() * host.getScaleY();
+                && y >= host.getY() && y < host.getY() + host.getHeight() * host.getScaleY()
+                && host.containsPoint((x - host.getX()) / host.getScaleX(), (y - host.getY()) / host.getScaleY());
     }
     private void disallowParent(boolean disallow) {
         if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(disallow);
@@ -704,8 +749,17 @@ final class ControlCenterGridEditor extends ViewGroup {
             paint.setStrokeWidth(dp(2));
             paint.setColor(validPlacement ? Color.argb(200, 128, 195, 255) : Color.argb(220, 255, 115, 105));
             float x = targetX * (cellWidth + gap), y = targetY * (rowHeight + gap);
-            canvas.drawRoundRect(x + dp(1), y + dp(1), x + spanWidth(targetWidth) - dp(1),
-                    y + spanHeight(targetHeight) - dp(1), dp(18), dp(18), paint);
+            Cell cell = touching.cell;
+            if (ControlCenterGroupContour.usesContour(cell.groupItem)) {
+                ControlCenterGroupContour.build(dropOutline, cell.groupItem, spanWidth(targetWidth),
+                        spanHeight(targetHeight), gap, cell.cornerRadius > 0 ? dp(cell.cornerRadius) : radius,
+                        getResources().getDisplayMetrics().density);
+                dropOutline.offset(x, y);
+                canvas.drawPath(dropOutline, paint);
+            } else {
+                canvas.drawRoundRect(x + dp(1), y + dp(1), x + spanWidth(targetWidth) - dp(1),
+                        y + spanHeight(targetHeight) - dp(1), dp(18), dp(18), paint);
+            }
         }
     }
 

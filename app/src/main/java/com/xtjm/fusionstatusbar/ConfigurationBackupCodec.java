@@ -76,6 +76,9 @@ final class ConfigurationBackupCodec {
         config.writeTo(values);
         values.remove(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP);
         // Embedded scene presets must keep their canonical JSON when old settings use defaults.
+        if (!config.hideEditButton) values.remove(ControlCenterConfig.KEY_HIDE_EDIT_BUTTON);
+        if (config.foldedPlan.isEmpty()) values.remove(ControlCenterConfig.KEY_FOLDED_PLAN);
+        if (config.landscapeFoldedPlan.isEmpty()) values.remove(ControlCenterConfig.KEY_LANDSCAPE_FOLDED_PLAN);
         for (String key : new String[] {ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT,
                 ControlCenterConfig.KEY_HIGHLIGHT_REFRACTION_PERCENT,
                 ControlCenterConfig.KEY_ADAPTIVE_REFRACTION_PERCENT}) {
@@ -130,7 +133,10 @@ final class ConfigurationBackupCodec {
                     || key.equals(FusionConfig.KEY_SCENES)
                     || key.equals(ControlCenterConfig.KEY_LANDSCAPE_PLAN)
                     || key.equals(ControlCenterConfig.KEY_LANDSCAPE_SIDES)
+                    || key.equals(ControlCenterConfig.KEY_HIDE_EDIT_BUTTON)
                     || key.equals(ControlCenterConfig.KEY_COLLAPSE_MEDIA)
+                    || key.equals(ControlCenterConfig.KEY_FOLDED_PLAN)
+                    || key.equals(ControlCenterConfig.KEY_LANDSCAPE_FOLDED_PLAN)
                     || key.equals(ControlCenterConfig.KEY_SNAP_GUIDES)
                     || key.equals(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP)
                     || key.equals(ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT)

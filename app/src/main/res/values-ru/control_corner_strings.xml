@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_corner_edit">Настроить углы</string>
+    <string name="cc_corner_hint">Нажимайте на точки или номера, чтобы выбрать один или несколько углов. Заливка означает свой радиус, синяя рамка — выбор.</string>
+    <string name="cc_corner_number">Угол %1$d</string>
+    <string name="cc_corner_radius">Радиус углов</string>
+    <string name="cc_corner_mixed">Радиусы разные. Сдвиньте ползунок, чтобы их выровнять.</string>
+    <string name="cc_corner_selected">Выбрано углов: %1$d</string>
+    <string name="cc_corner_choose">Выберите углы для настройки</string>
+    <string name="cc_corner_follow">По умолчанию</string>
+    <string name="cc_corner_reset">Сбросить всё</string>
+    <string name="cc_corner_inner">Внутренний угол</string>
+    <string name="cc_corner_outer">Внешний угол</string>
+    <string name="cc_corner_custom">Свой радиус</string>
+    <string name="cc_corner_default">По умолчанию</string>
+    <string name="cc_corner_detail">%1$s · %2$s · %3$d dp</string>
+</resources>

@@ -19,6 +19,11 @@ object MiuixTestActions {
         rule.waitForIdle()
         return rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     }
+    @JvmStatic fun confirmSheet(rule: ComposeTestRule, label: String) {
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("miuix_sheet_confirm") and hasText(label)).performClick()
+        rule.waitForIdle()
+    }
     @JvmStatic fun choice(rule: ComposeTestRule, index: Int) {
         rule.waitForIdle()
         rule.onAllNodesWithTag("miuix_choice_list").onLast()

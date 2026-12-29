@@ -12,11 +12,16 @@
     <string name="cc_snap_guides">Snap while dragging</string>
     <string name="cc_snap_summary">Show guides and snap to edges, centers and equal spacing.</string>
     <string name="cc_collapse_media">Collapse idle media card</string>
-    <string name="cc_media_summary">Hide the media card when playback stops and restore it when playback starts.</string>
+    <string name="cc_media_summary">Fill the gap when playback stops. Adjust the idle layout below the canvas. Playback restores the original layout.</string>
     <string name="cc_adaptive_glass">Adaptive glass (wallpaper)</string>
-    <string name="cc_media_preview">Preview idle layout</string>
+    <string name="cc_media_preview">Edit idle layout</string>
+    <string name="cc_media_edit_hint">Hold and drag a tile, or tap two tiles of the same size to swap them. Changes apply only to this canvas while idle.</string>
+    <string name="cc_media_auto">Restore automatic placement</string>
+    <string name="cc_media_empty">No other items remain here when the media card is hidden.</string>
     <string name="cc_sample_glass_backdrop">Sample background on opening</string>
     <string name="cc_sample_glass_backdrop_summary">For glass refraction only. Each time Control Center opens, it samples the app underneath once at low resolution, excluding protected content. The sample is blurred in memory and cleared when you close the panel.</string>
     <string name="cc_refraction_strength">Refraction strength</string>
     <string name="cc_refraction_strength_summary" formatted="false">Saved separately for each glass style. Setting this to 0% turns off only refraction.</string>
+    <string name="cc_hide_edit_button">Hide the Edit button</string>
+    <string name="cc_hide_edit_button_summary">Hide the system Edit button at the bottom of Control center. You can still adjust the layout in the module.</string>
 </resources>

@@ -13,16 +13,20 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /** Versioned, device-independent control-center grid positions. */
 final class ControlCenterLayoutPlan {
     /**
-     * Version 6 adds independent member icon scaling; versions 1-5 remain readable.
+     * Version 9 stores per-corner radii, version 8 independent inner radii, and version 7
+     * custom footprints. Layouts use the earliest applicable encoding starting at version 6.
      * The CCLP2 prefix is kept because it identifies the plan family;
      * the byte version remains the compatibility boundary.
      */
-    static final int VERSION = 6;
+    static final int VERSION = 9;
+    static final int FOLLOW_OUTER_RADIUS = -1;
     static final int MIN_COLUMNS = 3;
     static final int MAX_COLUMNS = 6;
     static final int MAX_HEIGHT = 6;
@@ -61,11 +65,14 @@ final class ControlCenterLayoutPlan {
         final int height;
         final Shape shape;
         final int cornerRadius;
+        final int innerCornerRadius;
+        final Map<Integer, Integer> cornerRadii;
         /** Editor-only state until the runtime renderer consumes these flags. */
         final boolean locked;
         final boolean hidden;
         final int zIndex;
         final ControlCenterGroupData group;
+        final long footprint;
 
         private Item(Type type, String firstSpec, String secondSpec, Direction direction,
                 int x, int y, int width, int height) {
@@ -83,18 +90,31 @@ final class ControlCenterLayoutPlan {
                 int x, int y, int width, int height, Shape shape, int cornerRadius,
                 boolean locked, boolean hidden, int zIndex) {
             this(type, firstSpec, secondSpec, direction, x, y, width, height, shape, cornerRadius,
-                    locked, hidden, zIndex, null);
+                    locked, hidden, zIndex, null, 0, FOLLOW_OUTER_RADIUS, Map.of());
         }
 
         private Item(Type type, String firstSpec, String secondSpec, Direction direction,
                 int x, int y, int width, int height, Shape shape, int cornerRadius,
-                boolean locked, boolean hidden, int zIndex, ControlCenterGroupData group) {
+                boolean locked, boolean hidden, int zIndex, ControlCenterGroupData group, long footprint,
+                int innerCornerRadius, Map<Integer, Integer> cornerRadii) {
             if (type == null) throw new IllegalArgumentException("Missing item type");
+            if (footprint != 0 && (type != Type.GROUP
+                    || !ControlCenterFootprint.valid(width, height, footprint))) {
+                throw new IllegalArgumentException("Invalid group footprint");
+            }
+            this.footprint = footprint != 0 && footprint == ControlCenterFootprint.rectangle(width, height)
+                    ? 0 : footprint;
+            if (innerCornerRadius < FOLLOW_OUTER_RADIUS || innerCornerRadius > 64
+                    || (this.footprint == 0 && innerCornerRadius != FOLLOW_OUTER_RADIUS)) {
+                throw new IllegalArgumentException("Invalid inner corner radius");
+            }
+            this.innerCornerRadius = innerCornerRadius;
+            this.cornerRadii = cornerRadii;
             this.type = type;
             this.firstSpec = spec(firstSpec);
             this.secondSpec = spec(secondSpec);
             this.direction = direction == null ? Direction.HORIZONTAL : direction;
-            this.shape = shape == null ? Shape.RECTANGLE : shape;
+            this.shape = shape == null || this.footprint != 0 ? Shape.RECTANGLE : shape;
             this.cornerRadius = Math.max(0, Math.min(64, cornerRadius));
             this.locked = locked;
             this.hidden = hidden;
@@ -143,13 +163,51 @@ final class ControlCenterLayoutPlan {
 
         static Item group(String id, ControlCenterGroupData data, int x, int y, int width, int height) {
             return new Item(Type.GROUP, id, "", Direction.HORIZONTAL, x, y, width, height,
-                    Shape.RECTANGLE, 28, false, false, 0, data);
+                    Shape.RECTANGLE, 28, false, false, 0, data, 0, FOLLOW_OUTER_RADIUS, Map.of());
         }
 
         Item withGroup(ControlCenterGroupData data) {
             if (type != Type.GROUP) throw new IllegalStateException("Not a group");
             return new Item(type, firstSpec, secondSpec, direction, x, y, width, height,
-                    shape, cornerRadius, locked, hidden, zIndex, data);
+                    shape, cornerRadius, locked, hidden, zIndex, data, footprint, innerCornerRadius, cornerRadii);
+        }
+
+        Item withFootprint(int width, int height, long mask) {
+            if (type != Type.GROUP) throw new IllegalStateException("Not a group");
+            if (!ControlCenterFootprint.valid(width, height, mask)) {
+                throw new IllegalArgumentException("Invalid group footprint");
+            }
+            int inner = mask == 0 || mask == ControlCenterFootprint.rectangle(width, height)
+                    ? FOLLOW_OUTER_RADIUS : innerCornerRadius;
+            return new Item(type, firstSpec, secondSpec, direction, x, y, width, height,
+                    Shape.RECTANGLE, cornerRadius, locked, hidden, zIndex, group, mask, inner, Map.of())
+                    .retainCorners(this);
+        }
+
+        private Item retainCorners(Item previous) {
+            if (previous.cornerRadii.isEmpty()) return this;
+            var kept = new TreeMap<Integer, Integer>();
+            for (int key : ControlCenterCorners.keys(this)) {
+                int oldKey = key;
+                if (footprint == 0 && previous.footprint == 0) {
+                    // A rectangle's right and bottom vertices follow its resized edges.
+                    oldKey = ControlCenterCorners.key(ControlCenterCorners.x(key) == 0 ? 0 : previous.width,
+                            ControlCenterCorners.y(key) == 0 ? 0 : previous.height,
+                            ControlCenterCorners.incoming(key), false);
+                }
+                Integer radius = previous.cornerRadii.get(oldKey);
+                if (radius != null) kept.put(key, radius);
+            }
+            return withCornerRadii(kept);
+        }
+
+        boolean occupies(int localX, int localY) {
+            return localX >= 0 && localX < width && localY >= 0 && localY < height
+                    && (footprint == 0 || (footprint & ControlCenterFootprint.bit(localX, localY)) != 0);
+        }
+
+        int rowMask(int localY) {
+            return footprint == 0 ? (1 << width) - 1 : ControlCenterFootprint.row(footprint, localY);
         }
 
         List<String> specs() {
@@ -163,27 +221,54 @@ final class ControlCenterLayoutPlan {
 
         Item withPosition(int nextX, int nextY) {
             return new Item(type, firstSpec, secondSpec, direction, nextX, nextY, width, height,
-                    shape, cornerRadius, locked, hidden, zIndex, group);
+                    shape, cornerRadius, locked, hidden, zIndex, group, footprint, innerCornerRadius, cornerRadii);
         }
 
         Item withSize(int nextWidth, int nextHeight) {
+            if (footprint != 0 || (width == nextWidth && height == nextHeight)) return this;
             return new Item(type, firstSpec, secondSpec, direction, x, y, nextWidth, nextHeight,
-                    shape, cornerRadius, locked, hidden, zIndex, group);
+                    shape, cornerRadius, locked, hidden, zIndex, group, footprint, innerCornerRadius, Map.of())
+                    .retainCorners(this);
         }
 
         Item withDirection(Direction nextDirection) {
             return new Item(type, firstSpec, secondSpec, nextDirection, x, y, width, height,
-                    shape, cornerRadius, locked, hidden, zIndex, group);
+                    shape, cornerRadius, locked, hidden, zIndex, group, footprint, innerCornerRadius, cornerRadii);
         }
 
         Item withShape(Shape nextShape, int nextCornerRadius) {
             return new Item(type, firstSpec, secondSpec, direction, x, y, width, height,
-                    nextShape, nextCornerRadius, locked, hidden, zIndex, group);
+                    nextShape, nextCornerRadius, locked, hidden, zIndex, group, footprint, innerCornerRadius,
+                    footprint == 0 && (nextShape == Shape.CIRCLE || nextShape == Shape.CAPSULE)
+                            ? Map.of() : cornerRadii);
+        }
+
+        Item withInnerCornerRadius(int value) {
+            if (innerCornerRadius == value) return this;
+            return new Item(type, firstSpec, secondSpec, direction, x, y, width, height,
+                    shape, cornerRadius, locked, hidden, zIndex, group, footprint, value, cornerRadii);
+        }
+
+        Item withCornerRadii(Map<Integer, Integer> values) {
+            if (values == null) throw new IllegalArgumentException("Missing corner radii");
+            if (cornerRadii.equals(values)) return this;
+            var keys = ControlCenterCorners.keys(this);
+            for (var entry : values.entrySet()) {
+                Integer radius = entry.getValue();
+                if (entry.getKey() == null || !keys.contains(entry.getKey())
+                        || radius == null || radius < 0 || radius > 64) {
+                    throw new IllegalArgumentException("Invalid corner radius");
+                }
+            }
+            return new Item(type, firstSpec, secondSpec, direction, x, y, width, height,
+                    shape, cornerRadius, locked, hidden, zIndex, group, footprint, innerCornerRadius,
+                    values.isEmpty() ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(values)));
         }
 
         Item withState(boolean nextLocked, boolean nextHidden, int nextZIndex) {
             return new Item(type, firstSpec, secondSpec, direction, x, y, width, height,
-                    shape, cornerRadius, nextLocked, nextHidden, nextZIndex, group);
+                    shape, cornerRadius, nextLocked, nextHidden, nextZIndex, group, footprint, innerCornerRadius,
+                    cornerRadii);
         }
 
         Item withLocked(boolean nextLocked) {
@@ -229,7 +314,15 @@ final class ControlCenterLayoutPlan {
         }
 
         Mode withColumns(int nextColumns) {
-            return new Mode(nextColumns, items);
+            return new Mode(Math.max(minimumColumns(), nextColumns), items);
+        }
+
+        int minimumColumns() {
+            int minimum = MIN_COLUMNS;
+            for (Item item : items) {
+                if (item != null && item.footprint != 0) minimum = Math.max(minimum, item.width);
+            }
+            return minimum;
         }
 
         List<Issue> validate() {
@@ -243,7 +336,7 @@ final class ControlCenterLayoutPlan {
             }
             Set<String> ids = new HashSet<>();
             Set<String> members = new HashSet<>();
-            boolean[][] occupied = new boolean[MAX_ROWS][columns];
+            int[] occupied = new int[MAX_ROWS];
             for (Item item : items) {
                 if (item == null) {
                     issues.add(new Issue("NULL_ITEM", ""));
@@ -268,10 +361,10 @@ final class ControlCenterLayoutPlan {
                     issues.add(new Issue("BOUNDS", item.id));
                     continue;
                 }
-                if (!free(occupied, item.x, item.y, item.width, item.height)) {
+                if (!free(occupied, item.x, item.y, item)) {
                     issues.add(new Issue("COLLISION", item.id));
                 } else {
-                    occupy(occupied, item.x, item.y, item.width, item.height);
+                    occupy(occupied, item.x, item.y, item);
                 }
             }
             return issues;
@@ -409,7 +502,7 @@ final class ControlCenterLayoutPlan {
 
     Resolved resolve(boolean isCompact, List<String> availableSpecs) {
         Mode source = mode(isCompact);
-        int columns = clamp(source.columns, MIN_COLUMNS, MAX_COLUMNS);
+        int columns = clamp(source.columns, source.minimumColumns(), MAX_COLUMNS);
         LinkedHashSet<String> available = new LinkedHashSet<>();
         if (availableSpecs != null) {
             for (String value : availableSpecs) {
@@ -458,16 +551,15 @@ final class ControlCenterLayoutPlan {
                 unavailable.add(item.firstSpec);
             }
         }
-        boolean[][] occupied = new boolean[MAX_ROWS][columns];
+        int[] occupied = new int[MAX_ROWS];
         Item[] placed = new Item[candidates.size()];
         ArrayList<Integer> pending = new ArrayList<>();
         ArrayList<String> moved = new ArrayList<>();
         for (int i = 0; i < candidates.size(); i++) {
             Item item = fit(candidates.get(i), columns);
             candidates.set(i, item);
-            if (inside(item, columns) && free(occupied, item.x, item.y,
-                    item.width, item.height)) {
-                occupy(occupied, item.x, item.y, item.width, item.height);
+            if (inside(item, columns) && free(occupied, item.x, item.y, item)) {
+                occupy(occupied, item.x, item.y, item);
                 placed[i] = item;
             } else {
                 pending.add(i);
@@ -475,9 +567,9 @@ final class ControlCenterLayoutPlan {
         }
         for (int index : pending) {
             Item item = candidates.get(index);
-            int[] slot = firstFree(occupied, columns, item.width, item.height);
+            int[] slot = firstFree(occupied, columns, item);
             if (slot == null) continue;
-            occupy(occupied, slot[0], slot[1], item.width, item.height);
+            occupy(occupied, slot[0], slot[1], item);
             placed[index] = item.withPosition(slot[0], slot[1]);
             if (slot[0] != item.x || slot[1] != item.y) moved.add(item.id);
         }
@@ -584,15 +676,26 @@ final class ControlCenterLayoutPlan {
         return new Mode(columns, items);
     }
 
+    private static int encodingVersion(Mode mode) {
+        int version = 6;
+        for (Item item : mode.items) {
+            if (!item.cornerRadii.isEmpty()) return VERSION;
+            if (item.innerCornerRadius != FOLLOW_OUTER_RADIUS) version = 8;
+            else if (item.footprint != 0) version = Math.max(version, 7);
+        }
+        return version;
+    }
+
     String encode() {
         ControlCenterLayoutPlan clean = of(resolve(false, null).mode, resolve(true, null).mode);
         try {
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             DataOutputStream output = new DataOutputStream(buffer);
+            int version = Math.max(encodingVersion(clean.regular), encodingVersion(clean.compact));
             output.writeInt(MAGIC);
-            output.writeByte(VERSION);
-            writeMode(output, clean.regular);
-            writeMode(output, clean.compact);
+            output.writeByte(version);
+            writeMode(output, clean.regular, version);
+            writeMode(output, clean.compact, version);
             output.writeByte(runtimeLayout.ordinal());
             output.flush();
             if (buffer.size() > MAX_BINARY_BYTES) {
@@ -636,7 +739,7 @@ final class ControlCenterLayoutPlan {
         return plan == null ? "" : plan.encode();
     }
 
-    private static void writeMode(DataOutputStream output, Mode mode) throws IOException {
+    private static void writeMode(DataOutputStream output, Mode mode, int version) throws IOException {
         output.writeByte(mode.columns);
         output.writeShort(mode.items.size());
         for (Item item : mode.items) {
@@ -654,7 +757,18 @@ final class ControlCenterLayoutPlan {
             output.writeByte(item.height);
             output.writeUTF(item.firstSpec);
             output.writeUTF(item.secondSpec);
-            if (item.type == Type.GROUP) item.group.write(output);
+            if (item.type == Type.GROUP) {
+                item.group.write(output);
+                if (version >= 7) output.writeLong(item.footprint);
+                if (version >= 8) output.writeByte(item.innerCornerRadius);
+                if (version >= 9) {
+                    output.writeByte(item.cornerRadii.size());
+                    for (var corner : item.cornerRadii.entrySet()) {
+                        output.writeShort(corner.getKey());
+                        output.writeByte(corner.getValue());
+                    }
+                }
+            }
         }
     }
 
@@ -688,12 +802,30 @@ final class ControlCenterLayoutPlan {
             String first = input.readUTF();
             String second = input.readUTF();
             ControlCenterGroupData group = typeCode == Type.GROUP.ordinal() ? ControlCenterGroupData.read(input, version) : null;
-            items.add(new Item(Type.values()[typeCode], first, second,
+            long footprint = group != null && version >= 7 ? input.readLong() : 0;
+            int innerCornerRadius = group != null && version >= 8 ? input.readByte() : FOLLOW_OUTER_RADIUS;
+            Item item = new Item(Type.values()[typeCode], first, second,
                     Direction.values()[directionCode], x, y, width, height,
                     Shape.values()[shapeCode], cornerRadius,
                     (stateFlags & STATE_LOCKED) != 0,
                     (stateFlags & STATE_HIDDEN) != 0,
-                    zIndex, group));
+                    zIndex, group, footprint, innerCornerRadius, Map.of());
+            if (group != null && version >= 9) {
+                int corners = input.readUnsignedByte();
+                if (corners > 0) {
+                    if (shapeCode != Shape.RECTANGLE.ordinal() || corners > ControlCenterCorners.keys(item).size()) {
+                        throw new IOException("Invalid group corners");
+                    }
+                    var radii = new TreeMap<Integer, Integer>();
+                    for (int index = 0; index < corners; index++) {
+                        if (radii.put(input.readUnsignedShort(), input.readUnsignedByte()) != null) {
+                            throw new IOException("Duplicate group corner");
+                        }
+                    }
+                    item = item.withCornerRadii(radii);
+                }
+            }
+            items.add(item);
         }
         Mode mode = new Mode(columns, items);
         if (!mode.validate().isEmpty()) throw new IOException("Invalid item positions");
@@ -715,27 +847,25 @@ final class ControlCenterLayoutPlan {
                 && item.y <= MAX_ROWS - item.height;
     }
 
-    private static int[] firstFree(boolean[][] occupied, int columns, int width, int height) {
-        for (int y = 0; y <= MAX_ROWS - height; y++) {
-            for (int x = 0; x <= columns - width; x++) {
-                if (free(occupied, x, y, width, height)) return new int[] {x, y};
+    private static int[] firstFree(int[] occupied, int columns, Item item) {
+        for (int y = 0; y <= MAX_ROWS - item.height; y++) {
+            for (int x = 0; x <= columns - item.width; x++) {
+                if (free(occupied, x, y, item)) return new int[] {x, y};
             }
         }
         return null;
     }
 
-    private static boolean free(boolean[][] occupied, int x, int y, int width, int height) {
-        for (int row = y; row < y + height; row++) {
-            for (int col = x; col < x + width; col++) {
-                if (occupied[row][col]) return false;
-            }
+    private static boolean free(int[] occupied, int x, int y, Item item) {
+        for (int row = 0; row < item.height; row++) {
+            if ((occupied[y + row] & (item.rowMask(row) << x)) != 0) return false;
         }
         return true;
     }
 
-    private static void occupy(boolean[][] occupied, int x, int y, int width, int height) {
-        for (int row = y; row < y + height; row++) {
-            for (int col = x; col < x + width; col++) occupied[row][col] = true;
+    private static void occupy(int[] occupied, int x, int y, Item item) {
+        for (int row = 0; row < item.height; row++) {
+            occupied[y + row] |= item.rowMask(row) << x;
         }
     }
 

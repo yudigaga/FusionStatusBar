@@ -215,6 +215,7 @@ class MiuixSheetHost(private val activity: ComponentActivity) : AutoCloseable {
         if (host != null) return
         host = ComposeView(activity).apply {
             id = View.generateViewId()
+            setTag(R.id.miuix_shared_sheets, true)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 MiuixTheme(colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {

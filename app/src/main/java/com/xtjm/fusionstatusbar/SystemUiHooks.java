@@ -681,6 +681,8 @@ public final class SystemUiHooks {
             case TILE_BIND -> SystemUiHooks::controlCenterPluginTileBind;
             case DISTRIBUTOR_NOTIFY -> SystemUiHooks::controlCenterPluginNotifyChanged;
             case DISTRIBUTE_PANELS -> SystemUiHooks::controlCenterPluginDistributePanels;
+            case EDIT_BUTTON_AVAILABLE -> chain ->
+                    currentConfig.controlCenter.hideEditButton ? Boolean.FALSE : chain.proceed();
             case SEPARATED_PANELS -> SystemUiHooks::controlCenterPluginSeparatedPanels;
             case COMPACT_SPECS -> SystemUiHooks::controlCenterPluginCompactSpecs;
             case COMPACT_CARD_SPECS -> SystemUiHooks::controlCenterPluginCompactCardSpecs;
@@ -3163,6 +3165,8 @@ public final class SystemUiHooks {
                 || !previousControlCenter.layoutPlan.equals(loaded.controlCenter.layoutPlan)
                 || !previousControlCenter.landscapePlan.equals(loaded.controlCenter.landscapePlan)
                 || !previousControlCenter.landscapeSides.equals(loaded.controlCenter.landscapeSides)
+                || !previousControlCenter.foldedPlan.equals(loaded.controlCenter.foldedPlan)
+                || !previousControlCenter.landscapeFoldedPlan.equals(loaded.controlCenter.landscapeFoldedPlan)
                 || !previousControlCenter.shortcutActions.equals(loaded.controlCenter.shortcutActions)
                 || previousControlCenter.collapseMedia != loaded.controlCenter.collapseMedia;
         boolean restoreNativePanels = (hasActivePlan(previousControlCenter)
@@ -3269,8 +3273,10 @@ public final class SystemUiHooks {
         if (changes.controlCenterLayout) {
             recreateCompactCardIfNeeded(previousControlCenter, loaded.controlCenter);
             refreshControlCenterTiles();
-            if (restoreNativePanels) redistributeNativeControlCenterPanels();
         }
+        // The distributor checks available() before the adapter collects its rows.
+        if (changes.controlCenterEditButton || (changes.controlCenterLayout && restoreNativePanels))
+            redistributeNativeControlCenterPanels();
         if (!loaded.controlCenter.enabled) {
             reportFeature(RuntimeApplicationPolicy.controlCenterAvailability(false, false));
         } else if (reportMissingControlCenterCapability()) {
@@ -3405,10 +3411,13 @@ public final class SystemUiHooks {
                 || oldSettings.borderWidthDp != newSettings.borderWidthDp
                 || oldSettings.hideDate != newSettings.hideDate
                 || oldSettings.hideCarrier != newSettings.hideCarrier
+                || oldSettings.hideEditButton != newSettings.hideEditButton
                 || !oldSettings.layout.equals(newSettings.layout)
                 || !oldSettings.layoutPlan.equals(newSettings.layoutPlan)
                 || !oldSettings.landscapePlan.equals(newSettings.landscapePlan)
                 || !oldSettings.landscapeSides.equals(newSettings.landscapeSides)
+                || !oldSettings.foldedPlan.equals(newSettings.foldedPlan)
+                || !oldSettings.landscapeFoldedPlan.equals(newSettings.landscapeFoldedPlan)
                 || oldSettings.collapseMedia != newSettings.collapseMedia
                 || !oldSettings.shortcutActions.equals(newSettings.shortcutActions)
                 || !oldSettings.componentOrder.equals(newSettings.componentOrder)

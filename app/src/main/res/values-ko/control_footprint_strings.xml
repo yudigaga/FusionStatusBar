@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_footprint_edit">카드 모양 편집</string>
+    <string name="cc_footprint_pair_hint">적용하면 두 타일이 그룹 카드로 합쳐집니다. 나중에 타일을 더 추가할 수 있습니다.</string>
+    <string name="cc_footprint_arrangement_hint">선택한 칸에 타일이 순서대로 배치됩니다. 위아래 화살표로 순서를 바꿀 수 있습니다.</string>
+    <string name="cc_footprint_columns_hint">그룹 카드 너비에 맞추려면 캔버스에 최소 %1$d열이 필요합니다.</string>
+    <string name="cc_footprint_top_left">왼쪽 위 L자</string>
+    <string name="cc_footprint_top_right">오른쪽 위 L자</string>
+    <string name="cc_footprint_bottom_left">왼쪽 아래 L자</string>
+    <string name="cc_footprint_bottom_right">오른쪽 아래 L자</string>
+    <string name="cc_footprint_rectangle">원래 크기의 직사각형으로 복원</string>
+    <string name="cc_footprint_t">T자</string>
+    <string name="cc_footprint_inverted_t">거꾸로 된 T자</string>
+    <string name="cc_footprint_u">U자</string>
+    <string name="cc_footprint_cross">십자</string>
+    <string name="cc_footprint_rotate">시계 방향으로 90° 회전</string>
+    <string name="cc_footprint_hint">칸을 눌러 모양을 만드세요. 적용할 때 가장자리의 빈 행과 열은 자동으로 잘립니다.</string>
+    <string name="cc_footprint_clear">지우기</string>
+    <string name="cc_footprint_cell">%1$d행 %2$d열</string>
+    <string name="cc_footprint_empty">한 칸 이상 선택하세요</string>
+    <string name="cc_footprint_disconnected">칸을 위아래 또는 좌우로 연결하세요</string>
+    <string name="cc_footprint_size">%1$d × %2$d · 총 %3$d칸</string>
+    <string name="cc_footprint_rotate_limit">회전하면 캔버스 너비(%1$d열)를 초과합니다.</string>
+    <string name="cc_outer_radius">바깥쪽 모서리 반경</string>
+    <string name="cc_inner_follow_outer">안쪽 모서리를 바깥쪽에 맞추기</string>
+    <string name="cc_inner_radius">안쪽 모서리 반경</string>
+    <string name="cc_corner_preview">모서리 미리보기</string>
+</resources>

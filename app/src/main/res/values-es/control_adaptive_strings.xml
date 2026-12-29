@@ -12,11 +12,16 @@
     <string name="cc_snap_guides">Ajustar al arrastrar</string>
     <string name="cc_snap_summary">Muestra guías y ajusta a bordes, centros y espacios iguales.</string>
     <string name="cc_collapse_media">Ocultar el reproductor inactivo</string>
-    <string name="cc_media_summary">Oculta la tarjeta si no hay reproducción y la restaura al reanudarla.</string>
+    <string name="cc_media_summary">Rellena el hueco al detener la reproducción. Ajusta el diseño debajo del lienzo. Al reanudar, se restaura el diseño original.</string>
     <string name="cc_adaptive_glass">Cristal según el fondo</string>
-    <string name="cc_media_preview">Vista previa sin reproducción</string>
+    <string name="cc_media_preview">Editar diseño sin reproducción</string>
+    <string name="cc_media_edit_hint">Mantén pulsado y arrastra un mosaico, o toca dos del mismo tamaño para intercambiarlos. Solo afecta a este lienzo sin reproducción.</string>
+    <string name="cc_media_auto">Restaurar posición automática</string>
+    <string name="cc_media_empty">No quedan otros elementos aquí cuando se oculta el reproductor.</string>
     <string name="cc_sample_glass_backdrop">Muestrear el fondo al abrir</string>
     <string name="cc_sample_glass_backdrop_summary">Solo para la refracción del cristal. Al abrir el centro de control, se toma una única muestra de la app de fondo a baja resolución, sin contenido protegido. Se difumina en memoria y se borra al cerrar el panel.</string>
     <string name="cc_refraction_strength">Intensidad de la refracción</string>
     <string name="cc_refraction_strength_summary" formatted="false">Se guarda por separado para cada estilo de cristal. Al 0 % solo se desactiva la refracción.</string>
+    <string name="cc_hide_edit_button">Ocultar el botón Editar</string>
+    <string name="cc_hide_edit_button_summary">Oculta el botón Editar del sistema al pie del centro de control. Puedes seguir ajustando el diseño en el módulo.</string>
 </resources>

@@ -78,4 +78,29 @@ public class ControlCenterLiquidGlassBoundsTest {
             activity.pause().stop().destroy();
         }
     }
+
+    @Test public void rectangularRimRebuildsOnlyTheEditedQuadrantAndTracksItsScale() {
+        var lens = new ControlCenterLiquidGlass();
+        var image = Bitmap.createBitmap(160, 120, Bitmap.Config.ARGB_8888);
+        var canvas = new Canvas(image);
+        float[] radii = {0, 0, 0, 0, 12, 12, 12, 12};
+        try {
+            for (int frame = 0; frame < 4; frame++) {
+                image.eraseColor(Color.TRANSPARENT);
+                int saved = canvas.save();
+                if (frame == 1) radii[0] = radii[1] = 64;
+                if (frame == 3) lens.clipToRim(canvas, 160, 120, 0, 1f);
+                else lens.clipToRim(canvas, 160, 120, 12, 1f, radii, frame == 2 ? .5f : 1f);
+                canvas.drawColor(Color.WHITE);
+                canvas.restoreToCount(saved);
+                assertEquals(frame == 0 || frame == 3 ? Color.WHITE : 0, image.getPixel(1, 1));
+                assertEquals(frame == 1 ? Color.WHITE : 0, image.getPixel(22, 22));
+                assertEquals(frame == 2 ? Color.WHITE : 0, image.getPixel(13, 13));
+                assertEquals(Color.WHITE, image.getPixel(158, 1));
+                assertEquals(frame == 3 ? Color.WHITE : 0, image.getPixel(0, 119));
+                assertEquals(frame == 3 ? Color.WHITE : 0, image.getPixel(159, 119));
+                assertEquals(0, image.getPixel(80, 60));
+            }
+        } finally { image.recycle(); }
+    }
 }

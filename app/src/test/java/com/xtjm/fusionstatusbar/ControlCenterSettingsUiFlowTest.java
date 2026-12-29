@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -230,6 +231,23 @@ public class ControlCenterSettingsUiFlowTest {
             assertEquals(label, 1, texts(dialogContent, label).size());
         }
         assertEquals(0, texts(page, "控制中心设置").size());
+    }
+
+    @Test public void hideEditButtonChangesOnlyTheDraftUntilPush() throws Exception {
+        LinearLayout page = launch();
+        findDescription(page, "布局与外观").performClick();
+        View sheet = latestDialog().getWindow().getDecorView();
+        String title = activity.getString(R.string.cc_hide_edit_button);
+        assertEquals(1, texts(sheet, title).size());
+        assertEquals(1, texts(sheet, activity.getString(R.string.cc_hide_edit_button_summary)).size());
+        Switch toggle = (Switch) findDescription(sheet, title);
+        assertFalse(toggle.isChecked());
+        toggle.performClick();
+        assertTrue(activity.editorSession().draft().hideEditButton);
+        assertFalse(FusionConfigStore.read(activity).controlCenter.hideEditButton);
+        assertTrue(((Button) field("controlCenterPushButton")).isEnabled());
+        toggle.performClick();
+        assertFalse(activity.editorSession().draft().hideEditButton);
     }
 
     @Test public void columnAdjustmentEditsOnlySelectedCanvasDraft() throws Exception {
@@ -728,6 +746,346 @@ public class ControlCenterSettingsUiFlowTest {
         assertEquals(100, FusionConfigStore.read(activity).controlCenter.tileScale);
     }
 
+    @Test public void footprintEditorConvertsAPairAndKeepsItsPropertySheetUseful() throws Exception {
+        var editor = prepareOverlayPlan(true);
+        String original = activity.editorSession().draft().layoutPlan;
+        editor.getChildAt(0).performClick();
+        View properties = latestDialog().getWindow().getDecorView();
+        String edit = activity.getString(R.string.cc_footprint_edit);
+        texts(properties, edit).get(0).performClick();
+        View picker = latestDialog().getWindow().getDecorView();
+        View preset = findDescription(picker, activity.getString(R.string.cc_footprint_top_left));
+        assertTrue(preset.getWidth() > 0 && preset.getHeight() > 0);
+        preset.performClick();
+        findDescription(picker, activity.getString(R.string.cc_footprint_rotate)).performClick();
+        assertEquals(0, historyCount());
+        MiuixTestActions.confirmSheet(compose, activity.getString(R.string.ui_control_group_apply));
+        var group = draftPlan().regular.items.get(0);
+        assertEquals(ControlCenterLayoutPlan.Type.GROUP, group.type);
+        assertEquals(List.of("wifi", "bt"), group.specs());
+        assertEquals(ControlCenterFootprint.rectangle(2, 2) ^ ControlCenterFootprint.bit(0, 1), group.footprint);
+        assertEquals(1, historyCount());
+        assertEquals(1, texts(properties, "添加成员").size());
+        String followLabel = activity.getString(R.string.cc_inner_follow_outer);
+        assertTrue(((Switch) findDescription(properties, followLabel)).isChecked());
+        texts(properties, edit).get(0).performClick();
+        picker = latestDialog().getWindow().getDecorView();
+        findDescription(picker, activity.getString(R.string.cc_footprint_cell, 2, 1)).performClick();
+        MiuixTestActions.confirmSheet(compose, activity.getString(R.string.ui_control_group_apply));
+        assertEquals(0L, draftPlan().regular.items.get(0).footprint);
+        assertNull(findDescription(properties, followLabel));
+        assertEquals(2, historyCount());
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        ((Button) field("controlCenterUndoButton")).performClick();
+        assertEquals(group.footprint, draftPlan().regular.items.get(0).footprint);
+        ((Button) field("controlCenterUndoButton")).performClick();
+        assertEquals(original, activity.editorSession().draft().layoutPlan);
+    }
+
+    @Test public void separateUCornersSupportMultiSelectFollowResetAndUndo() throws Exception {
+        launch();
+        long u = ControlCenterFootprint.rectangle(3, 3)
+                ^ ControlCenterFootprint.bit(1, 0) ^ ControlCenterFootprint.bit(1, 1);
+        var group = ControlCenterLayoutPlan.Item.group("group:u", ControlCenterGroupData.empty(),
+                0, 0, 3, 3).withFootprint(3, 3, u).withInnerCornerRadius(18);
+        var plan = ControlCenterLayoutPlan.blank(4).withItem(false, group)
+                .withItem(false, ControlCenterLayoutPlan.Item.tile("mute", 1, 0, 1, 1)).forPublication(false);
+        activity.updateControlCenterDraft(activity.editorSession().draft()
+                .withEnabled(true).withSpacing(0).withLayoutPlan(plan.encode()));
+        var editor = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        layoutEditor(editor);
+        fixtureEdits = activity.editorSession().undoCount();
+        editor.findViewWithTag(group.id).performClick();
+        View properties = latestDialog().getWindow().getDecorView();
+        String edit = activity.getString(R.string.cc_corner_edit);
+        String radius = activity.getString(R.string.cc_corner_radius);
+        String apply = activity.getString(R.string.ui_control_group_apply);
+        int left = ControlCenterCorners.key(1, 2, 1, true);
+        int right = ControlCenterCorners.key(2, 2, 0, true);
+        texts(properties, edit).get(0).performClick();
+        View picker = latestDialog().getWindow().getDecorView();
+        var slider = (MiuixControls.Range) findDescription(picker, radius);
+        assertFalse(slider.isEnabled());
+        tapCorner(picker, left);
+        assertTrue(slider.isEnabled());
+        assertEquals(18, slider.getProgress());
+        slider.changeFromUi(12);
+        tapCorner(picker, left);
+        tapCorner(picker, right);
+        slider.changeFromUi(28);
+        assertEquals(0, historyCount());
+        MiuixTestActions.confirmSheet(compose, apply);
+        var independent = java.util.Map.of(left, 12, right, 28);
+        assertEquals(independent, draftPlan().regular.items.get(0).cornerRadii);
+        assertEquals(1, historyCount());
+        texts(properties, edit).get(0).performClick();
+        picker = latestDialog().getWindow().getDecorView();
+        picker.findViewWithTag(left).performClick();
+        picker.findViewWithTag(right).performClick();
+        ((MiuixControls.Range) findDescription(picker, radius)).changeFromUi(6);
+        picker.findViewWithTag(right).performClick();
+        texts(picker, activity.getString(R.string.cc_corner_follow)).get(0).performClick();
+        MiuixTestActions.confirmSheet(compose, apply);
+        assertEquals(java.util.Map.of(right, 6), draftPlan().regular.items.get(0).cornerRadii);
+        texts(properties, edit).get(0).performClick();
+        picker = latestDialog().getWindow().getDecorView();
+        texts(picker, activity.getString(R.string.cc_corner_reset)).get(0).performClick();
+        MiuixTestActions.confirmSheet(compose, apply);
+        assertEquals(plan.encode(), activity.editorSession().draft().layoutPlan);
+        assertEquals(3, historyCount());
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        ((Button) field("controlCenterUndoButton")).performClick();
+        assertEquals(java.util.Map.of(right, 6), draftPlan().regular.items.get(0).cornerRadii);
+        ((Button) field("controlCenterUndoButton")).performClick();
+        assertEquals(independent, draftPlan().regular.items.get(0).cornerRadii);
+    }
+
+    private void tapCorner(View sheet, int key) {
+        View dot = sheet.findViewWithTag("corner:" + key);
+        assertNotNull(dot);
+        var outline = (ViewGroup) dot.getParent();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(0, 0, action, dot.getX() + dot.getWidth() / 2f,
+                    dot.getY() + dot.getHeight() / 2f, 0);
+            try { assertTrue(outline.dispatchTouchEvent(event)); }
+            finally { event.recycle(); }
+        }
+        compose.waitForIdle();
+        assertEquals(dot.isSelected(), sheet.<View>findViewWithTag(key).isSelected());
+    }
+
+    @Test public void innerCornerControlsUpdateOnlyThisGroupAndPreviewUntilFollowIsRestored() throws Exception {
+        launch();
+        long corner = ControlCenterFootprint.rectangle(2, 2) ^ ControlCenterFootprint.bit(1, 1);
+        var left = ControlCenterLayoutPlan.Item.group("group:left", ControlCenterGroupData.empty(), 0, 0, 2, 2)
+                .withFootprint(2, 2, corner);
+        var right = ControlCenterLayoutPlan.Item.group("group:right", ControlCenterGroupData.empty(), 2, 0, 2, 2)
+                .withFootprint(2, 2, corner);
+        var mode = new ControlCenterLayoutPlan.Mode(4, List.of(left, right));
+        String plan = ControlCenterLayoutPlan.of(mode, mode).forPublication(false).encode();
+        activity.updateControlCenterDraft(activity.editorSession().draft().withEnabled(true)
+                .withLayoutPlan(plan).withSpacing(0));
+        String persisted = FusionConfigStore.read(activity).controlCenter.layoutPlan;
+        var editor = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        layoutEditor(editor);
+        editor.findViewWithTag(left.id).performClick();
+        View sheet = latestDialog().getWindow().getDecorView();
+        Switch follow = (Switch) findDescription(sheet, activity.getString(R.string.cc_inner_follow_outer));
+        var inner = (MiuixControls.Range) findDescription(sheet, activity.getString(R.string.cc_inner_radius));
+        var outer = (MiuixControls.Range) findDescription(sheet, activity.getString(R.string.cc_outer_radius));
+        View preview = findDescription(sheet, activity.getString(R.string.cc_corner_preview));
+        assertTrue(follow.isChecked());
+        assertEquals(View.GONE, ((View) inner.getParent()).getVisibility());
+        assertEquals(64, inner.getMax());
+        outer.changeFromUi(32);
+        assertEquals(ControlCenterLayoutPlan.FOLLOW_OUTER_RADIUS, draftPlan().regular.items.get(0).innerCornerRadius);
+        follow.performClick();
+        assertEquals(View.VISIBLE, ((View) inner.getParent()).getVisibility());
+        assertEquals(32, inner.getProgress());
+        Bitmap rounded = cornerPreview(preview);
+        inner.changeFromUi(0);
+        Bitmap square = cornerPreview(preview);
+        assertFalse(rounded.sameAs(square));
+        rounded.recycle();
+        square.recycle();
+        assertEquals(32, outer.getProgress());
+        assertEquals(0, draftPlan().regular.items.get(0).innerCornerRadius);
+        inner.changeFromUi(12);
+        outer.changeFromUi(16);
+        assertEquals(12, draftPlan().regular.items.get(0).innerCornerRadius);
+        assertEquals(16, draftPlan().regular.items.get(0).cornerRadius);
+        assertEquals(ControlCenterLayoutPlan.FOLLOW_OUTER_RADIUS, draftPlan().regular.items.get(1).innerCornerRadius);
+        assertEquals(ControlCenterLayoutPlan.FOLLOW_OUTER_RADIUS, draftPlan().compact.items.get(0).innerCornerRadius);
+        texts(sheet, "锁定此项目").get(0).performClick();
+        assertFalse(follow.isEnabled());
+        assertFalse(inner.isEnabled());
+        texts(sheet, "解锁此项目").get(0).performClick();
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        editor.findViewWithTag(left.id).performClick();
+        sheet = latestDialog().getWindow().getDecorView();
+        follow = (Switch) findDescription(sheet, activity.getString(R.string.cc_inner_follow_outer));
+        assertFalse(follow.isChecked());
+        inner = (MiuixControls.Range) findDescription(sheet, activity.getString(R.string.cc_inner_radius));
+        assertEquals(12, inner.getProgress());
+        follow.performClick();
+        assertEquals(View.GONE, ((View) inner.getParent()).getVisibility());
+        assertEquals(ControlCenterLayoutPlan.FOLLOW_OUTER_RADIUS, draftPlan().regular.items.get(0).innerCornerRadius);
+        assertEquals(16, draftPlan().regular.items.get(0).cornerRadius);
+        assertEquals(persisted, FusionConfigStore.read(activity).controlCenter.layoutPlan);
+    }
+
+    private static Bitmap cornerPreview(View view) {
+        assertTrue(view.getWidth() > 0 && view.getHeight() > 0);
+        Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    @Test public void aTileInACornerCutoutKeepsItsOwnPropertiesAndBackup() throws Exception {
+        launch();
+        var members = ControlCenterGroupData.empty().add("wifi").add("bt").add("cell")
+                .arrange(ControlCenterGroupData.Arrangement.GRID);
+        long corner = ControlCenterFootprint.rectangle(2, 2) ^ ControlCenterFootprint.bit(1, 1);
+        var group = ControlCenterLayoutPlan.Item.group("group:radio", members, 0, 0, 2, 2)
+                .withFootprint(2, 2, corner).withZIndex(4);
+        var mute = ControlCenterLayoutPlan.Item.tile("mute", 1, 1, 1, 1)
+                .withShape(ControlCenterLayoutPlan.Shape.CIRCLE, 0);
+        var mode = new ControlCenterLayoutPlan.Mode(4, List.of(group, mute,
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.BRIGHTNESS, 2, 0, 1, 2),
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.VOLUME, 3, 0, 1, 2)));
+        String plan = ControlCenterLayoutPlan.of(mode, mode).forPublication(false).encode();
+        var settings = activity.editorSession().draft().withEnabled(true).withLayoutPlan(plan)
+                .withGlobalBorder(true, 2).withSpacing(0);
+        activity.updateControlCenterDraft(settings);
+        var editor = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        compose.waitForIdle();
+        layoutEditor(editor);
+        Bitmap bitmap = Bitmap.createBitmap(editor.getWidth(), editor.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(0xff364254);
+        editor.draw(canvas);
+        File directory = new File("build/reports/control-center-ui");
+        assertTrue(directory.isDirectory() || directory.mkdirs());
+        try (FileOutputStream out = new FileOutputStream(new File(directory, "group-corner-360dp.png"))) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out));
+        }
+        bitmap.recycle();
+        tapTile(editor, editor.findViewWithTag("mute"));
+        View properties = latestDialog().getWindow().getDecorView();
+        assertNotNull(findDescription(properties, "卡片样式"));
+        assertTrue(texts(properties, activity.getString(R.string.cc_footprint_edit)).isEmpty());
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        layoutEditor(editor);
+        sendTouch(editor, MotionEvent.ACTION_DOWN, 35, 35);
+        sendTouch(editor, MotionEvent.ACTION_UP, 35, 35);
+        properties = latestDialog().getWindow().getDecorView();
+        assertEquals(1, texts(properties, activity.getString(R.string.cc_footprint_edit)).size());
+        var restored = ConfigurationBackupCodec.decode(ConfigurationBackupCodec.encode(
+                FusionConfig.defaults().withControlCenter(settings)));
+        assertEquals(plan, restored.controlCenter.layoutPlan);
+    }
+
+    @Test public void idlePreviewPacksAWideCardAndTwoShortcutsWithoutEditingThePlayingGrid() throws Exception {
+        launch();
+        var mode = new ControlCenterLayoutPlan.Mode(4, List.of(
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.MEDIA, 0, 0, 2, 2),
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.BRIGHTNESS, 2, 0, 1, 2),
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.VOLUME, 3, 0, 1, 2),
+                ControlCenterLayoutPlan.Item.tile("wifi", 0, 2, 3, 1),
+                ControlCenterLayoutPlan.Item.tile("bt", 3, 2, 1, 1),
+                ControlCenterLayoutPlan.Item.tile("mute", 0, 3, 1, 1)));
+        String plan = ControlCenterLayoutPlan.of(mode, mode).forPublication(false).encode();
+        activity.updateControlCenterDraft(activity.editorSession().draft()
+                .withEnabled(true).withLayoutPlan(plan).withSpacing(4).withCollapseMedia(true));
+        compose.waitForIdle();
+        var playing = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        layoutEditor(playing);
+        View original = playing.findViewWithTag("wifi");
+        int fullWidth = original.getWidth();
+        assertEquals(3 * 87 + 8, fullWidth);
+        ((Button) field("mediaPreviewButton")).performClick();
+        Dialog sheet = latestDialog();
+        View card = sheet.getWindow().getDecorView().findViewWithTag("wifi");
+        var folded = (ControlCenterGridEditor) card.getParent();
+        layoutEditor(folded);
+        assertEquals(2 * 87 + 4, card.getWidth());
+        assertEquals(0, card.getTop());
+        assertEquals(0, card.getLeft());
+        View mute = folded.findViewWithTag("mute"), bt = folded.findViewWithTag("bt");
+        assertEquals(bt.getTop(), mute.getTop());
+        assertEquals(card.getRight(), mute.getRight());
+        assertEquals(folded.getHeight(), mute.getBottom());
+        assertEquals(playing.getHeight(), folded.getHeight() * 2 + 4);
+        File directory = new File("build/reports/control-center-ui");
+        assertTrue(directory.isDirectory() || directory.mkdirs());
+        for (var grid : List.of(playing, folded)) {
+            var image = Bitmap.createBitmap(grid.getWidth(), grid.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(image);
+            canvas.drawColor(0xff364254);
+            grid.draw(canvas);
+            try (var out = new FileOutputStream(new File(directory,
+                    grid == playing ? "media-wide-playing.png" : "media-wide-idle.png"))) {
+                assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, out));
+            }
+            image.recycle();
+        }
+        sheet.dismiss();
+        assertEquals(fullWidth, original.getWidth());
+        assertEquals(plan, activity.editorSession().draft().layoutPlan);
+        assertTrue(activity.editorSession().draft().foldedPlan.isEmpty());
+    }
+
+    @Test public void idleCanvasSwapsTilesAndResetsWithoutChangingPlayback() throws Exception {
+        launch();
+        var mode = new ControlCenterLayoutPlan.Mode(4, List.of(
+                ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.MEDIA, 0, 0, 2, 2),
+                ControlCenterLayoutPlan.Item.tile("wifi", 0, 2, 1, 1),
+                ControlCenterLayoutPlan.Item.tile("bt", 1, 2, 1, 1)));
+        String plan = ControlCenterLayoutPlan.of(mode, mode).forPublication(false).encode();
+        activity.updateControlCenterDraft(activity.editorSession().draft()
+                .withEnabled(true).withLayoutPlan(plan).withCollapseMedia(true));
+        fixtureEdits = activity.editorSession().undoCount();
+        Button open = (Button) field("mediaPreviewButton");
+        open.performClick();
+        Dialog sheet = latestDialog();
+        View root = sheet.getWindow().getDecorView();
+        View wifi = root.findViewWithTag("wifi");
+        View bt = root.findViewWithTag("bt");
+        assertTrue(wifi.getLeft() < bt.getLeft());
+        var editor = (ControlCenterGridEditor) wifi.getParent();
+        tapTile(editor, wifi);
+        tapTile(editor, wifi);
+        tapTile(editor, bt);
+        assertEquals(0, historyCount());
+        tapTile(editor, wifi);
+        assertEquals(1, historyCount());
+        var draft = activity.editorSession().draft();
+        assertEquals(plan, draft.layoutPlan);
+        assertTrue(FusionConfigStore.read(activity).controlCenter.foldedPlan.isEmpty());
+        assertEquals("bt", ControlCenterLayoutPlan.decode(draft.foldedPlan).regular.items.get(0).id);
+        sheet.dismiss();
+        compose.waitForIdle();
+        open.performClick();
+        sheet = latestDialog();
+        root = sheet.getWindow().getDecorView();
+        assertTrue(root.findViewWithTag("bt").getLeft() < root.findViewWithTag("wifi").getLeft());
+        bt = root.findViewWithTag("bt");
+        editor = (ControlCenterGridEditor) bt.getParent();
+        float y = bt.getHeight() / 2f;
+        float end = editor.getWidth() - bt.getWidth() / 2f;
+        sendTouch(editor, MotionEvent.ACTION_DOWN, bt.getWidth() / 2f, y);
+        assertTrue(bt.performLongClick());
+        sendTouch(editor, MotionEvent.ACTION_MOVE, end, y);
+        sendTouch(editor, MotionEvent.ACTION_UP, end, y);
+        draft = activity.editorSession().draft();
+        assertEquals(3, ControlCenterLayoutPlan.decode(draft.foldedPlan).regular.items.get(1).x);
+        tapTile(editor, root.findViewWithTag("wifi"));
+        assertEquals(2, historyCount());
+        texts(root, activity.getString(R.string.cc_media_auto)).get(0).performClick();
+        assertTrue(activity.editorSession().draft().foldedPlan.isEmpty());
+        assertEquals(plan, activity.editorSession().draft().layoutPlan);
+        sheet.dismiss();
+        compose.waitForIdle();
+        ((Button) field("controlCenterUndoButton")).performClick();
+        assertEquals(draft.foldedPlan, activity.editorSession().draft().foldedPlan);
+    }
+
+    private static void tapTile(ControlCenterGridEditor editor, View tile) {
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            sendTouch(editor, action, tile.getX() + tile.getWidth() / 2f, tile.getY() + tile.getHeight() / 2f);
+        }
+    }
+
+    private static void sendTouch(ControlCenterGridEditor editor, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(0, 0, action, x, y, 0);
+        try { assertTrue(editor.dispatchTouchEvent(event)); }
+        finally { event.recycle(); }
+    }
+
     @Test public void foldedAndLandscapePreviewsReserveTheScaledCanvasHeight() throws Exception {
         launch();
         var mode = new ControlCenterLayoutPlan.Mode(4, List.of(
@@ -775,6 +1133,64 @@ public class ControlCenterSettingsUiFlowTest {
     private void assertEditorRestored(ControlCenterGridEditor editor, ViewParent parent) throws Exception {
         assertSame(parent, editor.getParent());
         assertSame(field("controlCenterGridPanel"), parent.getParent().getParent());
+    }
+
+    @Test public void wallpaperWorkspaceOpensPropertiesAfterEditingAndAgainOnReturn() throws Exception {
+        ControlCenterGridEditor editor = prepareOverlayPlan(false);
+        tapTile(editor, editor.findViewWithTag("wifi"));
+        Dialog first = latestDialog();
+        SeekBar radius = (SeekBar) findDescription(first.getWindow().getDecorView(), "独立圆角");
+        Shadows.shadowOf(radius).getOnSeekBarChangeListener().onProgressChanged(radius, 17, true);
+        assertEquals(17, draftPlan().regular.items.get(0).cornerRadius);
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        MiuixSheetHost sheets = org.robolectric.util.ReflectionHelpers.getField(field("settingsDialogs"), "miuix");
+        View host = org.robolectric.util.ReflectionHelpers.getField(sheets, "host");
+        assertNotNull(host.getWindowToken());
+        View root = activity.getWindow().getDecorView();
+        texts(root, "壁纸画布").get(0).performClick();
+        compose.waitForIdle();
+        layoutEditor(editor);
+        assertSame("The editor and its sheet host must share a window", editor.getWindowToken(), host.getWindowToken());
+        tapTile(editor, editor.findViewWithTag("wifi"));
+        Dialog direct = latestDialog();
+        assertNotSame(first, direct);
+        assertEquals(17, ((SeekBar) findDescription(direct.getWindow().getDecorView(), "独立圆角")).getProgress());
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        layoutEditor(editor);
+        View wifi = editor.findViewWithTag("wifi");
+        float x = wifi.getX() + wifi.getWidth() / 2f, y = wifi.getY() + wifi.getHeight() / 2f;
+        sendTouch(editor, MotionEvent.ACTION_DOWN, x, y);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(android.view.ViewConfiguration.getLongPressTimeout() + 32,
+                java.util.concurrent.TimeUnit.MILLISECONDS);
+        sendTouch(editor, MotionEvent.ACTION_UP, x, y);
+        layoutEditor(editor);
+        tapTile(editor, findDescription(editor, "锁定项目"));
+        compose.waitForIdle();
+        assertTrue(draftPlan().regular.items.get(0).locked);
+        layoutEditor(editor);
+        tapTile(editor, findDescription(editor, "解锁项目"));
+        compose.waitForIdle();
+        assertFalse(draftPlan().regular.items.get(0).locked);
+        layoutEditor(editor);
+        View properties = findDescription(editor, "调整项目属性");
+        assertNotNull(properties);
+        tapTile(editor, properties);
+        Dialog onWallpaper = latestDialog();
+        assertNotSame(direct, onWallpaper);
+        radius = (SeekBar) findDescription(onWallpaper.getWindow().getDecorView(), "独立圆角");
+        Shadows.shadowOf(radius).getOnSeekBarChangeListener().onProgressChanged(radius, 23, true);
+        MiuixTestActions.click(compose, "miuix_sheet_confirm");
+        compose.waitForIdle();
+        texts(root, "返回设置").get(0).performClick();
+        compose.waitForIdle();
+        layoutEditor(editor);
+        tapTile(editor, editor.findViewWithTag("wifi"));
+        assertTrue(host.isShown());
+        Dialog restored = latestDialog();
+        assertNotSame(onWallpaper, restored);
+        assertEquals(23, ((SeekBar) findDescription(restored.getWindow().getDecorView(), "独立圆角")).getProgress());
     }
 
     @Test public void wallpaperWorkspaceBackRestoresEditorAndDoesNotSave() throws Exception {

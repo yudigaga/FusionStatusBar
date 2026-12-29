@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_footprint_edit">カードの形状を編集</string>
+    <string name="cc_footprint_pair_hint">適用すると、2 つのタイルがグループカードにまとまります。後からタイルを追加できます。</string>
+    <string name="cc_footprint_arrangement_hint">選択したマスに順番に配置されます。上下の矢印で順序を変更できます。</string>
+    <string name="cc_footprint_columns_hint">グループカードの幅に合わせて、キャンバスには最低 %1$d 列が必要です。</string>
+    <string name="cc_footprint_top_left">左上の L 字</string>
+    <string name="cc_footprint_top_right">右上の L 字</string>
+    <string name="cc_footprint_bottom_left">左下の L 字</string>
+    <string name="cc_footprint_bottom_right">右下の L 字</string>
+    <string name="cc_footprint_rectangle">元のサイズの長方形に戻す</string>
+    <string name="cc_footprint_t">T 字</string>
+    <string name="cc_footprint_inverted_t">逆 T 字</string>
+    <string name="cc_footprint_u">U 字</string>
+    <string name="cc_footprint_cross">十字</string>
+    <string name="cc_footprint_rotate">時計回りに 90° 回転</string>
+    <string name="cc_footprint_hint">マスをタップして形を作ります。適用時に外側の空の行と列は自動的に切り取られます。</string>
+    <string name="cc_footprint_clear">クリア</string>
+    <string name="cc_footprint_cell">%1$d 行 %2$d 列</string>
+    <string name="cc_footprint_empty">1 マス以上選択してください</string>
+    <string name="cc_footprint_disconnected">上下または左右にマスをつなげてください</string>
+    <string name="cc_footprint_size">%1$d × %2$d · 計 %3$d マス</string>
+    <string name="cc_footprint_rotate_limit">回転するとキャンバスの幅（%1$d 列）を超えます。</string>
+    <string name="cc_outer_radius">外側の角丸</string>
+    <string name="cc_inner_follow_outer">内側の角丸を外側に合わせる</string>
+    <string name="cc_inner_radius">内側の角丸</string>
+    <string name="cc_corner_preview">角丸のプレビュー</string>
+</resources>

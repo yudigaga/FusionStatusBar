@@ -19,6 +19,32 @@ import static org.junit.Assert.*;
 public class ControlCenterPluginHookInstallerTest {
     private static final XposedInterface.Hooker NO_OP = chain -> chain.proceed();
 
+    @Test public void editButtonMatchesOnlyTheNativeAvailabilityMethod() throws Exception {
+        ClassLoader loader = getClass().getClassLoader();
+        Resolver resolver = new Resolver();
+        resolver.bind(loader, ListFixtureA.class, AdapterFixtureA.class);
+        Registrar registrar = new Registrar();
+        var installer = installer(resolver, registrar, new AtomicInteger());
+        var missing = installer.install(loader);
+        var visible = ControlCenterConfig.defaults().withEnabled(true).clearCustomization();
+        var hidden = visible.withHideEditButton(true);
+        assertEquals("", missing.missingRequiredCapability(visible));
+        assertEquals("control_center_edit_button_hook_unavailable", missing.missingRequiredCapability(hidden));
+        resolver.bindClass(loader, "miui.systemui.controlcenter.panel.main.qs.EditButtonController",
+                EditButton.class);
+        var installed = installer.install(loader);
+        assertEquals(1, installed.count(ControlCenterPluginHookInstaller.Group.EDIT_BUTTON));
+        assertEquals("", installed.missingRequiredCapability(hidden));
+        assertTrue(registrar.contains("EditButtonController#available/1",
+                EditButton.class.getDeclaredMethod("available", boolean.class)));
+    }
+
+    public static class EditButton {
+        public boolean available(boolean horizontal) { return !horizontal; }
+        public boolean available(Boolean horizontal) { return !horizontal; }
+        public boolean available() { return true; }
+    }
+
     @Test public void nativeIconCompletionIsObservedAfterTheDeferredUpdate() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
         Resolver resolver = new Resolver();

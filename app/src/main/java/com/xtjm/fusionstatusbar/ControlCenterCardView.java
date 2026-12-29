@@ -226,6 +226,8 @@ final class ControlCenterCardView extends FrameLayout {
     void bind(Model next) {
         if (next.sameVisual(model)) return;
         model = next;
+        surface.setClipToOutline(true);
+        surface.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         nativeColors.clear();
         surface.removeAllViews();
         material.setColor(!next.paired && next.active ? ACTIVE_SURFACE : INACTIVE_SURFACE);
@@ -339,6 +341,10 @@ final class ControlCenterCardView extends FrameLayout {
             invalidate();
         }
         @Override protected void dispatchDraw(Canvas canvas) {
+            if (getChildAt(0) instanceof ControlCenterGroupView group && group.contour() != null) {
+                super.dispatchDraw(canvas);
+                return;
+            }
             int save = canvas.save();
             canvas.clipPath(clip);
             super.dispatchDraw(canvas);
@@ -386,13 +392,22 @@ final class ControlCenterCardView extends FrameLayout {
 
     void bindGroup(ControlCenterLayoutPlan.Item item, java.util.Map<String, ControlCenterCapturedStyle> styles,
             java.util.Map<String, String> labels, int defaultRadius) {
+        bindGroup(item, styles, labels, defaultRadius, 0);
+    }
+
+    void bindGroup(ControlCenterLayoutPlan.Item item, java.util.Map<String, ControlCenterCapturedStyle> styles,
+            java.util.Map<String, String> labels, int defaultRadius, int gap) {
         model = new Model(item.id, "", tr(R.string.ui_control_card_group), null, false, false, false, true,
-                item.shape, dp(item.cornerRadius > 0 ? item.cornerRadius : defaultRadius), 100);
+                item.footprint == 0 ? item.shape : ControlCenterLayoutPlan.Shape.RECTANGLE,
+                dp(item.cornerRadius > 0 ? item.cornerRadius : defaultRadius), 100);
+        boolean custom = ControlCenterGroupContour.usesContour(item);
+        surface.setClipToOutline(!custom);
+        surface.setOutlineProvider(custom ? null : android.view.ViewOutlineProvider.BACKGROUND);
         nativeColors.clear();
         surface.removeAllViews();
         material.setColor(Color.TRANSPARENT);
         material.setShape(item.shape == ControlCenterLayoutPlan.Shape.CIRCLE ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
-        surface.addView(new ControlCenterGroupView(getContext(), item, defaultRadius, member -> {
+        surface.addView(new ControlCenterGroupView(getContext(), item, defaultRadius, gap, member -> {
             ControlCenterCapturedStyle style = styles.get(member.spec);
             if (style != null && style.shortcut != null) {
                 ShortcutTileView shortcut = new ShortcutTileView(getContext());

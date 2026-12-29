@@ -39,6 +39,8 @@ final class ControlCenterSurfaceShape {
     boolean resolve(View view, float inset) {
         clipStroke = false;
         if (view.getWidth() <= inset * 2 || view.getHeight() <= inset * 2) return clearGeometry();
+        if (view instanceof ControlCenterGroupView group && group.contour() != null)
+            return setNativePath(group.contour());
         ViewOutlineProvider provider = view.getOutlineProvider();
         // Default providers describe layout bounds even when no material is present.
         if (provider != null && provider != ViewOutlineProvider.BACKGROUND
@@ -295,28 +297,32 @@ final class ControlCenterSurfaceShape {
             }
             Field field = pathFields[slot];
             if (field == null) return false;
-            if (!(field.get(source) instanceof Path nativePath) || nativePath.isEmpty()) return false;
-            Path.FillType fillType = nativePath.getFillType();
-            // API 33 has no public generation identifier. Rebuild unknown OEM paths
-            // there so an in-place contour mutation cannot leave a stale outline.
-            int generation = Build.VERSION.SDK_INT >= 34 ? nativePath.getGenerationId() : 0;
-            if (Build.VERSION.SDK_INT >= 34 && geometryKind == NATIVE_PATH
-                    && nativeSource == nativePath && nativeGeneration == generation
-                    && nativeFillType == fillType) {
-                clipStroke = true;
-                return true;
-            }
-            path.set(nativePath);
-            geometryKind = NATIVE_PATH;
-            nativeSource = nativePath;
-            nativeGeneration = generation;
-            nativeFillType = fillType;
-            invalidateStrokes();
-            clipStroke = true;
-            return true;
+            return field.get(source) instanceof Path nativePath && setNativePath(nativePath);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return false;
         }
+    }
+
+    private boolean setNativePath(Path nativePath) {
+        if (nativePath.isEmpty()) return false;
+        Path.FillType fillType = nativePath.getFillType();
+        // API 33 has no public generation identifier. Rebuild unknown OEM paths
+        // there so an in-place contour mutation cannot leave a stale outline.
+        int generation = Build.VERSION.SDK_INT >= 34 ? nativePath.getGenerationId() : 0;
+        if (Build.VERSION.SDK_INT >= 34 && geometryKind == NATIVE_PATH
+                && nativeSource == nativePath && nativeGeneration == generation
+                && nativeFillType == fillType) {
+            clipStroke = true;
+            return true;
+        }
+        path.set(nativePath);
+        geometryKind = NATIVE_PATH;
+        nativeSource = nativePath;
+        nativeGeneration = generation;
+        nativeFillType = fillType;
+        invalidateStrokes();
+        clipStroke = true;
+        return true;
     }
 
     private static final class StrokeGeometry {

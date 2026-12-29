@@ -1541,6 +1541,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         return new ControlCenterGridEditor(this, listener);
     }
 
+    @Override public void showFootprintEditor(ControlCenterLayoutPlan.Item item, int columns,
+            java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply) {
+        ControlCenterFootprintEditor.show(this, item, columns, apply);
+    }
+
+    @Override public void showCornerEditor(ControlCenterLayoutPlan.Item item, int columns,
+            java.util.function.Predicate<ControlCenterLayoutPlan.Item> apply) {
+        ControlCenterCornerEditor.show(this, item, controlCenterGridEditor.getWidth(), columns, apply);
+    }
+
     @Override public View addPageGroupEditor(LinearLayout content, String id) {
         ControlCenterGroupEditor editor = new ControlCenterGroupEditor(this,
                 () -> findControlGridItem(id), () -> {
@@ -1569,6 +1579,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             java.util.function.UnaryOperator<ControlCenterLayoutPlan.Item> update) {
         ControlCenterCardStylePicker picker = new ControlCenterCardStylePicker(this, selected,
                 textPrimaryColor(), surfaceColor(), update);
+        if (selected.footprint != 0) {
+            picker.addGroupCorners(controlCenterSettings(), controlCenterGridEditor.getWidth(),
+                    currentGridPlan().mode(isCompactControlCenter()).columns);
+        }
         content.addView(picker, matchWrap());
         return picker;
     }
@@ -1930,30 +1944,81 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         ControlCenterLayoutPlan.Mode mode = currentControlGridPlan().resolveVisible(
                 isCompactControlCenter(), availableControlGridSpecs()).mode;
         showPageDialog(getString(folded ? R.string.cc_media_preview : R.string.cc_landscape_preview), content -> {
-            if (controlCenterSettingsPage.landscape()) {
+            boolean landscape = controlCenterSettingsPage.landscape();
+            if (landscape) {
                 for (boolean right : new boolean[]{false, true}) {
                     addPageSectionLabel(content, getString(right ? R.string.cc_side_right : R.string.cc_side_left));
                     var panel = ControlCenterLandscapeLayout.forPanel(settings, mode, right,
                             java.util.Collections.emptySet(), java.util.Collections.emptyMap(), isCompactControlCenter());
-                    addControlCanvasPreview(content, settings, folded ? ControlCenterMediaLayout.folded(panel) : panel);
+                    new CanvasPreview(panel, landscape).addTo(content, folded);
                 }
-            } else addControlCanvasPreview(content, settings, folded ? ControlCenterMediaLayout.folded(mode) : mode);
+            } else new CanvasPreview(mode, landscape).addTo(content, folded);
         });
     }
 
-    private void addControlCanvasPreview(LinearLayout content, ControlCenterConfig settings, ControlCenterLayoutPlan.Mode mode) {
-        var preview = new ControlCenterGridEditor(this, new ControlCenterGridEditor.Listener() {
-            @Override public void onItemClicked(String id) { }
-            @Override public void onItemMoved(String id, int x, int y) { }
-        });
-        preview.setEnabled(false);
-        preview.setGeometry(settings.spacing, settings.cornerRadius);
-        preview.setMaterialStrength(settings.cardBlur, settings.tileBlur);
-        preview.setRefractionPercent(settings.refractionPercent());
-        preview.setSurface(settings.surface);
-        preview.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
-        preview.setCells(mode.columns, controlGridCells(settings, mode));
-        content.addView(new ControlCenterScaleViewport(this, preview, preview::scalePercent), matchWrap());
+    private final class CanvasPreview implements ControlCenterGridEditor.Listener {
+        private final ControlCenterLayoutPlan.Mode source;
+        private final boolean landscape;
+        private final boolean compact = isCompactControlCenter();
+        private final ControlCenterGridEditor editor = new ControlCenterGridEditor(MainActivity.this, this);
+        private ControlCenterLayoutPlan.Mode shown;
+        private android.widget.Button reset;
+
+        CanvasPreview(ControlCenterLayoutPlan.Mode source, boolean landscape) {
+            this.source = source;
+            this.landscape = landscape;
+        }
+
+        void addTo(LinearLayout content, boolean folded) {
+            ControlCenterConfig settings = controlCenterSettings();
+            boolean editable = folded && ControlCenterFoldedLayout.containsMedia(source);
+            editor.setEnabled(editable);
+            editor.setGeometry(settings.spacing, settings.cornerRadius);
+            editor.setMaterialStrength(settings.cardBlur, settings.tileBlur);
+            editor.setRefractionPercent(settings.refractionPercent());
+            editor.setSurface(settings.surface);
+            editor.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
+            if (editable) {
+                editor.setMoveOnly();
+                editor.setSnapGuides(settings.snapGuides);
+                addPageHint(content, getString(source.items.size() == 1
+                        ? R.string.cc_media_empty : R.string.cc_media_edit_hint));
+            }
+            if (!editable || source.items.size() > 1) {
+                content.addView(new ControlCenterScaleViewport(MainActivity.this, editor, editor::scalePercent), matchWrap());
+            }
+            if (editable) {
+                reset = addPageButton(content, getString(R.string.cc_media_auto), true, () -> {
+                    editor.finishEditing();
+                    updateControlCenterDraft(ControlCenterFoldedLayout.reset(controlCenterSettings(), landscape, compact));
+                    refresh();
+                });
+            }
+            refresh();
+        }
+
+        private void refresh() {
+            ControlCenterConfig settings = controlCenterSettings();
+            shown = editor.isEnabled()
+                    ? ControlCenterFoldedLayout.resolve(source, settings, landscape, compact) : source;
+            editor.setCells(shown.columns, controlGridCells(settings, shown));
+            if (reset != null) {
+                var positions = ControlCenterFoldedLayout.customPositions(settings, landscape, compact, source.columns);
+                MiuixControls.buttonVisibility(reset, positions == null ? View.GONE : View.VISIBLE);
+            }
+        }
+
+        @Override public void onItemClicked(String id) { }
+
+        @Override public void onItemMoved(String id, int x, int y) {
+            var next = ControlCenterFoldedLayout.move(shown, id, x, y);
+            if (next == null) {
+                rejectPageEdit(getString(R.string.ui_control_page_placement_error));
+                return;
+            }
+            updateControlCenterDraft(ControlCenterFoldedLayout.save(controlCenterSettings(), landscape, compact, next));
+            refresh();
+        }
     }
 
     private java.util.ArrayList<ControlCenterGridEditor.Cell> controlGridCells(

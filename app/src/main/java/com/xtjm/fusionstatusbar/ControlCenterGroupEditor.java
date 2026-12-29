@@ -51,11 +51,15 @@ final class ControlCenterGroupEditor extends LinearLayout {
         if (item == null) return;
         addView(text(tr(R.string.ui_control_group_contents_count,
                 item.group.members.size(), ControlCenterGroupData.MAX_MEMBERS)));
-        SettingsChoiceSelector arrangement = options(tr(R.string.ui_control_group_arrangement), ControlCenterGroupData.Arrangement.values(), item.group.arrangement.ordinal(), index -> {
-            ControlCenterLayoutPlan.Item latest = current.get();
-            if (latest != null) commit(latest.group.arrange(ControlCenterGroupData.Arrangement.values()[index]));
-        });
-        arrangement.setEnabled(!item.locked);
+        if (item.footprint == 0L) {
+            SettingsChoiceSelector arrangement = options(tr(R.string.ui_control_group_arrangement), ControlCenterGroupData.Arrangement.values(), item.group.arrangement.ordinal(), index -> {
+                ControlCenterLayoutPlan.Item latest = current.get();
+                if (latest != null) commit(latest.group.arrange(ControlCenterGroupData.Arrangement.values()[index]));
+            });
+            arrangement.setEnabled(!item.locked);
+        } else {
+            MiuixControls.hint(this, tr(R.string.cc_footprint_arrangement_hint));
+        }
         for (int i = 0; i < item.group.members.size(); i++) {
             int index = i;
             ControlCenterGroupData.Member member = item.group.members.get(i);
@@ -84,7 +88,10 @@ final class ControlCenterGroupEditor extends LinearLayout {
             picker.show(specs, position -> {
                 ControlCenterLayoutPlan.Item latest = current.get();
                 if (latest != null && !latest.locked && candidates.get().contains(specs.get(position))) {
-                    try { commit(latest.group.add(specs.get(position))); }
+                    ControlCenterGroupData group = latest.group;
+                    if (latest.footprint != 0L && group.arrangement == ControlCenterGroupData.Arrangement.CUSTOM)
+                        group = group.arrange(ControlCenterGroupData.Arrangement.GRID);
+                    try { commit(group.add(specs.get(position))); }
                     catch (IllegalArgumentException error) {
                         Toast.makeText(getContext(), tr(R.string.ui_control_group_no_space), Toast.LENGTH_SHORT).show();
                     }
@@ -111,7 +118,7 @@ final class ControlCenterGroupEditor extends LinearLayout {
         ControlCenterGroupData.Member member = item.group.members.stream().filter(m -> m.spec.equals(spec)).findFirst().orElse(null);
         if (member == null) return;
         if (getContext() instanceof MainActivity activity) {
-            editMiuix(activity, spec, member);
+            editMiuix(activity, spec, member, item.footprint != 0L);
             return;
         }
         LinearLayout fields = new LinearLayout(getContext());
@@ -183,13 +190,15 @@ final class ControlCenterGroupEditor extends LinearLayout {
         dialog.show();
     }
 
-    private void editMiuix(MainActivity activity, String spec, ControlCenterGroupData.Member member) {
+    private void editMiuix(MainActivity activity, String spec, ControlCenterGroupData.Member member,
+            boolean automaticPosition) {
         LinearLayout fields = new LinearLayout(getContext());
         fields.setOrientation(VERTICAL);
         int[] values = {member.x, member.y, member.width, member.height, member.iconScale};
         String[] names = {tr(R.string.ui_control_group_x), tr(R.string.ui_control_group_y), tr(R.string.ui_control_group_width), tr(R.string.ui_control_group_height), tr(R.string.ui_control_group_icon_scale)};
         EditText[] inputs = new EditText[values.length];
-        for (int i = 0; i < values.length; i++) inputs[i] = MiuixControls.numericInput(fields, names[i], values[i]);
+        for (int i = automaticPosition ? 4 : 0; i < values.length; i++)
+            inputs[i] = MiuixControls.numericInput(fields, names[i], values[i]);
         LinearLayout scaleRow = MiuixControls.slider(fields, tr(R.string.ui_control_group_icon_scale_slider), "", ControlCenterGroupData.MIN_ICON_SCALE,
                 ControlCenterGroupData.MAX_ICON_SCALE, member.iconScale, "%", next -> inputs[4].setText(String.valueOf(next)));
         SeekBar scale = (SeekBar) scaleRow.getTag();
@@ -216,14 +225,19 @@ final class ControlCenterGroupEditor extends LinearLayout {
                             ControlCenterGroupData.MIN_ICON_SCALE, ControlCenterGroupData.MAX_ICON_SCALE));
                     return false;
                 }
-                ControlCenterGroupData.Member changed = new ControlCenterGroupData.Member(spec,
+                ControlCenterGroupData.Member changed = automaticPosition
+                        ? new ControlCenterGroupData.Member(spec, member.x, member.y, member.width, member.height,
+                                show.isChecked(), iconScale)
+                        : new ControlCenterGroupData.Member(spec,
                         Integer.parseInt(inputs[0].getText().toString()), Integer.parseInt(inputs[1].getText().toString()),
                         Integer.parseInt(inputs[2].getText().toString()), Integer.parseInt(inputs[3].getText().toString()),
                         show.isChecked(), iconScale);
                 commit(latest.group.edit(changed));
                 return true;
             } catch (IllegalArgumentException error) {
-                inputs[0].setError(tr(R.string.ui_control_group_geometry_error));
+                if (automaticPosition) inputs[4].setError(tr(R.string.ui_control_group_scale_number_error,
+                        ControlCenterGroupData.MIN_ICON_SCALE, ControlCenterGroupData.MAX_ICON_SCALE));
+                else inputs[0].setError(tr(R.string.ui_control_group_geometry_error));
                 return false;
             }
         });

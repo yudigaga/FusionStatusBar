@@ -33,7 +33,8 @@ final class ControlCenterGridPlacement {
         if (result.items.size() != source.items.size() || !result.validate().isEmpty()) return null;
         for (ControlCenterLayoutPlan.Item item : result.items) {
             if (item.id.equals(candidate.id) && (item.x != candidate.x || item.y != candidate.y
-                    || item.width != candidate.width || item.height != candidate.height)) return null;
+                    || item.width != candidate.width || item.height != candidate.height
+                    || item.footprint != candidate.footprint)) return null;
             if (item.locked) {
                 for (ControlCenterLayoutPlan.Item original : source.items) {
                     if (original.id.equals(item.id) && (original.x != item.x || original.y != item.y)) return null;
@@ -44,6 +45,9 @@ final class ControlCenterGridPlacement {
     }
 
     private static boolean overlaps(ControlCenterLayoutPlan.Item a, ControlCenterLayoutPlan.Item b) {
-        return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+        for (int row = Math.max(a.y, b.y); row < Math.min(a.y + a.height, b.y + b.height); row++) {
+            if (((a.rowMask(row - a.y) << a.x) & (b.rowMask(row - b.y) << b.x)) != 0) return true;
+        }
+        return false;
     }
 }

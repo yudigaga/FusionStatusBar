@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_corner_edit">Edit individual corners</string>
+    <string name="cc_corner_hint">Tap dots or numbers to select one or more corners. Filled dots have custom radii. Blue rings mark selected corners.</string>
+    <string name="cc_corner_number">Corner %1$d</string>
+    <string name="cc_corner_radius">Corner radius</string>
+    <string name="cc_corner_mixed">Radii differ. Move the slider to set a shared radius.</string>
+    <string name="cc_corner_selected">Selected corners: %1$d</string>
+    <string name="cc_corner_choose">Select corners to adjust</string>
+    <string name="cc_corner_follow">Use defaults</string>
+    <string name="cc_corner_reset">Reset all</string>
+    <string name="cc_corner_inner">Inner corner</string>
+    <string name="cc_corner_outer">Outer corner</string>
+    <string name="cc_corner_custom">Custom</string>
+    <string name="cc_corner_default">Default</string>
+    <string name="cc_corner_detail">%1$s · %2$s · %3$d dp</string>
+</resources>

@@ -12,25 +12,28 @@ final class RuntimeConfigDiff {
     final boolean controlCenterLayout;
     final boolean controlCenterMaterials;
     final boolean controlCenterHeader;
+    final boolean controlCenterEditButton;
     final boolean systemMenus;
     final boolean notificationSurfaces;
 
     private RuntimeConfigDiff(boolean statusBar, boolean statusClock, boolean notificationClock,
             boolean controlCenterLayout, boolean controlCenterMaterials,
-            boolean controlCenterHeader, boolean systemMenus, boolean notificationSurfaces) {
+            boolean controlCenterHeader, boolean controlCenterEditButton,
+            boolean systemMenus, boolean notificationSurfaces) {
         this.statusBar = statusBar;
         this.statusClock = statusClock;
         this.notificationClock = notificationClock;
         this.controlCenterLayout = controlCenterLayout;
         this.controlCenterMaterials = controlCenterMaterials;
         this.controlCenterHeader = controlCenterHeader;
+        this.controlCenterEditButton = controlCenterEditButton;
         this.systemMenus = systemMenus;
         this.notificationSurfaces = notificationSurfaces;
     }
 
     static RuntimeConfigDiff between(FusionConfig previous, FusionConfig next) {
         if (previous == null) return new RuntimeConfigDiff(true, true, true, true, true, true,
-                true, true);
+                next.controlCenter.hideEditButton, true, true);
         boolean clock = previous.customClock != next.customClock
                 || !previous.clockPattern.equals(next.clockPattern)
                 || previous.showWeather != next.showWeather
@@ -61,6 +64,8 @@ final class RuntimeConfigDiff {
                 || !old.componentPlacement.equals(value.componentPlacement)
                 || !old.landscapePlan.equals(value.landscapePlan)
                 || !old.landscapeSides.equals(value.landscapeSides)
+                || !old.foldedPlan.equals(value.foldedPlan)
+                || !old.landscapeFoldedPlan.equals(value.landscapeFoldedPlan)
                 || !old.shortcutActions.equals(value.shortcutActions)
                 || old.collapseMedia != value.collapseMedia;
         boolean appearance = appearanceChanged(old, value);
@@ -77,7 +82,7 @@ final class RuntimeConfigDiff {
         return new RuntimeConfigDiff(status, clock, !sameNotificationClock(previous.notificationClock,
                 next.notificationClock), layout, old.enabled != value.enabled || appearance
                         || old.sampleGlassBackdrop != value.sampleGlassBackdrop,
-                header, menus, notifications);
+                header, old.hideEditButton != value.hideEditButton, menus, notifications);
     }
 
     boolean controlCenter() { return controlCenterLayout || controlCenterMaterials; }

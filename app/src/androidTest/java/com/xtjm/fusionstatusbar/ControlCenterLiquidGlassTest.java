@@ -17,6 +17,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import java.util.Map;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -216,6 +217,191 @@ public class ControlCenterLiquidGlassTest {
             }
             render(style, ControlCenterLiquidGlass.strength(50, 200), 24);
             assertTrue(normal.sameAs(output));
+        }
+    }
+
+    @Test public void sampledGlassBendsPixelsAlongTheGroupsInnerWallButNotInItsHole() {
+        var ring = ControlCenterLayoutPlan.Item.group("group:ring", ControlCenterGroupData.empty(), 0, 0, 3, 3)
+                .withFootprint(3, 3, ControlCenterFootprint.rectangle(3, 3) ^ ControlCenterFootprint.bit(1, 1));
+        panel.removeView(card);
+        card = new ControlCenterGroupView(panel.getContext(), ring, 14, 8, member -> new View(panel.getContext()));
+        panel.addView(card);
+        card.layout(24, 24, 184, 124);
+        stripe(57, 0, 12, 160);
+        // The inner wall is at x = 72. Its reflection samples toward the occupied cell on the left.
+        render(ControlCenterSurface.SOFT_GLASS, 100, 14, source);
+        assertTrue(Color.green(output.getPixel(70, 74)) > Color.green(DARK) + 10);
+        assertEquals(source.getPixel(48, 74), output.getPixel(48, 74));
+        for (int y = 60; y < 88; y++) {
+            for (int x = 80; x < 128; x++) assertEquals(source.getPixel(x, y), output.getPixel(x, y));
+        }
+    }
+
+    @Test public void zeroGapGroupKeepsItsEntireHoleClearAndRefractsInsideTheRoundedWalls() {
+        var ring = ControlCenterLayoutPlan.Item.group("group:ring", ControlCenterGroupData.empty(), 0, 0, 3, 3)
+                .withFootprint(3, 3, ControlCenterFootprint.rectangle(3, 3) ^ ControlCenterFootprint.bit(1, 1));
+        panel.removeView(card);
+        card = new ControlCenterGroupView(panel.getContext(), ring, 18, 0, member -> new View(panel.getContext()));
+        panel.addView(card);
+        card.layout(48, 17, 192, 143);
+        int cellWidth = card.getWidth() / 3, cellHeight = card.getHeight() / 3;
+        Rect hole = new Rect(card.getLeft() + cellWidth, card.getTop() + cellHeight,
+                card.getRight() - cellWidth, card.getBottom() - cellHeight);
+
+        // Record the actual card silhouette independently of the lens and its distance field.
+        card.setBackgroundColor(Color.WHITE);
+        Canvas canvas = scene.beginRecording();
+        try {
+            canvas.drawColor(Color.BLACK);
+            canvas.translate(card.getLeft(), card.getTop());
+            card.draw(canvas);
+        } finally { scene.endRecording(); }
+        readFrame();
+        int[] body = new int[240 * 160], gradient = new int[body.length], actual = new int[body.length];
+        output.getPixels(body, 0, 240, 0, 0, 240, 160);
+        output.recycle();
+        for (int y = 0; y < 160; y++)
+            for (int x = 0; x < 240; x++) gradient[y * 240 + x] = Color.rgb((x * 11) & 255, (y * 11) & 255, 80);
+        source.setPixels(gradient, 0, 240, 0, 0, 240, 160);
+        render(ControlCenterSurface.SOFT_GLASS, 100, 18, source);
+        output.getPixels(actual, 0, 240, 0, 0, 240, 160);
+
+        boolean wall = false;
+        boolean[] curved = new boolean[4], refracted = new boolean[4];
+        for (int y = 0; y < 160; y++) {
+            for (int x = 0; x < 240; x++) {
+                int i = y * 240 + x;
+                if (hole.contains(x, y)) assertEquals("Card intrudes into the empty cell", Color.BLACK, body[i]);
+                if (body[i] == Color.BLACK) assertEquals("Refraction outside the card", gradient[i], actual[i]);
+                if (hole.contains(x, y)) continue;
+                boolean changed = actual[i] != gradient[i];
+                if (y == hole.centerY() && x >= hole.left - cellWidth / 2 && x < hole.left) wall |= changed;
+                int dx = Math.min(Math.abs(x - hole.left), Math.abs(x - hole.right));
+                int dy = Math.min(Math.abs(y - hole.top), Math.abs(y - hole.bottom));
+                if (dx >= cellWidth / 4 || dy >= cellHeight / 4) continue;
+                int corner = (x < hole.centerX() ? 0 : 1) + (y < hole.centerY() ? 0 : 2);
+                curved[corner] |= body[i] != Color.WHITE;
+                refracted[corner] |= changed;
+            }
+        }
+        assertTrue("The inner wall must bend the sampled gradient", wall);
+        for (int corner = 0; corner < 4; corner++) {
+            assertTrue("Rounded inner corner " + corner, curved[corner]);
+            assertTrue("Refraction near inner corner " + corner, refracted[corner]);
+        }
+    }
+
+    @Test public void manualInnerRadiusChangesOnlyTheInnerLensEvenAcrossANarrowGap() {
+        var ring = ControlCenterLayoutPlan.Item.group("group:ring", ControlCenterGroupData.empty(), 0, 0, 3, 3)
+                .withFootprint(3, 3, ControlCenterFootprint.rectangle(3, 3) ^ ControlCenterFootprint.bit(1, 1))
+                .withShape(ControlCenterLayoutPlan.Shape.RECTANGLE, 12);
+        int[] gradient = new int[240 * 160];
+        for (int y = 0; y < 160; y++)
+            for (int x = 0; x < 240; x++) gradient[y * 240 + x] = Color.rgb((x * 11) & 255, (y * 11) & 255, 80);
+        source.setPixels(gradient, 0, 240, 0, 0, 240, 160);
+        int[] previous = null;
+        for (int radius : new int[]{0, 4, 18}) {
+            panel.removeView(card);
+            card = new ControlCenterGroupView(panel.getContext(), ring.withInnerCornerRadius(radius),
+                    12, 1, member -> new View(panel.getContext()));
+            panel.addView(card);
+            card.layout(47, 16, 193, 144);
+            render(ControlCenterSurface.SOFT_GLASS, 100, 12, source);
+            int[] pixels = new int[gradient.length];
+            output.getPixels(pixels, 0, 240, 0, 0, 240, 160);
+            output.recycle();
+            boolean changed = false;
+            for (int y = 0; y < 160; y++) {
+                for (int x = 0; x < 240; x++) {
+                    int i = y * 240 + x;
+                    // Three 48 × 42 cells per axis with one pixel between adjacent cells.
+                    if (x >= 96 && x < 144 && y >= 59 && y < 101) assertEquals(gradient[i], pixels[i]);
+                    if (previous == null) continue;
+                    if (x < 64 || x >= 176 || y < 30 || y >= 130) assertEquals(previous[i], pixels[i]);
+                    changed |= previous[i] != pixels[i];
+                }
+            }
+            if (previous != null) assertTrue("Inner lens must update at " + radius + " dp", changed);
+            previous = pixels;
+        }
+    }
+
+    @Test public void changingOneCornerRefreshesTheCardAndItsLensWithoutMovingTheOtherCorners() {
+        var rectangle = ControlCenterLayoutPlan.Item.group("group:corners", ControlCenterGroupData.empty(),
+                0, 0, 3, 3).withShape(ControlCenterLayoutPlan.Shape.RECTANGLE, 12);
+        var ring = rectangle.withFootprint(3, 3, ControlCenterFootprint.rectangle(3, 3)
+                ^ ControlCenterFootprint.bit(1, 1)).withInnerCornerRadius(0);
+        int[] gradient = new int[240 * 160];
+        for (int y = 0; y < 160; y++)
+            for (int x = 0; x < 240; x++) gradient[y * 240 + x] = Color.rgb((x * 11) & 255, (y * 11) & 255, 80);
+        source.setPixels(gradient, 0, 240, 0, 0, 240, 160);
+        for (var item : new ControlCenterLayoutPlan.Item[]{rectangle, ring}) {
+            boolean inner = item == ring;
+            int corner = inner ? ControlCenterCorners.key(1, 1, 2, true) : ControlCenterCorners.key(0, 0, 3, false);
+            // The edited outer arc can cover a one-pixel antialias fringe above and left of the card.
+            Rect affected = inner ? new Rect(62, 25, 128, 91) : new Rect(46, 15, 112, 81);
+            int[] initialBody = null, initialLens = null;
+            for (int radius : new int[]{0, inner ? 20 : 52}) {
+                panel.removeView(card);
+                card = new ControlCenterGroupView(panel.getContext(), item.withCornerRadii(Map.of(corner, radius)),
+                        12, 1, member -> new View(panel.getContext()));
+                panel.addView(card);
+                card.layout(47, 16, 193, 144);
+                card.setBackgroundColor(Color.WHITE);
+                Canvas canvas = scene.beginRecording();
+                try {
+                    canvas.drawColor(Color.BLACK);
+                    canvas.translate(card.getLeft(), card.getTop());
+                    card.draw(canvas);
+                } finally { scene.endRecording(); }
+                readFrame();
+                int[] body = new int[gradient.length], pixels = new int[gradient.length];
+                output.getPixels(body, 0, 240, 0, 0, 240, 160);
+                output.recycle();
+                render(ControlCenterSurface.SOFT_GLASS, 100, 12, source);
+                output.getPixels(pixels, 0, 240, 0, 0, 240, 160);
+                output.recycle();
+                boolean cut = false, bent = false;
+                for (int y = 0; y < 160; y++) {
+                    for (int x = 0; x < 240; x++) {
+                        int i = y * 240 + x;
+                        boolean inHole = inner && x >= 96 && x < 144 && y >= 59 && y < 101;
+                        if (inHole) assertCornerPixel("hole", corner, radius, x, y, Color.BLACK, body[i], 0);
+                        if (inHole || body[i] == Color.BLACK)
+                            assertCornerPixel("clip", corner, radius, x, y, gradient[i], pixels[i], 0);
+                        if (initialBody == null) continue;
+                        if (!affected.contains(x, y)) {
+                            assertCornerPixel("silhouette", corner, radius, x, y, initialBody[i], body[i], 0);
+                            // Only the refracted color inside the unchanged silhouette can vary with GPU rounding.
+                            if (body[i] != Color.BLACK)
+                                assertCornerPixel("lens", corner, radius, x, y, initialLens[i], pixels[i], 2);
+                        } else {
+                            cut |= initialBody[i] == Color.WHITE && body[i] == Color.BLACK;
+                            bent |= pixels[i] != gradient[i] && (Math.abs(Color.red(pixels[i]) - Color.red(initialLens[i])) > 2
+                                    || Math.abs(Color.green(pixels[i]) - Color.green(initialLens[i])) > 2);
+                        }
+                    }
+                }
+                if (radius > 0) {
+                    assertTrue("The selected corner must change its silhouette", cut);
+                    assertTrue("The selected corner must refract along its new rim", bent);
+                }
+                initialBody = body;
+                initialLens = pixels;
+            }
+        }
+    }
+
+    private static void assertCornerPixel(String layer, int corner, int radius, int x, int y,
+            int expected, int actual, int rgbTolerance) {
+        if (expected == actual) return;
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            int before = (expected >>> shift) & 255, after = (actual >>> shift) & 255;
+            int limit = shift == 24 ? 0 : rgbTolerance;
+            if (Math.abs(before - after) > limit)
+                fail(layer + " corner=" + corner + " radius=" + radius + " pixel=(" + x + "," + y
+                        + ") channel=" + "ARGB".charAt(3 - shift / 8) + " expected=" + before
+                        + " actual=" + after + " tolerance=" + limit);
         }
     }
 

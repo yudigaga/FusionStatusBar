@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_footprint_edit">Edit card shape</string>
+    <string name="cc_footprint_pair_hint">Applying this shape combines both tiles into a group card. You can add more tiles later.</string>
+    <string name="cc_footprint_arrangement_hint">Tiles fill the selected cells in order. Use the up and down arrows to reorder them.</string>
+    <string name="cc_footprint_columns_hint">The group card needs a canvas at least %1$d columns wide.</string>
+    <string name="cc_footprint_top_left">Top-left L</string>
+    <string name="cc_footprint_top_right">Top-right L</string>
+    <string name="cc_footprint_bottom_left">Bottom-left L</string>
+    <string name="cc_footprint_bottom_right">Bottom-right L</string>
+    <string name="cc_footprint_rectangle">Restore the original rectangle</string>
+    <string name="cc_footprint_t">T shape</string>
+    <string name="cc_footprint_inverted_t">Inverted T</string>
+    <string name="cc_footprint_u">U shape</string>
+    <string name="cc_footprint_cross">Cross</string>
+    <string name="cc_footprint_rotate">Rotate clockwise 90°</string>
+    <string name="cc_footprint_hint">Tap cells to draw a shape. Empty outer rows and columns are trimmed when you apply it.</string>
+    <string name="cc_footprint_clear">Clear</string>
+    <string name="cc_footprint_cell">Row %1$d, column %2$d</string>
+    <string name="cc_footprint_empty">Select at least one cell</string>
+    <string name="cc_footprint_disconnected">Connect cells along their edges</string>
+    <string name="cc_footprint_size">%1$d × %2$d · Cells selected: %3$d</string>
+    <string name="cc_footprint_rotate_limit">The rotated shape exceeds the %1$d-column canvas.</string>
+    <string name="cc_outer_radius">Outer corner radius</string>
+    <string name="cc_inner_follow_outer">Match inner corners to outer corners</string>
+    <string name="cc_inner_radius">Inner corner radius</string>
+    <string name="cc_corner_preview">Corner preview</string>
+</resources>

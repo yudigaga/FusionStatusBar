@@ -12,11 +12,16 @@
     <string name="cc_snap_guides">拖动吸附</string>
     <string name="cc_snap_summary">靠近边缘、中心线或等距位置时对齐并显示参考线</string>
     <string name="cc_collapse_media">自动折叠音乐卡片</string>
-    <string name="cc_media_summary">未播放时收起音乐卡片，播放时恢复原位</string>
+    <string name="cc_media_summary">未播放时自动补位，可在画布下方调整布局。播放时恢复原位。</string>
     <string name="cc_adaptive_glass">自适应玻璃（随壁纸）</string>
-    <string name="cc_media_preview">预览未播放时的布局</string>
+    <string name="cc_media_preview">编辑未播放时的布局</string>
+    <string name="cc_media_edit_hint">长按拖动磁贴，或依次点按两个同尺寸的磁贴交换位置。只影响当前画布的未播放布局。</string>
+    <string name="cc_media_auto">恢复自动补位</string>
+    <string name="cc_media_empty">音乐卡片收起后，这里没有其他项目。</string>
     <string name="cc_sample_glass_backdrop">展开时采样背景</string>
     <string name="cc_sample_glass_backdrop_summary">仅用于玻璃折射。每次展开控制中心时，低分辨率采样一次下层应用画面，排除受保护内容。在内存中模糊处理，收起即清除。</string>
     <string name="cc_refraction_strength">折射强度</string>
     <string name="cc_refraction_strength_summary" formatted="false">每款玻璃单独保存。设为 0% 仅关闭折射。</string>
+    <string name="cc_hide_edit_button">隐藏底部“编辑”按钮</string>
+    <string name="cc_hide_edit_button_summary">隐藏控制中心底部的系统编辑入口，仍可在模块中调整布局</string>
 </resources>

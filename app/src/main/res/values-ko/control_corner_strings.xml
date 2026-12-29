@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_corner_edit">모서리별 편집</string>
+    <string name="cc_corner_hint">윤곽선의 점이나 아래 번호를 눌러 여러 모서리를 선택하세요. 채워진 점은 개별 설정을, 파란 테두리는 선택 상태를 나타냅니다.</string>
+    <string name="cc_corner_number">모서리 %1$d</string>
+    <string name="cc_corner_radius">선택한 모서리 반경</string>
+    <string name="cc_corner_mixed">반경이 다릅니다. 슬라이더로 같은 값으로 맞추세요.</string>
+    <string name="cc_corner_selected">선택한 모서리 %1$d개</string>
+    <string name="cc_corner_choose">조정할 모서리를 선택하세요</string>
+    <string name="cc_corner_follow">기본값 사용</string>
+    <string name="cc_corner_reset">모두 초기화</string>
+    <string name="cc_corner_inner">안쪽 모서리</string>
+    <string name="cc_corner_outer">바깥쪽 모서리</string>
+    <string name="cc_corner_custom">사용자 지정</string>
+    <string name="cc_corner_default">기본값</string>
+    <string name="cc_corner_detail">%1$s · %2$s · %3$d dp</string>
+</resources>

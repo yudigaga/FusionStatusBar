@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cc_footprint_edit">編輯卡片形狀</string>
+    <string name="cc_footprint_pair_hint">套用後，兩枚磁貼會組成可繼續新增成員的組合卡片。</string>
+    <string name="cc_footprint_arrangement_hint">成員依序排入選取的格子，可用上下箭頭調整順序。</string>
+    <string name="cc_footprint_columns_hint">受組合卡片寬度限制，畫布至少需要 %1$d 欄。</string>
+    <string name="cc_footprint_top_left">左上角 L 形</string>
+    <string name="cc_footprint_top_right">右上角 L 形</string>
+    <string name="cc_footprint_bottom_left">左下角 L 形</string>
+    <string name="cc_footprint_bottom_right">右下角 L 形</string>
+    <string name="cc_footprint_rectangle">還原原尺寸矩形</string>
+    <string name="cc_footprint_t">T 形</string>
+    <string name="cc_footprint_inverted_t">倒 T 形</string>
+    <string name="cc_footprint_u">U 形</string>
+    <string name="cc_footprint_cross">十字形</string>
+    <string name="cc_footprint_rotate">順時針旋轉 90°</string>
+    <string name="cc_footprint_hint">點選格子自由拼接。套用時會自動裁掉四周的空白列與欄。</string>
+    <string name="cc_footprint_clear">清空</string>
+    <string name="cc_footprint_cell">第 %1$d 列第 %2$d 欄</string>
+    <string name="cc_footprint_empty">請至少選取一格</string>
+    <string name="cc_footprint_disconnected">格子須上下或左右相連</string>
+    <string name="cc_footprint_size">%1$d × %2$d · 共 %3$d 格</string>
+    <string name="cc_footprint_rotate_limit">旋轉後會超出畫布的 %1$d 欄</string>
+    <string name="cc_outer_radius">外圓角</string>
+    <string name="cc_inner_follow_outer">內凹圓角跟隨外圓角</string>
+    <string name="cc_inner_radius">內凹圓角</string>
+    <string name="cc_corner_preview">圓角預覽</string>
+</resources>
