@@ -4,17 +4,17 @@
 
 # FusionStatusBar
 
-[下载正式版](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.55) · [LSPosed 下载](https://github.com/Xposed-Modules-Repo/io.github.yudigaga.fusionstatusbar/releases/tag/269-0.5.55) · [本版说明](docs/release-notes-v0.5.55.md) · [文档目录](docs/README.md)
+[下载正式版](https://github.com/yudigaga/FusionStatusBar/releases/tag/v0.5.57) · [LSPosed 下载](https://github.com/Xposed-Modules-Repo/io.github.yudigaga.fusionstatusbar/releases/tag/271-0.5.57) · [本版说明](docs/release-notes-v0.5.57.md) · [文档目录](docs/README.md)
 
 面向 MIUI / HyperOS 的 LibXposed 模块，提供融合状态栏、控制中心布局与材质编辑，以及桌面手势和系统界面扩展。
 
 ## 当前版本
 
-**0.5.55（构建号 269）· R8**
+**0.5.57（构建号 271）· R8**
 
-- 音乐卡片折叠后自动补位，支持单独调整未播放布局。三格长卡可临时缩至两格，播放时恢复。
-- 组合卡片支持预设形状、自由拼接和逐角圆角编辑。缺角里可以放独立磁贴。
-- 可隐藏系统控制中心底部的“编辑”按钮，默认关闭。修复壁纸画布与设置页之间切换后的属性弹窗问题。
+- 组合卡片支持添加 5G，切换后会再次读取系统开关状态。修复首次打开成员列表时部分应用磁贴缺失的问题。
+- 统一控制中心、通知、音乐卡片和音量浮窗的高光效果，改善异形卡片的内凹边缘和夜间底色。
+- 提高浅色画布中图标与文字的可读性。推送成功后显示已应用，原生模糊验证信息保留在诊断记录中。
 
 ## 主要功能
 
@@ -46,7 +46,7 @@
 
 ## 文档与开发
 
-- [本版更新与验证](docs/release-notes-v0.5.55.md)
+- [本版更新与验证](docs/release-notes-v0.5.57.md)
 - [构建、签名与发布](docs/building.md)
 - [模块关系与维护](docs/development.md)
 - [历史版本、功能说明与技术报告](docs/README.md)
