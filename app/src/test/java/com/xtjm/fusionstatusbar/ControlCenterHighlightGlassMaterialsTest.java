@@ -40,7 +40,7 @@ public class ControlCenterHighlightGlassMaterialsTest {
         record(night, "setMiBackgroundBlendColors", new Object[] {nativeBlend()}, settings);
 
         assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.color, background(day).getColor().getDefaultColor());
-        assertEquals(ControlCenterSurface.SOFT_GLASS.color, background(night).getColor().getDefaultColor());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(night.getContext()), background(night).getColor().getDefaultColor());
         assertEquals("Canvas body follows the configured card strength", 153, background(day).getAlpha());
         assertEquals(nativeBlend(), day.colors);
         assertEquals(nativeBlend(), night.colors);
@@ -83,7 +83,7 @@ public class ControlCenterHighlightGlassMaterialsTest {
 
         setNight(panel, true);
         ControlCenterMaterials.refresh(settings);
-        assertEquals(ControlCenterSurface.SOFT_GLASS.color, background(panel).getColor().getDefaultColor());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(panel.getContext()), background(panel).getColor().getDefaultColor());
         assertEquals(nativeBlend(), panel.colors);
         assertArrayEquals(oemBloom, panel.bloom, 0f);
         assertEquals(90, panel.radius);
@@ -180,7 +180,7 @@ public class ControlCenterHighlightGlassMaterialsTest {
             setNight(windowRoot, true);
             windowRoot.getViewTreeObserver().dispatchOnPreDraw();
             for (QSCardItemView card : new QSCardItemView[] {first, second}) {
-                assertEquals(ControlCenterSurface.SOFT_GLASS.color, background(card).getColor().getDefaultColor());
+                assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(card.getContext()), background(card).getColor().getDefaultColor());
                 assertEquals("Canvas theme changes do not replay an unchanged native blend", 0, card.blendCalls);
                 assertEquals(nativeBlend(), card.colors);
                 assertArrayEquals(new float[21], card.bloom, 0f);

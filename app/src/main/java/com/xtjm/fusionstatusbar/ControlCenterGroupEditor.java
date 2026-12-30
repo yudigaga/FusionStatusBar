@@ -33,6 +33,9 @@ final class ControlCenterGroupEditor extends LinearLayout {
     private final int color;
     private final Runnable split;
     private final ChoicePicker picker;
+    private Button add;
+    private boolean appTilesLoading;
+    private boolean canAdd;
 
     ControlCenterGroupEditor(Context context, Supplier<ControlCenterLayoutPlan.Item> current,
             Supplier<List<String>> candidates, Consumer<ControlCenterGroupData> update,
@@ -43,6 +46,13 @@ final class ControlCenterGroupEditor extends LinearLayout {
         this.picker = picker;
         setOrientation(VERTICAL);
         refresh();
+    }
+
+    void setAppTilesLoading(boolean loading) {
+        appTilesLoading = loading;
+        if (add == null) return;
+        add.setText(tr(loading && canAdd ? R.string.ui_main_cd832cba04 : R.string.ui_control_group_add_member));
+        add.setEnabled(canAdd && !loading);
     }
 
     void refresh() {
@@ -77,12 +87,14 @@ final class ControlCenterGroupEditor extends LinearLayout {
                     () -> commit(current.get().group.remove(member.spec)));
             addView(row, new LayoutParams(-1, dp(48)));
         }
-        Button add = getContext() instanceof androidx.activity.ComponentActivity
+        add = getContext() instanceof androidx.activity.ComponentActivity
                 ? new MiuixControls.Command(getContext()) : new Button(getContext());
-        add.setText(tr(R.string.ui_control_group_add_member)); add.setEnabled(!item.locked && item.group.members.size() < 7);
+        canAdd = !item.locked && item.group.members.size() < ControlCenterGroupData.MAX_MEMBERS;
+        setAppTilesLoading(appTilesLoading);
         add.setTextColor(Color.WHITE);
         add.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff286dd1));
         add.setOnClickListener(v -> {
+            if (!v.isEnabled()) return;
             List<String> specs = candidates.get();
             if (specs.isEmpty()) { Toast.makeText(getContext(), tr(R.string.ui_control_group_no_candidates), Toast.LENGTH_SHORT).show(); return; }
             picker.show(specs, position -> {

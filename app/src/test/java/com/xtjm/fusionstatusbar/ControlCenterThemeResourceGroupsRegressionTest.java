@@ -64,7 +64,7 @@ public class ControlCenterThemeResourceGroupsRegressionTest {
             setNight(window.getResources(), false);
             window.getViewTreeObserver().dispatchOnPreDraw();
             assertEquals("The plugin keeps its night body until its own resources change",
-                    ControlCenterSurface.SOFT_GLASS.color,
+                    ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(plugin),
                     ((GradientDrawable) card.getBackground()).getColor().getDefaultColor());
             assertEquals("Window theme changes do not replay unchanged private material requests",
                     nativeCallsBeforeWindowChange, card.nativeCalls);
@@ -101,7 +101,7 @@ public class ControlCenterThemeResourceGroupsRegressionTest {
             render(pending).recycle();
             assertFalse(pending.isAttachedToWindow());
             register(pending);
-            assertEquals(ControlCenterSurface.SOFT_GLASS.color,
+            assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(plugin),
                     ((GradientDrawable) pending.getBackground()).getColor().getDefaultColor());
 
             setNight(plugin.getResources(), false);

@@ -76,6 +76,33 @@ public class NotificationGlassContrastTest {
         }
     }
 
+    @Test public void stockNativeBodyUsesTheSameRimWithoutTintingHostTextOrFadingTwice() throws Throwable {
+        try (Fixture fixture = new Fixture(false)) {
+            var nativeBody = new android.graphics.drawable.GradientDrawable();
+            nativeBody.setColor(0xff808080);
+            fixture.background.setCustomBackground(nativeBody);
+            NotificationSurfaceHooks.applyRow(fixture.row, fixture.config);
+            for (boolean headsUp : new boolean[] {false, true}) {
+                fixture.call(fixture.row, "setHeadsUp", headsUp);
+                fixture.privateTemplate.assertHostColors();
+                for (int alpha : new int[]{255, 128, 0}) {
+                    nativeBody.setAlpha(alpha);
+                    Bitmap pixels = fixture.drawBackground(Color.TRANSPARENT);
+                    try {
+                        int body = pixels.getPixel(SIZE / 2, SIZE / 2);
+                        assertEquals(alpha, Color.alpha(body), 1);
+                        int rim = pixels.getPixel(SIZE / 4, 0);
+                        if (alpha == 0) assertEquals(0, Color.alpha(rim));
+                        else {
+                            assertEquals(128, Color.red(body), 1);
+                            assertTrue(Color.red(rim) > Color.red(body));
+                        }
+                    } finally { pixels.recycle(); }
+                }
+            }
+        }
+    }
+
     @Test public void explicitTransparentHostBackgroundRetainsHostColorsAndTransparency() throws Throwable {
         try (Fixture fixture = new Fixture(false)) {
             fixture.installBackground(OEM_BLUR_BACKGROUND);
@@ -84,6 +111,7 @@ public class NotificationGlassContrastTest {
             fixture.publicTemplate.assertHostColors();
             assertEquals(Color.BLACK, fixture.backgroundPixel(Color.BLACK));
             assertEquals(Color.WHITE, fixture.backgroundPixel(Color.WHITE));
+            assertEquals(0, fixture.peakBackgroundAlpha());
         }
     }
 
@@ -245,7 +273,7 @@ public class NotificationGlassContrastTest {
             Drawable carrier = fixture.background.mBackground;
             assertEquals(255, carrier.getAlpha());
             int fullBody = Color.alpha(fixture.backgroundPixel(Color.TRANSPARENT));
-            assertTrue("The center contains a translucent body", fullBody > 0 && fullBody < 255);
+            assertTrue("Day glass protects text while keeping the backdrop visible", fullBody > 0 && fullBody <= 153);
             assertTrue("The visible glass also draws a brighter edge", fixture.peakBackgroundAlpha() > fullBody);
 
             carrier.setAlpha(128);

@@ -72,8 +72,29 @@ public class ControlCenterGroupDataTest {
         assertTrue(split.regular.validate().isEmpty());
     }
 
+    @Test public void moduleFiveGSurvivesGroupPublicationAndSplitsBackIntoACircularComponent() {
+        String spec = ControlCenterComponentSpec.FIVE_G;
+        var data = ControlCenterGroupData.empty().add("wifi").add(spec);
+        var group = item(data).withState(true, false, 4);
+        var saved = ControlCenterLayoutPlan.decode(plan(group).forPublication(false).encode());
+        assertEquals(data, saved.resolve(false, List.of("wifi", spec)).items.get(0).group);
+        assertEquals(List.of("wifi"), saved.resolve(false, List.of("wifi")).items.get(0).specs());
+        assertThrows(IllegalArgumentException.class, () -> data.add(" CONTROL:5G "));
+        var split = ControlCenterLayoutPlan.decode(saved.unpair(false, group.id).encode());
+        assertTrue(split.regular.validate().isEmpty());
+        assertEquals(ControlCenterLayoutPlan.Type.TILE, split.regular.items.get(0).type);
+        var fiveG = split.regular.items.get(1);
+        assertEquals(spec, fiveG.firstSpec);
+        assertEquals(ControlCenterLayoutPlan.Type.COMPONENT, fiveG.type);
+        assertEquals(ControlCenterLayoutPlan.Shape.CIRCLE, fiveG.shape);
+        assertEquals(4, fiveG.zIndex);
+        assertTrue(fiveG.locked);
+    }
+
     @Test public void customMembersRejectOverlapOutOfBoundsComponentsAndDuplicates() {
         assertThrows(IllegalArgumentException.class, () -> ControlCenterGroupData.empty().add("control:media"));
+        assertThrows(IllegalArgumentException.class, () -> ControlCenterGroupData.empty().add("control:brightness"));
+        assertThrows(IllegalArgumentException.class, () -> ControlCenterGroupData.empty().add("group:nested"));
         assertThrows(IllegalArgumentException.class, () -> ControlCenterGroupData.empty().add("wifi").add("wifi"));
         assertThrows(IllegalArgumentException.class, () -> seven().add("flashlight"));
         assertThrows(IllegalArgumentException.class, () -> new ControlCenterGroupData.Member("wifi", 11, 0, 2, 1, false));

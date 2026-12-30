@@ -5,6 +5,7 @@ import android.os.Handler;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 
 /** Latest state per feature, bounded retries, and the same single worker used for provider reads. */
@@ -19,6 +20,13 @@ final class RuntimeAcknowledgements {
     }
 
     private static final int MAX_RETRIES = 6;
+    static final Set<String> FEATURES = Set.of(
+            FusionActivationStatus.FEATURE_STATUS_BAR,
+            FusionActivationStatus.FEATURE_CONTROL_CENTER,
+            FusionActivationStatus.FEATURE_NOTIFICATION_CLOCK,
+            FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE,
+            FusionActivationStatus.FEATURE_HEADS_UP,
+            FusionActivationStatus.FEATURE_VOLUME_DIALOG);
     private final RuntimeWorkQueue work;
     private final Scheduler scheduler;
     private final Sender sender;
@@ -73,7 +81,7 @@ final class RuntimeAcknowledgements {
     }
 
     void report(Context context, long value, String feature, String state, String reason) {
-        if (!knownFeature(feature) || value < 0) return;
+        if (feature == null || !FEATURES.contains(feature) || value < 0) return;
         Report next;
         synchronized (this) {
             if (value < revision) return;
@@ -150,11 +158,5 @@ final class RuntimeAcknowledgements {
     private void cancelRetry(Report report) {
         if (report.retry != null) scheduler.remove(report.retry);
         report.retry = null;
-    }
-
-    private static boolean knownFeature(String feature) {
-        return FusionActivationStatus.FEATURE_STATUS_BAR.equals(feature)
-                || FusionActivationStatus.FEATURE_CONTROL_CENTER.equals(feature)
-                || FusionActivationStatus.FEATURE_NOTIFICATION_CLOCK.equals(feature);
     }
 }

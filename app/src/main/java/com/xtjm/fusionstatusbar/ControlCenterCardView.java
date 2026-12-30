@@ -71,11 +71,18 @@ final class ControlCenterCardView extends FrameLayout {
     private Model model;
     private ControlCenterSurface containerSurface = ControlCenterSurface.DEFAULT;
     private int cardStrength = 100, tileStrength = 100;
+    private int canvasBackdrop;
     private int refractionStrength;
     private ControlCenterLiquidGlass refraction;
     private boolean borderEnabled;
     private int borderWidthDp = 1;
     private final java.util.Map<GradientDrawable, Integer> nativeColors = new java.util.IdentityHashMap<>();
+
+    void setCanvasBackdrop(int color) {
+        if (canvasBackdrop == color) return;
+        canvasBackdrop = color;
+        setMaterialStrength(cardStrength, tileStrength);
+    }
 
     void setSurface(ControlCenterSurface next) {
         if (containerSurface != next) releaseRefraction();
@@ -116,25 +123,32 @@ final class ControlCenterCardView extends FrameLayout {
         boolean groupSurface = content instanceof ControlCenterGroupView;
         ControlCenterSoftGlass.apply(surface, containerSurface, glass && !groupSurface, strength);
         if (groupSurface) ControlCenterSoftGlass.apply(content, containerSurface, glass, card);
-        int backdrop = ControlCenterIcons.composite(material.getColor().getDefaultColor(), strength, 0xff080808);
-        if (surface.getChildCount() > 0 && surface.getChildAt(0) instanceof ControlCenterPreviewTile preview) {
+        int canvasColor = canvasBackdrop != Color.TRANSPARENT ? canvasBackdrop
+                : ControlCenterSurface.night(getContext()) ? Color.BLACK : Color.WHITE;
+        int backdrop = ControlCenterIcons.composite(material.getColor().getDefaultColor(), strength, canvasColor);
+        if (content instanceof ControlCenterPreviewTile preview) {
             preview.setBackdropColor(backdrop);
         }
-        if (surface.getChildCount() > 0 && surface.getChildAt(0) instanceof FiveGPreview fiveG) {
-            fiveG.applySurface(containerSurface, model.active);
+        if (content instanceof FiveGPreview fiveG) {
+            fiveG.setBackdropColor(backdrop, model.active);
         }
-        if (surface.getChildCount() > 0 && surface.getChildAt(0) instanceof MediaPreview media) {
-            media.applySurface(containerSurface);
+        if (content instanceof MediaPreview media) {
+            media.setBackdropColor(backdrop);
         }
-        if (surface.getChildCount() > 0 && surface.getChildAt(0) instanceof ControlCenterGroupView group) {
+        if (content instanceof ComponentCardPreview component) {
+            component.setBackdropColor(backdrop);
+        }
+        if (content instanceof ControlCenterGroupView group) {
             tintPreviewSurface(group);
             group.getBackground().setAlpha(Math.round(255f * card / 100));
             int groupColor = resolvedSurface == ControlCenterSurface.DEFAULT
-                    ? ControlCenterSurface.defaultGroupColor() : resolvedSurface.color;
+                    ? ControlCenterSurface.defaultGroupColor() : resolvedSurface.colorFor(getContext());
             int groupBackdrop = ControlCenterIcons.composite(groupColor, card, backdrop);
+            ControlCenterSurface labelSurface = ControlCenterIcons.lightBackdrop(groupBackdrop)
+                    ? ControlCenterSurface.LIGHT : ControlCenterSurface.DARK;
             for (int i = 0; i < group.getChildCount(); i++) {
                 if (group.getChildAt(i) instanceof ControlCenterGroupEntry entry) {
-                    entry.applySurface(containerSurface);
+                    entry.applySurface(labelSurface);
                 }
             }
             group.visitMemberViews((spec, view) -> {
@@ -174,7 +188,7 @@ final class ControlCenterCardView extends FrameLayout {
         ControlCenterSurface resolvedSurface = containerSurface.resolve(view.getContext());
         int tint = view == surface && model.spec.startsWith("group:") ? Color.TRANSPARENT
                 : resolvedSurface == ControlCenterSurface.DEFAULT ? nativeColors.get(background)
-                : resolvedSurface.stateColor(view == surface
+                : resolvedSurface.stateColor(view.getContext(), view == surface
                         ? model.active && !model.paired && (ControlCenterComponentSpec.FIVE_G.equals(model.spec)
                                 || !ControlCenterComponentSpec.isSpecial(model.spec))
                         : nativeColors.get(background) == ACTIVE_SURFACE);
@@ -273,7 +287,7 @@ final class ControlCenterCardView extends FrameLayout {
             return shortcut;
         }
         if (ControlCenterComponentSpec.FIVE_G.equals(spec))
-            return new FiveGPreview(getContext(), active, model.scale, containerSurface);
+            return new FiveGPreview(getContext(), active, model.scale);
         if (ControlCenterComponentSpec.BRIGHTNESS.equalsIgnoreCase(spec)
                 || ControlCenterComponentSpec.VOLUME.equalsIgnoreCase(spec)
                 || ControlCenterComponentSpec.SLIDER.equalsIgnoreCase(spec)) {
@@ -290,22 +304,18 @@ final class ControlCenterCardView extends FrameLayout {
     }
 
     private static final class FiveGPreview extends TextView {
-        private final int scale;
-
-        FiveGPreview(Context context, boolean active, int scale, ControlCenterSurface surface) {
+        FiveGPreview(Context context, boolean active, int scale) {
             super(context);
-            this.scale = scale;
             setText(ControlCenterComponentSpec.label(context, ControlCenterComponentSpec.FIVE_G));
             setGravity(Gravity.CENTER);
             setIncludeFontPadding(false);
             setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            applySurface(surface, active);
+            setTextSize(24f * Math.max(70, Math.min(130, scale)) / 100f);
+            setBackdropColor(INACTIVE_SURFACE, active);
         }
 
-        void applySurface(ControlCenterSurface surface, boolean active) {
-            int color = active ? 0xff3482f6 : surface.resolve(getContext()).neutralForeground();
-            setTextColor(color);
-            setTextSize(24f * Math.max(70, Math.min(130, scale)) / 100f);
+        void setBackdropColor(int backdrop, boolean active) {
+            setTextColor(active ? 0xff3482f6 : ControlCenterIcons.foregroundColor(backdrop));
         }
     }
 
@@ -415,12 +425,14 @@ final class ControlCenterCardView extends FrameLayout {
                 return new ControlCenterGroupEntry(getContext(), shortcut, member.showLabel, false,
                         member.iconScale, () -> new String[]{style.shortcut.name(), ""});
             }
+            boolean fiveG = ControlCenterComponentSpec.FIVE_G.equals(member.spec);
             boolean active = style != null && style.state >= 0 ? style.state == 2
-                    : member.spec.equals("wifi") || member.spec.equals("bt") || member.spec.equals("cell");
+                    : fiveG || member.spec.equals("wifi") || member.spec.equals("bt") || member.spec.equals("cell");
+            String title = fiveG ? ControlCenterComponentSpec.label(getContext(), member.spec)
+                    : style != null && !style.label.isEmpty() ? style.label : labels.getOrDefault(member.spec, member.spec);
             View icon = new ControlCenterPreviewTile(getContext(), member.spec, "", "",
                     ControlCenterPreviewTile.MODE_CIRCLE, active, 32, 100, true, style == null ? null : style.icon);
-            return new ControlCenterGroupEntry(getContext(), icon, member.showLabel, false, member.iconScale, () -> new String[] {
-                    style != null && !style.label.isEmpty() ? style.label : labels.getOrDefault(member.spec, member.spec),
+            return new ControlCenterGroupEntry(getContext(), icon, member.showLabel, false, member.iconScale, () -> new String[] {title,
                     style != null && !style.subtitle.isEmpty() ? style.subtitle : active ? tr(R.string.ui_control_card_enabled) : tr(R.string.ui_control_card_disabled)});
         }), new FrameLayout.LayoutParams(-1, -1));
         applyGlobalBorder();
@@ -442,8 +454,8 @@ final class ControlCenterCardView extends FrameLayout {
             paint.setTextAlign(Paint.Align.CENTER);
         }
 
-        void applySurface(ControlCenterSurface style) {
-            boolean light = style.resolve(getContext()).neutralForeground() == 0xff202124;
+        void setBackdropColor(int backdrop) {
+            boolean light = ControlCenterIcons.lightBackdrop(backdrop);
             play.setTint(light ? 0xff202124 : ACTIVE_SURFACE);
             previous.setTint(light ? 0xff777a80 : 0xff888b8f);
             next.setTint(light ? 0xff777a80 : 0xff888b8f);
@@ -478,6 +490,7 @@ final class ControlCenterCardView extends FrameLayout {
 
     private final class ComponentCardPreview extends View {
         private final String title;
+        private int foreground = Color.rgb(235, 236, 238);
         private final android.text.TextPaint paint = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         private String displayTitle;
         private float mark, gap;
@@ -486,6 +499,11 @@ final class ControlCenterCardView extends FrameLayout {
             super(context);
             this.title = title == null ? tr(R.string.ui_control_card_control_center) : title;
             paint.setTypeface(MEDIUM_TYPEFACE);
+        }
+
+        void setBackdropColor(int backdrop) {
+            foreground = ControlCenterIcons.foregroundColor(backdrop);
+            invalidate();
         }
 
         @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
@@ -503,8 +521,7 @@ final class ControlCenterCardView extends FrameLayout {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             if (displayTitle == null) return;
-            paint.setColor(containerSurface.resolve(getContext()).neutralForeground() == 0xff202124
-                    ? 0xff202124 : Color.rgb(235, 236, 238));
+            paint.setColor(foreground);
             float start = (getWidth() - paint.measureText(displayTitle) - mark - gap) / 2f;
             float cy = getHeight() / 2f;
             canvas.drawText(displayTitle, start + mark + gap,

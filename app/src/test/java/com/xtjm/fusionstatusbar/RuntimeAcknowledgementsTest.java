@@ -1,5 +1,6 @@
 package com.xtjm.fusionstatusbar;
 
+import android.os.Bundle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -9,6 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
@@ -17,6 +19,38 @@ import static org.junit.Assert.*;
 public class RuntimeAcknowledgementsTest {
     private static final String STATUS = FusionActivationStatus.FEATURE_STATUS_BAR;
     private static final String CONTROL = FusionActivationStatus.FEATURE_CONTROL_CENTER;
+
+    @Test public void surfaceReportsReachTheDiagnosticExportWithoutCrowdingOutReads() throws Exception {
+        Fixture fixture = new Fixture(RuntimeConfigCoordinator.WORK_CAPACITY);
+        var context = RuntimeEnvironment.getApplication();
+        FusionActivationStatus.reportRead(context, 90);
+        RuntimeAcknowledgements reports = fixture.reports((ignored, revision, feature, state, reason) -> {
+            Bundle status = new Bundle(), features = new Bundle();
+            status.putLong(FusionConfig.KEY_REVISION, revision);
+            features.putString(feature, state + ":" + reason);
+            status.putBundle(FusionActivationStatus.KEY_FEATURES, features);
+            return FusionActivationStatus.recordApplied(context, status);
+        });
+        List<String> surfaces = List.of(STATUS, CONTROL, FusionActivationStatus.FEATURE_NOTIFICATION_CLOCK,
+                FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE, FusionActivationStatus.FEATURE_HEADS_UP,
+                FusionActivationStatus.FEATURE_VOLUME_DIALOG);
+        for (String feature : surfaces) reports.report(context, 90, feature, "applied", "surface_applied");
+        reports.report(context, 90, CONTROL, "applied",
+                "control_center_mounted" + RuntimeApplicationPolicy.GLASS_COMPATIBILITY_SUFFIX);
+        reports.report(context, 90, "unknown_surface", "applied", "other");
+        assertTrue(fixture.queue.execute("read", () -> fixture.sent.add("read")));
+        fixture.drain();
+        assertTrue(fixture.timer.tasks.isEmpty());
+        assertEquals(List.of("read"), fixture.sent);
+        Bundle status = FusionActivationStatus.read(context);
+        assertEquals(surfaces.size(), status.getBundle(FusionActivationStatus.KEY_FEATURES).size());
+        var features = DiagnosticLogExporter.runtimeSnapshot(status).getJSONObject("features");
+        for (String feature : surfaces) {
+            String reason = CONTROL.equals(feature)
+                    ? "control_center_mounted_canvas_compatibility_private_blur_unverified" : "surface_applied";
+            assertEquals("applied:" + reason, features.getString(feature));
+        }
+    }
 
     @Test public void failedProviderAutomaticallyRetriesWithoutFurtherViewEvents() {
         Fixture fixture = new Fixture();

@@ -181,7 +181,7 @@ final class ControlCenterRuntimeGrid {
             GridState previous = stateFor(adapter);
             ControlCenterAppTileSource.acquire(mode.items, sourceTiles,
                     previous == null ? Collections.emptyMap() : previous.appTiles, pendingAppTiles,
-                    spec -> !settings.isHidden(spec),
+                    spec -> !ControlCenterComponentSpec.FIVE_G.equals(spec) && !settings.isHidden(spec),
                     () -> {
                         try {
                             Object context = callOptional(listOwner, "getContext");
@@ -221,21 +221,22 @@ final class ControlCenterRuntimeGrid {
                         + " nativeStyle=" + currentStyle + "; saved plan retained");
             }
             ArrayList<ControlCenterLayoutPlan.Item> items = new ArrayList<>();
+            LinkedHashMap<String, ComponentSource> boundComponents = new LinkedHashMap<>();
             int lastRow = 0;
             for (ControlCenterLayoutPlan.Item item : resolvedItems) {
                 if (item.hidden) {
                     continue;
                 }
-                if (item.type == ControlCenterLayoutPlan.Type.COMPONENT) {
-                    if (!sourceComponents.containsKey(item.firstSpec)) {
+                for (String member : item.specs()) {
+                    if (item.type == ControlCenterLayoutPlan.Type.COMPONENT
+                            || (item.type == ControlCenterLayoutPlan.Type.GROUP
+                            && ControlCenterComponentSpec.FIVE_G.equals(member))) {
+                        ComponentSource source = sourceComponents.get(member);
+                        if (source == null) return abort(adapter, original);
+                        boundComponents.put(member, source);
+                    } else if (!sourceTiles.containsKey(member)
+                            && !(ShortcutTileConfig.isCustom(member) && shortcuts.containsKey(member))) {
                         return abort(adapter, original);
-                    }
-                } else {
-                    for (String member : item.specs()) {
-                        if (!sourceTiles.containsKey(member)
-                                && !(ShortcutTileConfig.isCustom(member) && shortcuts.containsKey(member))) {
-                            return abort(adapter, original);
-                        }
                     }
                 }
                 items.add(item);
@@ -262,12 +263,6 @@ final class ControlCenterRuntimeGrid {
                 return false;
             }
 
-            LinkedHashMap<String, ComponentSource> boundComponents = new LinkedHashMap<>();
-            for (ControlCenterLayoutPlan.Item item : items) {
-                if (item.type == ControlCenterLayoutPlan.Type.COMPONENT) {
-                    boundComponents.put(item.firstSpec, sourceComponents.get(item.firstSpec));
-                }
-            }
             boolean reused = previous != null && previous.matches(settings, compact,
                     resolved.mode.columns, items, sourceTiles, boundComponents);
             if (!reused) {
@@ -623,6 +618,7 @@ final class ControlCenterRuntimeGrid {
                         requiredSpecs.addAll(placement.specs());
                 }
                 for (String spec : requiredSpecs) {
+                    if (sourceComponents.containsKey(spec)) continue;
                     if (ShortcutTileConfig.isCustom(spec) && shortcuts.containsKey(spec)) continue;
                     Object tile = sourceTiles.get(spec);
                     if (tile == null) throw new IllegalStateException("Missing grid tile " + spec);
@@ -797,6 +793,7 @@ final class ControlCenterRuntimeGrid {
 
         private View createTile(ViewGroup target, List<TileBinding> created, String spec)
                 throws ReflectiveOperationException {
+            if (sourceComponents.containsKey(spec)) return createModuleTile(target, created, spec);
             if (ShortcutTileConfig.isCustom(spec) && shortcuts.containsKey(spec)) {
                 ShortcutTileView shortcut = new ShortcutTileView(target.getContext());
                 shortcut.bind(shortcuts.get(spec));
@@ -810,13 +807,26 @@ final class ControlCenterRuntimeGrid {
             return binding.view;
         }
 
+        private ControlCenter5GTileView createModuleTile(ViewGroup target, List<TileBinding> created, String spec) {
+            if (!ControlCenterComponentSpec.FIVE_G.equals(spec)) {
+                throw new IllegalStateException("Unknown module component " + spec);
+            }
+            ControlCenter5GTileView view = new ControlCenter5GTileView(target.getContext());
+            created.add(TileBinding.moduleView(view));
+            return view;
+        }
+
         private void addGroup(GridView target, List<TileBinding> created, ControlCenterLayoutPlan.Item placement) {
             ControlCenterGroupView group = new ControlCenterGroupView(target.getContext(), placement, radiusDp, target.gap, member -> {
                 try {
                     View tile = createTile(target, created, member.spec);
                     boolean custom = tile instanceof ShortcutTileView;
-                    ControlCenterGroupEntry entry = new ControlCenterGroupEntry(target.getContext(), tile, member.showLabel, !custom, member.iconScale, () -> {
+                    boolean fiveG = tile instanceof ControlCenter5GTileView;
+                    ControlCenterGroupEntry entry = new ControlCenterGroupEntry(target.getContext(), tile,
+                            member.showLabel, !custom && !fiveG, member.iconScale, () -> {
                         if (custom) return new String[]{shortcuts.get(member.spec).name(), ""};
+                        if (fiveG) return new String[] {ControlCenterComponentSpec.label(tile.getContext(), member.spec),
+                                tile.getStateDescription().toString()};
                         Object state = readField(tile, "state");
                         Object label = readField(state, "label"), subtitle = readField(state, "secondaryLabel");
                         return new String[] {label instanceof CharSequence ? label.toString() : member.spec,
@@ -836,12 +846,8 @@ final class ControlCenterRuntimeGrid {
             if (source == null) throw new IllegalStateException(
                     "Missing component " + placement.firstSpec);
             if (source.moduleOwned) {
-                if (!ControlCenterComponentSpec.FIVE_G.equals(placement.firstSpec)) {
-                    throw new IllegalStateException("Unknown module component " + placement.firstSpec);
-                }
-                ControlCenter5GTileView view = new ControlCenter5GTileView(target.getContext());
+                ControlCenter5GTileView view = createModuleTile(target, created, placement.firstSpec);
                 view.setShape(placement.shape, placement.cornerRadius);
-                created.add(TileBinding.moduleView(view));
                 target.addTile(view, placement, -1);
                 target.shortcuts.bind(view, placement.firstSpec, shortcuts.get(placement.firstSpec), materialSettings);
                 return;
@@ -1143,12 +1149,12 @@ final class ControlCenterRuntimeGrid {
 
         private void releaseBindings(List<TileBinding> values) {
             for (TileBinding binding : values) {
+                if (binding.groupEntry != null)
+                    RuntimeCleanup.run("restore group member surface", binding.groupEntry::release);
                 if (binding.moduleOwned) {
                     RuntimeCleanup.run("release module 5G tile", binding.moduleView::release);
                     continue;
                 }
-                if (binding.groupEntry != null)
-                    RuntimeCleanup.run("restore group member surface", binding.groupEntry::release);
                 if (binding.sliderLayout != null)
                     RuntimeCleanup.run("restore slider", binding.sliderLayout::restore);
                 if (binding.owner == null) {
@@ -2011,14 +2017,24 @@ final class ControlCenterRuntimeGrid {
         private void syncComponentSurface(Slot slot) {
             ControlCenterLayoutPlan.Item shape = slot.item.withShape(slot.item.shape,
                     slot.item.cornerRadius > 0 ? slot.item.cornerRadius : materialSettings.cornerRadius);
-            if (!ControlCenterMaterials.syncComponentView(slot.view, shape, materialSettings)) return;
+            boolean component = ControlCenterMaterials.syncComponentView(slot.view, shape, materialSettings);
             if (!hasMeasuredSurface(slot.view)) return;
-            if (!slot.materialRouteSampled && nativeGlassPolicy(slot.view, ControlCenterMaterials.Layer.CARD)) {
-                String role = ControlCenterComponentSpec.MEDIA.equals(slot.item.firstSpec) ? "media" : "device_center";
-                slot.materialRouteSampled = true;
-                traceMaterialOwner(slot, role, materialSettings.cardBlur, slot.view, null);
+            if (ModuleLog.enabled() && nativeGlassPolicy(slot.view, ControlCenterMaterials.Layer.CARD)
+                    && slot.sampledRevision != SystemUiHooks.runtimeDiagnosticRevision()) {
+                String role = switch (slot.item.firstSpec) {
+                    case ControlCenterComponentSpec.MEDIA -> "media";
+                    case ControlCenterComponentSpec.BRIGHTNESS -> "brightness";
+                    case ControlCenterComponentSpec.VOLUME -> "volume";
+                    case ControlCenterComponentSpec.DEVICE_CENTER -> "device_center";
+                    default -> null;
+                };
+                View target = component ? slot.view : ControlCenterMaterials.registeredDecorationTarget(slot.view);
+                if (role != null && target != null && hasMeasuredSurface(target)) {
+                    slot.sampledRevision = SystemUiHooks.runtimeDiagnosticRevision();
+                    traceMaterialOwner(slot, role, materialSettings.cardBlur, target, null);
+                }
             }
-            if (slot.materialDiagnosed) return;
+            if (!component || slot.materialDiagnosed) return;
             slot.materialDiagnosed = true;
             try {
                 trace(Log.INFO, "component surface layers spec=" + slot.item.firstSpec + " shape=" + shape.shape
@@ -2533,7 +2549,7 @@ final class ControlCenterRuntimeGrid {
         Decoration decoration;
         ControlCenterLiquidGlass refraction;
         boolean materialDiagnosed;
-        boolean materialRouteSampled;
+        long sampledRevision = Long.MIN_VALUE;
         boolean materialDirty = true;
         boolean materialActive;
         boolean materialActiveKnown;

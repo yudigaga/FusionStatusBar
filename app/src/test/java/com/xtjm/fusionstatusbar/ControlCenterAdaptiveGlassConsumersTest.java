@@ -31,18 +31,18 @@ public class ControlCenterAdaptiveGlassConsumersTest {
         Context day = context(false), night = context(true);
         ControlCenterCardView light = fiveG(day), dark = fiveG(night);
         assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.color, surfaceColor(light));
-        assertEquals(ControlCenterSurface.SOFT_GLASS.color, surfaceColor(dark));
-        assertEquals(Color.WHITE, fiveGText(light).getCurrentTextColor());
-        assertEquals(Color.WHITE, fiveGText(dark).getCurrentTextColor());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(dark.getContext()), surfaceColor(dark));
+        assertEquals(0xff181a1d, fiveGText(light).getCurrentTextColor());
+        assertEquals(0xfff8f9fb, fiveGText(dark).getCurrentTextColor());
 
         changeTheme(light, true);
-        assertEquals(ControlCenterSurface.SOFT_GLASS.color, surfaceColor(light));
-        assertEquals(Color.WHITE, fiveGText(light).getCurrentTextColor());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(light.getContext()), surfaceColor(light));
+        assertEquals(0xfff8f9fb, fiveGText(light).getCurrentTextColor());
         changeTheme(light, false);
         assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.color, surfaceColor(light));
-        assertEquals(Color.WHITE, fiveGText(light).getCurrentTextColor());
+        assertEquals(0xff181a1d, fiveGText(light).getCurrentTextColor());
         assertEquals("Updating a different context must not change the night preview",
-                ControlCenterSurface.SOFT_GLASS.color, surfaceColor(dark));
+                ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(dark.getContext()), surfaceColor(dark));
     }
 
     @Test public void runtimeGridUpdatesCompatibilityColorAndRestoresItsOemBackground() {
@@ -63,7 +63,7 @@ public class ControlCenterAdaptiveGlassConsumersTest {
         changeTheme(grid, true);
         render(grid, 400, 240).recycle();
         assertSame(compatibility, panel.getBackground());
-        assertCenter(panel, ControlCenterSurface.SOFT_GLASS.color);
+        assertCenter(panel, ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(panel.getContext()));
         changeTheme(grid, false);
         render(grid, 400, 240).recycle();
         assertSame(compatibility, panel.getBackground());
@@ -184,7 +184,7 @@ public class ControlCenterAdaptiveGlassConsumersTest {
         changeTheme(root, true);
         root.getViewTreeObserver().dispatchOnPreDraw();
         assertEquals(Color.WHITE, label.getCurrentTextColor());
-        assertCenter(root, ControlCenterSurface.SOFT_GLASS.color);
+        assertCenter(root, ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(root.getContext()));
         changeTheme(root, false);
         root.getViewTreeObserver().dispatchOnPreDraw();
         assertEquals(Color.WHITE, label.getCurrentTextColor());

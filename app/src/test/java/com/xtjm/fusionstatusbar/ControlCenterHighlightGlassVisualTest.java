@@ -28,24 +28,27 @@ import static org.junit.Assert.*;
 @Config(sdk = 34, qualifiers = "notnight-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ControlCenterHighlightGlassVisualTest {
+    private static final int SCENE_MIDPOINT = 0xff465054;
     @After public void clear() { ControlCenterMaterials.clearForTest(); }
 
-    @Test public void inactivePreviewTransmitsWallpaperAndKeepsWhiteContentInBothModes() throws Exception {
+    @Test public void inactivePreviewTransmitsWallpaperAndKeepsReadableContentInBothModes() throws Exception {
         ControlCenterCardView day = card(context(false), ControlCenterComponentSpec.FIVE_G,
                 "5G", ControlCenterLayoutPlan.Shape.CIRCLE, false, false);
         ControlCenterCardView night = card(context(true), ControlCenterComponentSpec.FIVE_G,
                 "5G", ControlCenterLayoutPlan.Shape.CIRCLE, false, false);
         TextView dayLabel = (TextView) ((ViewGroup) day.getChildAt(0)).getChildAt(0);
         TextView nightLabel = (TextView) ((ViewGroup) night.getChildAt(0)).getChildAt(0);
-        assertEquals(Color.WHITE, dayLabel.getCurrentTextColor());
-        assertEquals(Color.WHITE, nightLabel.getCurrentTextColor());
-
         Bitmap transparent = render(day, 96, 96, Color.TRANSPARENT);
         Bitmap dayRed = render(day, 96, 96, Color.RED);
         Bitmap dayBlue = render(day, 96, 96, Color.BLUE);
+        assertEquals(0xfff8f9fb, dayLabel.getCurrentTextColor());
+        Bitmap nightBlue = render(night, 96, 96, Color.BLUE);
+        assertEquals(0xfff8f9fb, nightLabel.getCurrentTextColor());
         Bitmap dayWhite = render(day, 96, 96, Color.WHITE);
         Bitmap nightWhite = render(night, 96, 96, Color.WHITE);
         try {
+            assertEquals(0xff181a1d, dayLabel.getCurrentTextColor());
+            assertEquals(0xff181a1d, nightLabel.getCurrentTextColor());
             assertEquals("The circle must not paint into its outer corners", 0,
                     Color.alpha(transparent.getPixel(1, 1)));
             int bodyAlpha = Color.alpha(transparent.getPixel(48, 12));
@@ -55,12 +58,12 @@ public class ControlCenterHighlightGlassVisualTest {
             assertTrue(Color.blue(dayBlue.getPixel(48, 12)) - Color.blue(dayRed.getPixel(48, 12)) > 204);
             assertTrue("A neutral light wallpaper must stay light",
                     Color.red(dayWhite.getPixel(48, 12)) >= 245);
-            assertTrue("Night mode darkens the same backdrop while retaining the white content",
+            assertTrue("Night mode darkens the same backdrop",
                     Color.luminance(nightWhite.getPixel(48, 12))
                             < Color.luminance(dayWhite.getPixel(48, 12)) - 0.3f);
         } finally {
             transparent.recycle(); dayRed.recycle(); dayBlue.recycle();
-            dayWhite.recycle(); nightWhite.recycle();
+            dayWhite.recycle(); nightWhite.recycle(); nightBlue.recycle();
         }
         writeComparison();
     }
@@ -98,7 +101,7 @@ public class ControlCenterHighlightGlassVisualTest {
         canvas.clipRect(0, 0, 550, 770);
         Paint backdrop = new Paint(Paint.ANTI_ALIAS_FLAG);
         backdrop.setShader(new LinearGradient(0, 0, 550, 770,
-                new int[] {0xff626970, 0xff465054, 0xff343940}, null, Shader.TileMode.CLAMP));
+                new int[] {0xff626970, SCENE_MIDPOINT, 0xff343940}, null, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, 550, 770, backdrop);
         softColor(canvas, 70, 170, 260, 0xff7b894f);
         softColor(canvas, 495, 295, 260, 0xff9a775c);
@@ -155,6 +158,7 @@ public class ControlCenterHighlightGlassVisualTest {
     }
 
     private static void drawCard(Canvas canvas, ControlCenterCardView view, int x, int y, int width, int height) {
+        view.setCanvasBackdrop(SCENE_MIDPOINT);
         measure(view, width, height);
         int saved = canvas.save();
         canvas.translate(x, y);
@@ -162,7 +166,8 @@ public class ControlCenterHighlightGlassVisualTest {
         canvas.restoreToCount(saved);
     }
 
-    private static Bitmap render(View view, int width, int height, int backdrop) {
+    private static Bitmap render(ControlCenterCardView view, int width, int height, int backdrop) {
+        view.setCanvasBackdrop(backdrop);
         measure(view, width, height);
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         bitmap.eraseColor(backdrop);

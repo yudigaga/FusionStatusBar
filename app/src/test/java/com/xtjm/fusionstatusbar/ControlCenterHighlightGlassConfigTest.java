@@ -31,7 +31,7 @@ public class ControlCenterHighlightGlassConfigTest {
         Context day = context(false), night = context(true);
         for (ControlCenterSurface surface : ControlCenterSurface.values()) {
             assertSame(surface, surface.resolve(day));
-            assertSame(surface == ControlCenterSurface.HIGHLIGHT_GLASS || surface == ControlCenterSurface.ADAPTIVE_GLASS
+            assertSame(surface == ControlCenterSurface.ADAPTIVE_GLASS
                     ? ControlCenterSurface.SOFT_GLASS : surface, surface.resolve(night));
         }
         assertSame(ControlCenterSurface.HIGHLIGHT_GLASS, ControlCenterSurface.HIGHLIGHT_GLASS.resolve(null));
@@ -46,7 +46,8 @@ public class ControlCenterHighlightGlassConfigTest {
                 .withGlobalBorder(true, 2);
         assertSame(source, source.resolveSurface(context(false)));
         ControlCenterConfig resolved = source.resolveSurface(context(true));
-        assertSame(ControlCenterSurface.SOFT_GLASS, resolved.surface);
+        assertSame(ControlCenterSurface.HIGHLIGHT_GLASS, resolved.surface);
+        assertNotEquals(resolved.surface.colorFor(context(false)), resolved.surface.colorFor(context(true)));
         assertSame("Resolving a consuming view must not overwrite the saved automatic choice",
                 ControlCenterSurface.HIGHLIGHT_GLASS, source.surface);
 
@@ -74,7 +75,7 @@ public class ControlCenterHighlightGlassConfigTest {
         assertTrue(restored.borderEnabled);
         assertEquals(2, restored.borderWidthDp);
         assertSame(ControlCenterSurface.HIGHLIGHT_GLASS, restored.resolveSurface(context(false)).surface);
-        assertSame(ControlCenterSurface.SOFT_GLASS, restored.resolveSurface(context(true)).surface);
+        assertSame(ControlCenterSurface.HIGHLIGHT_GLASS, restored.resolveSurface(context(true)).surface);
     }
 
     private static Context context(boolean night) {

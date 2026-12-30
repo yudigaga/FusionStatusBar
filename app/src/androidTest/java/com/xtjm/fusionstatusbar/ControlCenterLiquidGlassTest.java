@@ -141,6 +141,36 @@ public class ControlCenterLiquidGlassTest {
         }
     }
 
+    @Test public void concaveHighlightMatchesTheStraightCardEdgeAndLeavesTheSlotClear() {
+        Configuration config = new Configuration();
+        config.densityDpi = DisplayMetrics.DENSITY_XXXHIGH;
+        config.uiMode = Configuration.UI_MODE_NIGHT_NO;
+        var context = panel.getContext().createConfigurationContext(config);
+        long footprint = ControlCenterFootprint.rectangle(3, 2) & ~ControlCenterFootprint.bit(1, 0);
+        var item = ControlCenterLayoutPlan.Item.group("group:rim", ControlCenterGroupData.empty(), 0, 0, 3, 2)
+                .withFootprint(3, 2, footprint).withShape(ControlCenterLayoutPlan.Shape.RECTANGLE, 5);
+        var owner = new ControlCenterGroupView(context, item, member -> new View(context));
+        owner.layout(0, 0, 240, 160);
+        assertNotNull(owner.contour());
+        var glass = new ControlCenterSoftGlass.GlassDrawable(owner);
+        glass.configure(owner, 100, ControlCenterSurface.HIGHLIGHT_GLASS);
+        renderRim(glass, new Rect(0, 0, 240, 160), 20f);
+        int[] reference = new int[18];
+        for (int i = 0; i < reference.length; i++) reference[i] = Color.green(output.getPixel(40, i));
+        Canvas canvas = scene.beginRecording();
+        try {
+            canvas.drawColor(DARK);
+            glass.draw(canvas);
+        } finally { scene.endRecording(); }
+        readFrame();
+        for (int i = 0; i < reference.length; i++) {
+            assertEquals("Matched rim at depth " + i, reference[i], Color.green(output.getPixel(40, i)), 4);
+        }
+        assertEquals(DARK, output.getPixel(120, 79));
+        assertTrue(Color.green(output.getPixel(120, 80)) > Color.green(DARK) + 12);
+        assertEquals(DARK, output.getPixel(120, 106));
+    }
+
     @Test public void translucentWindowShadowsDoNotBecomeASecondGlassContour() {
         source.eraseColor(0xfff5f5f7);
         Bitmap shadow = Bitmap.createBitmap(240, 160, Bitmap.Config.ARGB_8888);

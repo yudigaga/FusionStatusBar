@@ -303,6 +303,7 @@ public class ControlCenterCanvasIconTest {
                 @Override public void onItemMoved(String id, int x, int y) { fail("Rendering must not move tiles"); }
             });
             editor.setGeometry(16, 24);
+            editor.setBackgroundColor(0xff080808);
             editor.setCells(4, cells);
             editor.setMaterialStrength(strength, strength);
             editor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -358,6 +359,7 @@ public class ControlCenterCanvasIconTest {
     }
 
     private Bitmap render(ControlCenterCardView view, int strength, int width, int height) {
+        view.setCanvasBackdrop(0xff080808);
         view.setMaterialStrength(strength, strength);
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));

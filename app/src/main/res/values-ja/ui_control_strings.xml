@@ -296,6 +296,7 @@
     <string name="ui_control_component_device_center">統合デバイスセンター</string>
     <string name="ui_control_component_device_controls">デバイスコントロール</string>
     <string name="ui_control_component_five_g">5G</string>
+    <string name="ui_control_five_g_unchanged">5G を切り替えられませんでした。システム設定を確認してください。</string>
     <string name="ui_control_component_qs_card">コントロールセンターのカード</string>
     <string name="ui_control_component_generic">コントロールセンターのコンポーネント</string>
     <string name="ui_control_page_canvas_columns_summary">現在の%1$sの列数のみを調整します</string>

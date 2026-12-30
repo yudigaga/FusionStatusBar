@@ -399,7 +399,7 @@ public class PublicWindowSurfaceStyleTest {
         label.setTextColor(nativeColors);
         card.addView(label);
         hostBehind(window, 160, true);
-        int body = ControlCenterSurface.HIGHLIGHT_GLASS.resolve(card.getContext()).color;
+        int body = ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(card.getContext());
         ColorStateList canvasColors = nativeColors.withLStar(100f);
         int[] pressed = {android.R.attr.state_pressed};
         try {

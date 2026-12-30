@@ -235,8 +235,7 @@ public class NotificationGeometryDispatchTest {
         NotificationSurfaceHooks.refresh();
         RuntimeApplicationPolicy.Result shade = reports.get(FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE);
         assertNotNull(shade);
-        assertEquals("The final refresh report must retain the native-fallback limitation",
-                FusionActivationStatus.DEGRADED, shade.state());
+        assertEquals(FusionActivationStatus.APPLIED, shade.state());
         assertTrue(shade.reason().contains("availability_unknown_native_fallback"));
 
         fixture.current.set(fixture.current.get().withControlCenter(fixture.current.get().controlCenter
@@ -246,9 +245,21 @@ public class NotificationGeometryDispatchTest {
                 reports.get(FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE).reason());
         fixture.call(fixture.row, "setHeadsUp", true);
         NotificationSurfaceHooks.refresh();
-        assertEquals("A mounted heads-up fallback must also retain its degraded report",
-                FusionActivationStatus.DEGRADED, reports.get(FusionActivationStatus.FEATURE_HEADS_UP).state());
+        assertEquals(FusionActivationStatus.APPLIED, reports.get(FusionActivationStatus.FEATURE_HEADS_UP).state());
+        assertTrue(reports.get(FusionActivationStatus.FEATURE_HEADS_UP).reason()
+                .contains("availability_unknown_native_fallback"));
         assertEquals("native_restored", reports.get(FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE).reason());
+    }
+
+    @Test public void unsupportedHostBackgroundReportsIncompleteApplication() throws Throwable {
+        Fixture fixture = fixture(false, ControlCenterSurface.HIGHLIGHT_GLASS);
+        Map<String, RuntimeApplicationPolicy.Result> reports = new HashMap<>();
+        NotificationSurfaceHooks.setReporter((settings, result) -> reports.put(result.feature(), result));
+        fixture.background.setCustomBackground((Drawable) null);
+        NotificationSurfaceHooks.applyRow(fixture.row, fixture.current.get());
+        var result = reports.get(FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE);
+        assertEquals(FusionActivationStatus.DEGRADED, result.state());
+        assertEquals("surface_application_incomplete", result.reason());
     }
 
     @Test public void tintRadiusAndCustomBackgroundRemainSemanticUpdates() throws Throwable {

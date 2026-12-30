@@ -296,6 +296,7 @@
     <string name="ui_control_component_device_center">融合设备中心</string>
     <string name="ui_control_component_device_controls">设备控制</string>
     <string name="ui_control_component_five_g">5G</string>
+    <string name="ui_control_five_g_unchanged">5G 切换未生效，请在系统设置中确认</string>
     <string name="ui_control_component_qs_card">控制中心卡片</string>
     <string name="ui_control_component_generic">控制中心组件</string>
     <string name="ui_control_page_canvas_columns_summary">仅调整当前%1$s的网格列数</string>

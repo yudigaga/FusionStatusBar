@@ -296,6 +296,7 @@
     <string name="ui_control_component_device_center">통합 기기 센터</string>
     <string name="ui_control_component_device_controls">기기 제어</string>
     <string name="ui_control_component_five_g">5G</string>
+    <string name="ui_control_five_g_unchanged">5G 전환이 적용되지 않았습니다. 시스템 설정을 확인하세요.</string>
     <string name="ui_control_component_qs_card">제어 센터 카드</string>
     <string name="ui_control_component_generic">제어 센터 구성요소</string>
     <string name="ui_control_page_canvas_columns_summary">현재 %1$s의 격자 열 수만 조절합니다</string>

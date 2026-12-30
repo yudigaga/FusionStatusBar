@@ -296,6 +296,7 @@
     <string name="ui_control_component_device_center">Centro de dispositivos integrado</string>
     <string name="ui_control_component_device_controls">Controles de dispositivos</string>
     <string name="ui_control_component_five_g">5G</string>
+    <string name="ui_control_five_g_unchanged">No se pudo cambiar 5G. Revisa los ajustes del sistema.</string>
     <string name="ui_control_component_qs_card">Tarjeta del centro de control</string>
     <string name="ui_control_component_generic">Componente del centro de control</string>
     <string name="ui_control_page_canvas_columns_summary">Ajusta solo las columnas del diseño %1$s actual</string>

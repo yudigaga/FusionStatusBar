@@ -287,6 +287,11 @@ final class ControlCenterLayoutPlan {
             String normalized = spec(target);
             return specs().contains(normalized);
         }
+
+        boolean canMoveIntoGroup() {
+            return !locked && (type == Type.TILE
+                    || type == Type.COMPONENT && ControlCenterComponentSpec.FIVE_G.equals(firstSpec));
+        }
     }
 
     static final class Issue {
@@ -486,8 +491,12 @@ final class ControlCenterLayoutPlan {
                 continue;
             }
             if (item.type == Type.GROUP) {
-                for (String member : item.specs()) items.add(Item.tile(member, UNPLACED, UNPLACED, 1, 1)
-                        .withShape(Shape.CIRCLE, 0).withState(item.locked, item.hidden, item.zIndex));
+                for (String member : item.specs()) {
+                    Item single = ControlCenterComponentSpec.isSpecial(member)
+                            ? Item.component(member, UNPLACED, UNPLACED, 1, 1)
+                            : Item.tile(member, UNPLACED, UNPLACED, 1, 1);
+                    items.add(single.withShape(Shape.CIRCLE, 0).withState(item.locked, item.hidden, item.zIndex));
+                }
                 continue;
             }
             items.add(Item.tile(item.firstSpec, item.x, item.y, 1, 1)

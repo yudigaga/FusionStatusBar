@@ -3,9 +3,11 @@ package com.xtjm.fusionstatusbar;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.util.Log;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /** Module-owned circular NR network-mode tile. */
 @android.annotation.SuppressLint("ViewConstructor")
@@ -13,10 +15,13 @@ final class ControlCenter5GTileView extends FrameLayout {
     private final ControlCenter5GController controller;
     private final GradientDrawable surface = new GradientDrawable();
     private final TextView label;
-    private ControlCenter5GController.State state = new ControlCenter5GController.State(false, false);
+    private ControlCenter5GController.State state = ControlCenter5GController.State.unavailable("initial");
+    private final Runnable verifyChange = this::verifyChange;
+    private boolean requested;
     private ControlCenterLayoutPlan.Shape shape = ControlCenterLayoutPlan.Shape.CIRCLE;
     private int cornerRadiusDp;
     private boolean released;
+    private boolean visible;
 
     ControlCenter5GTileView(Context context) {
         this(context, new ControlCenter5GController(context));
@@ -37,9 +42,18 @@ final class ControlCenter5GTileView extends FrameLayout {
         setClickable(true);
         setFocusable(true);
         setOnClickListener(view -> {
-            if (released || !state.available) return;
+            if (released) return;
+            removeCallbacks(verifyChange);
             state = controller.toggle();
             updateAppearance();
+            if (state.requested == null) {
+                report("toggle", state.error);
+                showMessage(R.string.ui_shared_bec88ec9dd);
+                return;
+            }
+            requested = state.requested;
+            report("toggle requested=" + requested, state.error);
+            postDelayed(verifyChange, 1500);
         });
         updateAppearance();
     }
@@ -73,7 +87,28 @@ final class ControlCenter5GTileView extends FrameLayout {
 
     void release() {
         released = true;
+        removeCallbacks(verifyChange);
         setOnClickListener(null);
+    }
+
+    private void verifyChange() {
+        if (released) return;
+        refreshState();
+        String error = !state.available ? state.error : state.enabled != requested ? "unchanged" : null;
+        report("verify requested=" + requested, error);
+        if (error != null && isShown()) showMessage(state.available
+                ? R.string.ui_control_five_g_unchanged : R.string.ui_shared_bec88ec9dd);
+    }
+
+    private void report(String action, String error) {
+        SystemUiHooks.runtimeGridLog(error == null ? Log.INFO : Log.WARN,
+                "5G " + controller.backend() + " " + action
+                        + (state.available ? " enabled=" + state.enabled : "")
+                        + (error == null ? "" : " error=" + error), null);
+    }
+
+    private void showMessage(int resource) {
+        Toast.makeText(getContext(), ModuleStrings.get(getContext(), resource), Toast.LENGTH_SHORT).show();
     }
 
     private void refreshState() {
@@ -90,14 +125,28 @@ final class ControlCenter5GTileView extends FrameLayout {
         label.setTextColor(!state.available ? 0xffaeb3bc
                 : enabled ? 0xff3482f6 : Color.WHITE);
         setAlpha(state.available ? 1f : 0.7f);
-        setEnabled(state.available && !released);
-        setContentDescription(state.available
-                ? "5G " + (state.enabled ? ModuleStrings.get(getContext(), R.string.backup_enabled) : ModuleStrings.get(getContext(), R.string.backup_disabled)) : ModuleStrings.get(getContext(), R.string.ui_shared_bec88ec9dd));
-        setStateDescription(state.available ? (state.enabled ? ModuleStrings.get(getContext(), R.string.backup_enabled) : ModuleStrings.get(getContext(), R.string.backup_disabled)) : ModuleStrings.get(getContext(), R.string.ui_shared_beff4a1cd1));
+        String status = ModuleStrings.get(getContext(), !state.available ? R.string.ui_shared_beff4a1cd1
+                : state.enabled ? R.string.backup_enabled : R.string.backup_disabled);
+        setContentDescription(state.available ? "5G " + status
+                : ModuleStrings.get(getContext(), R.string.ui_shared_bec88ec9dd));
+        setStateDescription(status);
+        if (getParent() instanceof ControlCenterGroupEntry entry) entry.refreshLabels();
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        visible = isShown() && getWindowVisibility() == VISIBLE;
         refreshState();
+    }
+
+    @Override public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        if (isVisible && !visible) refreshState();
+        visible = isVisible;
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(verifyChange);
+        super.onDetachedFromWindow();
     }
 }

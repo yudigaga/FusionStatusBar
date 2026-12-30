@@ -1475,6 +1475,121 @@ public class ControlCenterSettingsUiFlowTest {
         assertEquals(persisted, FusionConfigStore.read(activity).controlCenter.layoutPlan);
     }
 
+    @Test public void existingGroupWaitsForApplicationTilesAndUsesTheFirstCompleteChoiceList() throws Exception {
+        launch();
+        var group = ControlCenterLayoutPlan.Item.group("group:test", ControlCenterGroupData.empty().add("wifi"), 0, 0, 2, 2);
+        activity.updateControlCenterDraft(activity.editorSession().draft()
+                .withLayoutPlan(ControlCenterLayoutPlan.blank(4).withItem(false, group).encode()));
+        var loading = MainActivity.class.getDeclaredMethod("setControlCenterAppTilesLoading", boolean.class);
+        loading.setAccessible(true);
+        loading.invoke(activity, true);
+        var editor = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        layoutEditor(editor);
+        editor.getChildAt(0).performClick();
+        View properties = latestDialog().getWindow().getDecorView();
+        TextView add = texts(properties, activity.getString(R.string.ui_main_cd832cba04)).get(0);
+        assertFalse(add.isEnabled());
+        add.performClick();
+        String spec = installTileChoiceFixture(android.graphics.Color.BLUE);
+        loading.invoke(activity, false);
+        assertSame(properties, latestDialog().getWindow().getDecorView());
+        assertSame(add, texts(properties, "添加成员").get(0));
+        assertTrue(add.isEnabled());
+        add.performClick();
+        Dialog choices = latestDialog();
+        int index = choiceIndex(choices, "测试磁贴 · 测试应用");
+        choiceList(choices).performItemClick(null, index, index);
+        assertEquals(List.of("wifi", spec), draftPlan().regular.items.get(0).specs());
+    }
+
+    @Test public void groupPickerMovesStandaloneFiveGOnceAlongsideSystemAndApplicationChoices() throws Exception {
+        launch();
+        String spec = ControlCenterComponentSpec.FIVE_G;
+        var group = ControlCenterLayoutPlan.Item.group("group:test", ControlCenterGroupData.empty(), 0, 0, 2, 2);
+        var standalone = ControlCenterLayoutPlan.Item.component(spec, 2, 0, 1, 1)
+                .withShape(ControlCenterLayoutPlan.Shape.CIRCLE, 0);
+        var plan = ControlCenterLayoutPlan.blank(4).withItem(false, group).withItem(false, standalone);
+        activity.updateControlCenterDraft(activity.editorSession().draft().withLayoutPlan(plan.encode()));
+        var editor = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        layoutEditor(editor);
+        editor.getChildAt(0).performClick();
+        View properties = latestDialog().getWindow().getDecorView();
+        installTileChoiceFixture(android.graphics.Color.BLUE);
+        texts(properties, "添加成员").get(0).performClick();
+        Dialog choices = latestDialog();
+        assertChoiceIconSize(choiceRow(choices, "Wi-Fi"));
+        assertChoiceIconSize(choiceRow(choices, "测试磁贴 · 测试应用"));
+        assertChoiceIconSize(choiceRow(choices, "5G"));
+        int index = choiceIndex(choices, "5G");
+        choiceList(choices).performItemClick(null, index, index);
+        assertEquals(1, draftPlan().regular.items.size());
+        assertEquals(List.of(spec), draftPlan().regular.items.get(0).specs());
+        assertNotNull(findDescription(properties, "编辑 5G"));
+        texts(properties, "添加成员").get(0).performClick();
+        var remaining = choiceList(latestDialog()).getAdapter();
+        for (int i = 0; i < remaining.getCount(); i++) assertNotEquals("5G", remaining.getItem(i));
+    }
+
+    @Test public void editingAnotherMemberPreservesGloballyHiddenFiveGWhenPublished() throws Exception {
+        launch();
+        String spec = ControlCenterComponentSpec.FIVE_G;
+        var data = ControlCenterGroupData.empty().add("wifi").add(spec).add("bt");
+        var group = ControlCenterLayoutPlan.Item.group("group:mobile", data, 0, 0, 2, 2);
+        activity.updateControlCenterDraft(activity.editorSession().draft().withEnabled(true)
+                .withLayoutPlan(ControlCenterLayoutPlan.blank(4).withItem(false, group).encode()));
+        ((Button) field("controlCenterPushButton")).performClick();
+        awaitPublication();
+
+        setGlobalFiveGEnabled(false);
+        assertEquals(List.of("wifi", "bt"), activity.resolvedGridMode(false).items.get(0).specs());
+        var editor = (ControlCenterGridEditor) field("controlCenterGridEditor");
+        layoutEditor(editor);
+        editor.getChildAt(0).performClick();
+        Dialog properties = latestDialog();
+        View root = properties.getWindow().getDecorView();
+        findDescription(root, activity.getString(R.string.ui_control_group_remove_action, activity.tileLabel("bt")))
+                .performClick();
+        assertEquals(List.of("wifi", spec), draftPlan().regular.items.get(0).specs());
+        assertEquals(List.of("wifi"), activity.resolvedGridMode(false).items.get(0).specs());
+        properties.dismiss();
+        compose.waitForIdle();
+
+        setGlobalFiveGEnabled(true);
+        assertEquals(List.of("wifi", spec), activity.resolvedGridMode(false).items.get(0).specs());
+        ((Button) field("controlCenterPushButton")).performClick();
+        awaitPublication();
+        var saved = ControlCenterLayoutPlan.decode(FusionConfigStore.read(activity).controlCenter.layoutPlan);
+        assertEquals(List.of("wifi", spec), saved.regular.items.get(0).specs());
+    }
+
+    private void setGlobalFiveGEnabled(boolean enabled) {
+        activity.showControlCenterTilesDialog();
+        Dialog panel = latestDialog();
+        Switch toggle = (Switch) findDescription(panel.getWindow().getDecorView(),
+                activity.getString(R.string.ui_main_c513c6b4d7) + "5G");
+        assertEquals(!enabled, toggle.isChecked());
+        toggle.performClick();
+        assertEquals(!enabled, activity.editorSession().draft().isHidden(ControlCenterComponentSpec.FIVE_G));
+        panel.dismiss();
+        compose.waitForIdle();
+    }
+
+    @Test public void groupCannotTakeFiveGFromALockedComponentOrAnotherGroup() throws Exception {
+        launch();
+        String spec = ControlCenterComponentSpec.FIVE_G;
+        var group = ControlCenterLayoutPlan.Item.group("group:test", ControlCenterGroupData.empty(), 0, 0, 2, 2);
+        var members = group.group.add(spec);
+        var change = MainActivity.class.getDeclaredMethod("changeControlGroup", String.class, ControlCenterGroupData.class);
+        change.setAccessible(true);
+        for (var owner : List.of(ControlCenterLayoutPlan.Item.component(spec, 2, 0, 1, 1).withLocked(true),
+                ControlCenterLayoutPlan.Item.group("group:radio", members, 2, 0, 2, 2))) {
+            var plan = ControlCenterLayoutPlan.blank(4).withItem(false, group).withItem(false, owner);
+            activity.updateControlCenterDraft(activity.editorSession().draft().withLayoutPlan(plan.encode()));
+            change.invoke(activity, group.id, members);
+            assertEquals(plan.encode(), activity.editorSession().draft().layoutPlan);
+        }
+    }
+
     @Test public void groupCannotClaimLockedOrGroupedTilesButCanMoveStandaloneTiles() throws Exception {
         launch();
         var group = ControlCenterLayoutPlan.Item.group("group:test", ControlCenterGroupData.empty(), 0, 0, 2, 2);

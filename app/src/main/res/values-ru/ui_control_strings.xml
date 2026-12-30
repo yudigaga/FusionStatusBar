@@ -296,6 +296,7 @@
     <string name="ui_control_component_device_center">Центр подключённых устройств</string>
     <string name="ui_control_component_device_controls">Управление устройствами</string>
     <string name="ui_control_component_five_g">5G</string>
+    <string name="ui_control_five_g_unchanged">Не удалось переключить 5G. Проверьте настройки системы.</string>
     <string name="ui_control_component_qs_card">Карточка центра управления</string>
     <string name="ui_control_component_generic">Компонент центра управления</string>
     <string name="ui_control_page_canvas_columns_summary">Число столбцов сетки только для текущего расположения: %1$s</string>

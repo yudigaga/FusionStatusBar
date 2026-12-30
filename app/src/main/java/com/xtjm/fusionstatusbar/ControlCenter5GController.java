@@ -4,8 +4,11 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.function.Supplier;
 
-/** Reads and updates the NR bit in the active data subscription's user network mask. */
+/** Uses the system's user 5G switch, or the default data SIM's NR mask on Android. */
 final class ControlCenter5GController {
     interface RadioAccess {
         long supportedNetworkTypes();
@@ -16,52 +19,112 @@ final class ControlCenter5GController {
     static final class State {
         final boolean available;
         final boolean enabled;
+        final Boolean requested;
+        final String error;
 
-        State(boolean available, boolean enabled) {
-            this.available = available;
+        private State(boolean enabled, Boolean requested, String error) {
+            this.available = error == null;
             this.enabled = enabled;
+            this.requested = requested;
+            this.error = error;
+        }
+
+        static State unavailable(String reason) {
+            return new State(false, null, reason);
         }
     }
 
     private static final long NR = TelephonyManager.NETWORK_TYPE_BITMASK_NR;
-    private final RadioAccess radio;
+    private final Supplier<RadioAccess> radio;
+    private final MiuiSwitch miui;
 
     ControlCenter5GController(Context context) {
-        this(systemRadio(context));
+        this(miuiManager(context), () -> systemRadio(context));
     }
 
     ControlCenter5GController(RadioAccess radio) {
-        this.radio = radio;
+        this(null, () -> radio);
     }
 
-    State read() { return read(radio); }
+    ControlCenter5GController(Class<?> manager, Supplier<RadioAccess> radio) {
+        this.radio = radio;
+        this.miui = MiuiSwitch.find(manager);
+    }
 
-    State toggle() { return toggle(radio); }
+    String backend() { return miui != null ? "miui" : "android"; }
+    State read() { return miui != null ? miui.access(false) : read(radio.get()); }
+    State toggle() { return miui != null ? miui.access(true) : toggle(radio.get()); }
 
-    static State read(RadioAccess radio) {
-        if (radio == null) return unavailable();
+    private static Class<?> miuiManager(Context context) {
+        if (context == null) return null;
         try {
-            long supported = radio.supportedNetworkTypes();
-            if ((supported & NR) == 0) return unavailable();
-            return new State(true, (radio.allowedNetworkTypes() & NR) != 0);
-        } catch (RuntimeException deniedOrUnavailable) {
-            return unavailable();
+            return Class.forName("miui.telephony.TelephonyManager", false, context.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError absent) {
+            return null;
         }
     }
 
+    private record MiuiSwitch(Method manager, Method get, Method set) {
+        static MiuiSwitch find(Class<?> type) {
+            if (type == null) return null;
+            try {
+                return new MiuiSwitch(type.getMethod("getDefault"), type.getMethod("isUserFiveGEnabled"),
+                        type.getMethod("setUserFiveGEnabled", boolean.class));
+            } catch (NoSuchMethodException | SecurityException | LinkageError unavailable) {
+                return null;
+            }
+        }
+
+        State access(boolean toggle) {
+            String stage = "read";
+            Boolean requested = null;
+            try {
+                Object phone = manager.invoke(null);
+                if (phone == null) return State.unavailable("no-service");
+                boolean enabled = (boolean) get.invoke(phone);
+                if (!toggle) return new State(enabled, null, null);
+                stage = "write";
+                set.invoke(phone, !enabled);
+                requested = !enabled;
+                stage = "readback";
+                return new State((boolean) get.invoke(phone), requested, null);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+                // The service may already have accepted the write. Never issue a second one.
+                Throwable cause = error instanceof InvocationTargetException ? error.getCause() : error;
+                return new State(false, requested, stage + "-" + cause.getClass().getSimpleName());
+            }
+        }
+    }
+
+    static State read(RadioAccess radio) {
+        return access(radio, false);
+    }
+
     static State toggle(RadioAccess radio) {
-        State before = read(radio);
-        if (!before.available) return before;
+        return access(radio, true);
+    }
+
+    private static State access(RadioAccess radio, boolean toggle) {
+        if (radio == null) return State.unavailable("no-data-radio");
+        String stage = "read";
+        Boolean requested = null;
         try {
             long supported = radio.supportedNetworkTypes();
+            if ((supported & NR) == 0) return State.unavailable("unsupported");
             long allowed = radio.allowedNetworkTypes();
-            long next = before.enabled ? allowed & ~NR : allowed | NR;
+            if (allowed == 0L) return State.unavailable("empty-user-mask");
+            boolean enabled = (allowed & NR) != 0;
+            if (!toggle) return new State(enabled, null, null);
+            long next = enabled ? allowed & ~NR : allowed | NR;
             if (next == 0L) next = supported & ~NR;
-            if (next == 0L) return unavailable();
+            if (next == 0L) return State.unavailable("no-alternative");
+            stage = "write";
             radio.setAllowedNetworkTypes(next);
-            return read(radio);
+            requested = !enabled;
+            stage = "readback";
+            return new State((radio.allowedNetworkTypes() & NR) != 0, requested, null);
         } catch (RuntimeException deniedOrUnavailable) {
-            return unavailable();
+            return new State(false, requested, stage + "-" + deniedOrUnavailable.getClass().getSimpleName());
         }
     }
 
@@ -94,6 +157,4 @@ final class ControlCenter5GController {
             return null;
         }
     }
-
-    private static State unavailable() { return new State(false, false); }
 }

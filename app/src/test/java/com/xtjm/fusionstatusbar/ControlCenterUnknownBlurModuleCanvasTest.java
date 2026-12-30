@@ -42,7 +42,7 @@ public class ControlCenterUnknownBlurModuleCanvasTest {
         });
         GradientDrawable original = (GradientDrawable) group.getBackground();
         int groupColor = original.getColor().getDefaultColor();
-        int compatibilityColor = ControlCenterSurface.HIGHLIGHT_GLASS.resolve(group.getContext()).color;
+        int compatibilityColor = ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(group.getContext());
         try {
             for (int amount : new int[] {30, 100, 30}) {
                 ControlCenterConfig config = automatic(amount);
@@ -85,7 +85,7 @@ public class ControlCenterUnknownBlurModuleCanvasTest {
                 ControlCenterMaterials.registerRoot(tile, config); ControlCenterMaterials.refresh(config);
                 assertSame(original, tile.getBackground());
                 int compatibilityFill = active ? 0xfff8f9fb
-                        : ControlCenterSurface.HIGHLIGHT_GLASS.resolve(tile.getContext()).color;
+                        : ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(tile.getContext());
                 assertEquals(compatibilityFill, original.getColor().getDefaultColor());
                 assertEquals(requestedGlyph, label.getCurrentTextColor());
                 assertEquals(77, original.getAlpha());

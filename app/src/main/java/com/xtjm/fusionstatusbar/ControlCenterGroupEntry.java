@@ -52,9 +52,10 @@ final class ControlCenterGroupEntry extends ViewGroup {
         addView(icon);
         title = text(14, Color.WHITE); subtitle = text(11, 0xffafb0b4);
         if (showLabel) { addView(title); addView(subtitle); }
-        if (nativeTile) {
+        if (nativeTile || icon instanceof ControlCenter5GTileView) {
             setOnClickListener(v -> icon.performClick());
-            setOnLongClickListener(v -> icon.performLongClick());
+            if (nativeTile) setOnLongClickListener(v -> icon.performLongClick());
+            else icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
         refreshLabels();
     }
@@ -81,7 +82,11 @@ final class ControlCenterGroupEntry extends ViewGroup {
         super.onConfigurationChanged(configuration);
         applySurface(appearance);
     }
-    private void refreshLabels() {
+    void refreshLabels() {
+        if (icon instanceof ControlCenter5GTileView) {
+            setEnabled(icon.isEnabled());
+            if (!showLabel) setContentDescription(icon.getContentDescription());
+        }
         if (!showLabel) return;
         String[] values = labels.get();
         if (!TextUtils.equals(title.getText(), values[0])) title.setText(values[0]);
@@ -140,6 +145,7 @@ final class ControlCenterGroupEntry extends ViewGroup {
     }
 
     void release() {
+        if (icon instanceof ControlCenter5GTileView) setOnClickListener(null);
         if (surface != null) {
             surface.setScaleX(surfaceScaleX);
             surface.setScaleY(surfaceScaleY);

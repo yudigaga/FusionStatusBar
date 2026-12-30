@@ -28,6 +28,120 @@ import static org.junit.Assert.*;
 public class ControlCenterHighlightGlassReflectionTest {
     @After public void clear() { ControlCenterMaterials.clearForTest(); }
 
+    @Test public void mediaDiagnosticsKeepOemReadbackSeparateFromTheCompositedResult() {
+        var panel = new ControlCenterManualGlassNativePathRuntimeTest.MediaPlayerPanel(
+                RuntimeEnvironment.getApplication());
+        panel.backgroundMode = 1;
+        panel.radius = 76;
+        String description = ControlCenterMaterials.describeMaterialOwner(panel);
+        assertTrue(description.contains("lastOemViewBlurModeRequest=unobserved"));
+        assertTrue(description.contains("nativeBgBlur=1/76"));
+        assertTrue(description.contains("compositor=unverified"));
+    }
+
+    @Test public void sliderKeepsOneRimAboveItsProgressAndInsideItsTrack() {
+        Context context = RuntimeEnvironment.getApplication();
+        var slider = new ControlCenterManualGlassNativePathRuntimeTest.ToggleSliderView(context);
+        var track = new ControlCenterManualGlassNativePathRuntimeTest.NativeTrack(context);
+        GradientDrawable body = new GradientDrawable();
+        body.setCornerRadius(12f);
+        track.setBackground(body);
+        slider.addView(track, new FrameLayout.LayoutParams(72, 132, android.view.Gravity.CENTER));
+        View progress = new View(context);
+        progress.setBackgroundColor(0xff353840);
+        slider.addView(progress, new FrameLayout.LayoutParams(72, 132, android.view.Gravity.CENTER));
+        slider.measure(View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(160, View.MeasureSpec.EXACTLY));
+        slider.layout(0, 0, 100, 160);
+        var settings = ControlCenterConfig.defaults().withEnabled(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withBlur(100, 100, 0);
+        ControlCenterMaterials.applySoftGlass(slider, settings, ControlCenterMaterials.Layer.CARD);
+        Bitmap full = draw(slider);
+        ControlCenterMaterials.applySoftGlass(slider, settings.withEnabled(false), ControlCenterMaterials.Layer.CARD);
+        Bitmap off = draw(slider);
+        try {
+            assertTrue(Color.red(full.getPixel(44, 14)) > Color.red(off.getPixel(44, 14)) + 40);
+            assertEquals(0xff353840, off.getPixel(44, 14));
+            assertEquals(Color.TRANSPARENT, full.getPixel(44, 13));
+            assertEquals(0xff353840, full.getPixel(44, 37));
+        } finally { full.recycle(); off.recycle(); }
+    }
+
+    @Test public void concaveEdgeUsesTheSameContinuousGlintWithoutPaintingTheCutout() {
+        View surface = measuredSurface(320, 200, 0);
+        surface.getResources().getDisplayMetrics().density = 4f;
+        android.graphics.Path contour = new android.graphics.Path();
+        contour.moveTo(0, 0);
+        contour.lineTo(80, 0);
+        contour.lineTo(80, 54);
+        contour.quadTo(80, 72, 98, 72);
+        contour.lineTo(222, 72);
+        contour.quadTo(240, 72, 240, 54);
+        contour.lineTo(240, 0);
+        contour.lineTo(320, 0);
+        contour.lineTo(320, 200);
+        contour.lineTo(0, 200);
+        contour.close();
+        surface.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setPath(contour);
+            }
+        });
+        var glass = new ControlCenterSoftGlass.GlassDrawable(surface);
+        glass.configure(surface, 100, ControlCenterSurface.HIGHLIGHT_GLASS);
+        Bitmap bitmap = Bitmap.createBitmap(320, 200, Bitmap.Config.ARGB_8888);
+        try {
+            glass.draw(new Canvas(bitmap));
+            assertEquals(Color.TRANSPARENT, bitmap.getPixel(160, 71));
+            assertEquals(Color.TRANSPARENT, bitmap.getPixel(160, 98));
+            assertTrue(Color.alpha(bitmap.getPixel(84, 68)) > 0);
+            assertTrue(Color.alpha(bitmap.getPixel(160, 72)) > 0);
+            int peak = Color.alpha(bitmap.getPixel(40, 0));
+            for (int depth = 0; depth < 18; depth++) {
+                float x = (depth + .5f) / 18f;
+                float fade = (1 - x) * (1 - x) * (.21f + .79f / (1 + 39 * x * x));
+                assertEquals("edge falloff at " + depth, peak * fade,
+                        Color.alpha(bitmap.getPixel(40, depth)), 20f);
+            }
+        } finally { bitmap.recycle(); }
+    }
+
+    @Test public void nightKeepsTheHighlightMaterialAndItsOwnTranslucentTint() {
+        View host = measuredSurface();
+        setNight(host, true);
+        assertSame(ControlCenterSurface.HIGHLIGHT_GLASS,
+                ControlCenterSurface.HIGHLIGHT_GLASS.resolve(host.getContext()));
+        int tint = ControlCenterSurface.HIGHLIGHT_GLASS.stateColor(host.getContext(), false);
+        assertNotEquals(ControlCenterSurface.HIGHLIGHT_GLASS.color, tint);
+        assertTrue(Color.alpha(tint) < Color.alpha(ControlCenterSurface.SOFT_GLASS.color));
+    }
+
+    @Test public void carrierAroundTheGridDoesNotSuppressTheMediaHighlight() {
+        Context context = RuntimeEnvironment.getApplication();
+        class QSTileItemView extends FrameLayout { QSTileItemView() { super(context); } }
+        class MediaPlayerPanel extends FrameLayout { MediaPlayerPanel() { super(context); } }
+        var grid = new ControlCenterRuntimeGrid.GridView(context, 4, 8, 12, 0, 2);
+        new QSTileItemView().addView(grid);
+        var media = new MediaPlayerPanel();
+        GradientDrawable body = new GradientDrawable();
+        body.setColor(0xff353840);
+        body.setCornerRadius(12f);
+        media.setBackground(body);
+        grid.addTile(media, ControlCenterLayoutPlan.Item.component(ControlCenterComponentSpec.MEDIA,
+                0, 0, 2, 2), -1);
+        media.layout(0, 0, 160, 100);
+        grid.applyMaterials(ControlCenterConfig.defaults().withEnabled(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS));
+        Bitmap pixels = draw(media);
+        try {
+            assertTrue("A media panel should reflect light even inside a native carrier",
+                    Color.alpha(pixels.getPixel(40, 0)) > Color.alpha(pixels.getPixel(40, 25)));
+        } finally {
+            pixels.recycle();
+            grid.releaseMaterials();
+        }
+    }
+
     @Test public void dayAndNightReflectionsDifferWhilePreservingShapeAndInterior() throws Exception {
         View surface = measuredSurface();
         ControlCenterSoftGlass.apply(surface, ControlCenterSurface.HIGHLIGHT_GLASS, true, 100);

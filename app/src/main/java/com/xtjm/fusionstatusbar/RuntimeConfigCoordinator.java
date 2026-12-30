@@ -8,6 +8,9 @@ import java.util.concurrent.RejectedExecutionException;
 
 /** Serial host snapshot IO; only the newest snapshot from the current source reaches views. */
 final class RuntimeConfigCoordinator {
+    // One coalesced read must fit even when every feature has a pending acknowledgement.
+    static final int WORK_CAPACITY = 1 + RuntimeAcknowledgements.FEATURES.size();
+
     interface Reader { FusionConfig read(); }
     interface Listener {
         void loaded(FusionConfig config);
@@ -28,7 +31,7 @@ final class RuntimeConfigCoordinator {
     private record Delivery(long request, FusionConfig config) { }
 
     RuntimeConfigCoordinator(Context context, Listener listener) {
-        this(new RuntimeWorkQueue("fusion-config", 4),
+        this(new RuntimeWorkQueue("fusion-config", WORK_CAPACITY),
                 mainExecutor(new Handler(Looper.getMainLooper())),
                 () -> FusionConfig.read(context), listener);
         sourceContext = context;

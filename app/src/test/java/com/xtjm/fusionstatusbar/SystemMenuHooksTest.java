@@ -136,14 +136,15 @@ public class SystemMenuHooksTest {
         for (ControlCenterSurface style : new ControlCenterSurface[] {ControlCenterSurface.HIGHLIGHT_GLASS,
                 ControlCenterSurface.SOFT_GLASS, ControlCenterSurface.ADAPTIVE_GLASS}) {
             SystemMenuHooks.updateConfig(base.withSurface(style));
+            int strength = style == ControlCenterSurface.HIGHLIGHT_GLASS ? base.cardBlur : base.tileBlur;
             Bitmap both = backgrounds(slider, column.progressViewBg);
             Bitmap track = backgrounds(column.progressViewBg);
             try {
                 assertTrue("Opacity, border and reflection must match one track", track.sameAs(both));
-                assertEquals(Math.round(Color.alpha(style.resolve(context).color) * .6f),
+                assertEquals(Math.round(Color.alpha(style.resolve(context).color) * strength / 100f),
                         Color.alpha(both.getPixel(40, 100)));
             } finally { both.recycle(); track.recycle(); }
-            assertEquals(120, SystemSurfaceStyle.nativeArguments(slider, "setMiBackgroundBlurRadius",
+            assertEquals(2 * strength, SystemSurfaceStyle.nativeArguments(slider, "setMiBackgroundBlurRadius",
                     new Object[]{200})[0]);
             slider.setProgress(72);
             assertEquals(72, slider.getProgress());

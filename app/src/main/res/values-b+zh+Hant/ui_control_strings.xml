@@ -296,6 +296,7 @@
     <string name="ui_control_component_device_center">融合裝置中心</string>
     <string name="ui_control_component_device_controls">裝置控制</string>
     <string name="ui_control_component_five_g">5G</string>
+    <string name="ui_control_five_g_unchanged">5G 切換未生效，請在系統設定中確認</string>
     <string name="ui_control_component_qs_card">控制中心卡片</string>
     <string name="ui_control_component_generic">控制中心元件</string>
     <string name="ui_control_page_canvas_columns_summary">僅調整目前%1$s的網格欄數</string>

@@ -95,17 +95,117 @@ public class ControlCenter5GTileViewTest {
         activity.finish();
     }
 
-    private static final class FakeRadio implements ControlCenter5GController.RadioAccess {
+    @Test public void transientRadioFailureDoesNotPermanentlyDisableClick() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FakeRadio radio = new FakeRadio();
+        radio.ready = false;
+        ControlCenter5GTileView tile = new ControlCenter5GTileView(activity,
+                new ControlCenter5GController(radio));
+        activity.setContentView(tile);
+        assertFalse(tile.networkEnabled());
+        radio.ready = true;
+        assertTrue(tile.isEnabled());
+        assertTrue(tile.performClick());
+        assertTrue(radio.enabled);
+        tile.release();
+        activity.finish();
+    }
+
+    @Test public void showingPanelRefreshesExternalChangesWithoutWriting() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FakeRadio radio = new FakeRadio();
+        ControlCenter5GTileView tile = new ControlCenter5GTileView(activity,
+                new ControlCenter5GController(radio));
+        activity.setContentView(tile);
+        tile.onVisibilityAggregated(false);
+        radio.enabled = true;
+        tile.onVisibilityAggregated(true);
+        assertTrue(tile.networkEnabled());
+        assertEquals(0, radio.writes);
+        tile.release();
+        activity.finish();
+    }
+
+    @Test public void delayedRadioChangeIsReadBackWithoutWritingTwice() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FakeRadio radio = new FakeRadio();
+        radio.defer = true;
+        ControlCenter5GTileView tile = new ControlCenter5GTileView(activity,
+                new ControlCenter5GController(radio));
+        activity.setContentView(tile);
+        tile.performClick();
+        assertFalse(tile.networkEnabled());
+        radio.enabled = true;
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofSeconds(2));
+        assertTrue(tile.networkEnabled());
+        assertEquals(1, radio.writes);
+        tile.release();
+        activity.finish();
+    }
+
+    @Test public void readbackRecoversAfterTransientFailureWithoutRepeatingTheWrite() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FakeRadio radio = new FakeRadio();
+        radio.failReadback = true;
+        ControlCenter5GTileView tile = new ControlCenter5GTileView(activity,
+                new ControlCenter5GController(radio));
+        activity.setContentView(tile);
+        tile.performClick();
+        assertFalse(tile.networkEnabled());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofSeconds(2));
+        assertTrue(tile.networkEnabled());
+        assertEquals(1, radio.writes);
+        tile.release();
+        activity.finish();
+    }
+
+    @Test public void unchangedSwitchShowsFeedbackAndReleaseCancelsPendingVerification() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FakeRadio radio = new FakeRadio();
+        radio.defer = true;
+        ControlCenter5GTileView tile = new ControlCenter5GTileView(activity,
+                new ControlCenter5GController(radio));
+        activity.setContentView(tile);
+        tile.performClick();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofSeconds(2));
+        assertEquals(ModuleStrings.get(activity, R.string.ui_control_five_g_unchanged),
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        assertFalse(tile.networkEnabled());
+        tile.performClick();
+        tile.release();
+        radio.enabled = true;
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofSeconds(2));
+        assertFalse(tile.networkEnabled());
+        assertEquals(2, radio.writes);
+        activity.finish();
+    }
+
+    static final class FakeRadio implements ControlCenter5GController.RadioAccess {
         boolean enabled;
+        boolean ready = true;
+        boolean defer;
+        boolean failReadback;
+        int writes;
         @Override public long supportedNetworkTypes() {
+            if (!ready) throw new IllegalStateException();
             return TelephonyManager.NETWORK_TYPE_BITMASK_NR
                     | TelephonyManager.NETWORK_TYPE_BITMASK_LTE;
         }
         @Override public long allowedNetworkTypes() {
+            if (failReadback && writes > 0) {
+                failReadback = false;
+                throw new IllegalStateException();
+            }
             return TelephonyManager.NETWORK_TYPE_BITMASK_LTE
                     | (enabled ? TelephonyManager.NETWORK_TYPE_BITMASK_NR : 0L);
         }
         @Override public void setAllowedNetworkTypes(long value) {
+            writes++;
+            if (defer) return;
             enabled = (value & TelephonyManager.NETWORK_TYPE_BITMASK_NR) != 0;
         }
     }

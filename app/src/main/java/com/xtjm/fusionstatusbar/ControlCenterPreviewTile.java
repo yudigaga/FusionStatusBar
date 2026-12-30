@@ -46,8 +46,7 @@ final class ControlCenterPreviewTile extends FrameLayout {
             setBackground(background);
         }
         glyph = new GlyphView(context, spec, on, contentScale, nativeIcon);
-        int backdrop = ControlCenterIcons.composite(on ? ControlCenterCardView.ACTIVE_SURFACE
-                : ControlCenterCardView.INACTIVE_SURFACE, 100, 0xff080808);
+        int backdrop = on ? ControlCenterCardView.ACTIVE_SURFACE : ControlCenterCardView.INACTIVE_SURFACE;
         if (mode == MODE_CIRCLE) {
             addView(glyph, new LayoutParams(dp(48), dp(48), Gravity.CENTER));
             setBackdropColor(backdrop);

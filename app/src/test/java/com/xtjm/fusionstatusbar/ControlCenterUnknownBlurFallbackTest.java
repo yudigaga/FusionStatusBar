@@ -50,8 +50,7 @@ public class ControlCenterUnknownBlurFallbackTest {
             label.setTextColor(colors); card.addView(label);
             ControlCenterConfig automatic = automatic(amount);
             ControlCenterMaterials.registerRoot(card, automatic);
-            assertEquals(night ? ControlCenterSurface.SOFT_GLASS.color
-                    : ControlCenterSurface.HIGHLIGHT_GLASS.color,
+            assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(card.getContext()),
                     original.getColor().getDefaultColor());
             assertEquals(Math.round(143f * amount / 100f), original.getAlpha());
             assertEquals(null, original.getColorFilter());
@@ -72,7 +71,8 @@ public class ControlCenterUnknownBlurFallbackTest {
         GradientDrawable original = new GradientDrawable(); original.setColor(Color.GRAY); card.setBackground(original);
         ControlCenterMaterials.registerRoot(card, mixed);
         assertEquals(0, original.getAlpha());
-        assertEquals(ControlCenterSurface.SOFT_GLASS.color, original.getColor().getDefaultColor());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(card.getContext()),
+                original.getColor().getDefaultColor());
         ControlCenterConfig manual = mixed.withSurface(ControlCenterSurface.SOFT_GLASS).withBlur(30, 30, 30);
         ControlCenterMaterials.refresh(manual);
         assertEquals(77, original.getAlpha());

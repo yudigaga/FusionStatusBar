@@ -18,7 +18,7 @@ import java.util.ArrayList;
 
 /** Built-in backdrop for the same editor, never a second draft owner. */
 final class ControlCenterWallpaperWorkspace {
-    private static final int BACKGROUND_COLOR = Color.rgb(8, 8, 8);
+    static final int BACKGROUND_COLOR = Color.rgb(8, 8, 8);
     private final Activity activity;
     private final ControlCenterGridEditor editor;
     private final OnBackInvokedCallback back = this::close;

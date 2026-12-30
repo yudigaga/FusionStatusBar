@@ -5,6 +5,59 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ControlCenter5GControllerTest {
+    @Test public void vendorSwitchIsReadAndToggledWithoutTouchingTheRadioMask() {
+        Vendor.manager = new Vendor();
+        ControlCenter5GController controller = new ControlCenter5GController(
+                Vendor.class, () -> { throw new AssertionError("unexpected radio access"); });
+        assertFalse(controller.read().enabled);
+        assertTrue(controller.toggle().enabled);
+        assertTrue(Vendor.manager.enabled);
+        assertFalse(controller.toggle().enabled);
+        assertEquals(2, Vendor.manager.writes);
+    }
+
+    @Test public void rejectedVendorWriteDoesNotTriggerAnotherNetworkChange() {
+        Vendor.manager = new Vendor();
+        Vendor.manager.denied = true;
+        ControlCenter5GController controller = new ControlCenter5GController(
+                Vendor.class, () -> { throw new AssertionError("unexpected radio access"); });
+        ControlCenter5GController.State result = controller.toggle();
+        assertFalse(result.available);
+        assertTrue(result.error.contains("SecurityException"));
+        assertEquals(1, Vendor.manager.writes);
+        Vendor.manager.denied = false;
+        assertTrue(controller.toggle().enabled);
+    }
+
+    @Test public void fallbackResolvesCurrentDataSimOncePerOperation() {
+        long supported = TelephonyManager.NETWORK_TYPE_BITMASK_NR | TelephonyManager.NETWORK_TYPE_BITMASK_LTE;
+        FakeRadio first = new FakeRadio(supported, supported);
+        FakeRadio second = new FakeRadio(supported, TelephonyManager.NETWORK_TYPE_BITMASK_LTE);
+        FakeRadio[] sims = {null, first, second};
+        java.util.concurrent.atomic.AtomicInteger index = new java.util.concurrent.atomic.AtomicInteger();
+        ControlCenter5GController controller = new ControlCenter5GController(
+                Object.class, () -> sims[index.getAndIncrement()]);
+        assertFalse(controller.read().available);
+        assertTrue(controller.read().enabled);
+        assertTrue(controller.toggle().enabled);
+        assertEquals(0, first.writes);
+        assertEquals(1, second.writes);
+        assertEquals(supported, second.allowed);
+    }
+
+    public static final class Vendor {
+        static Vendor manager;
+        boolean enabled, denied;
+        int writes;
+        public static Vendor getDefault() { return manager; }
+        public boolean isUserFiveGEnabled() { return enabled; }
+        public void setUserFiveGEnabled(boolean next) {
+            writes++;
+            if (denied) throw new SecurityException();
+            enabled = next;
+        }
+    }
+
     @Test public void toggleOnlyChangesTheNrBitAndPreservesOtherAllowedModes() {
         FakeRadio radio = new FakeRadio(TelephonyManager.NETWORK_TYPE_BITMASK_NR
                 | TelephonyManager.NETWORK_TYPE_BITMASK_LTE, TelephonyManager.NETWORK_TYPE_BITMASK_LTE);
@@ -34,6 +87,13 @@ public class ControlCenter5GControllerTest {
         assertFalse(ControlCenter5GController.read(denied).available);
         assertFalse(ControlCenter5GController.toggle(denied).available);
         assertEquals(0, denied.writes);
+    }
+
+    @Test public void emptyUserMaskCannotBeTurnedIntoNrOnlyMode() {
+        FakeRadio radio = new FakeRadio(TelephonyManager.NETWORK_TYPE_BITMASK_NR
+                | TelephonyManager.NETWORK_TYPE_BITMASK_LTE, 0L);
+        assertFalse(ControlCenter5GController.toggle(radio).available);
+        assertEquals(0, radio.writes);
     }
 
     @Test public void disablingNrFallsBackToOtherSupportedTypesWhenNrWasTheOnlyAllowedMode() {

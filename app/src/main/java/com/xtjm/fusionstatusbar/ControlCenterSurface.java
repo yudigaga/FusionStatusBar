@@ -39,16 +39,27 @@ enum ControlCenterSurface {
     ControlCenterSurface resolve(Context context) {
         if (this == ADAPTIVE_GLASS && ControlCenterWallpaperTone.bright() != null)
             return ControlCenterWallpaperTone.bright() ? ADAPTIVE_GLASS : SOFT_GLASS;
-        if (followsTheme() && context != null
-                && (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES) return SOFT_GLASS;
+        if (this == ADAPTIVE_GLASS && night(context)) return SOFT_GLASS;
         return this;
     }
 
+    static boolean night(Context context) {
+        return context != null && (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    int colorFor(Context context) {
+        return this == HIGHLIGHT_GLASS && night(context) ? 0x60212630 : resolve(context).color;
+    }
+
     int stateColor(boolean active) {
+        return stateColor(null, active);
+    }
+
+    int stateColor(Context context, boolean active) {
         if (this == CLEAR) return color;
         if (active) return ControlCenterCardView.ACTIVE_SURFACE;
-        return this == DEFAULT ? ControlCenterCardView.INACTIVE_SURFACE : color;
+        return this == DEFAULT ? ControlCenterCardView.INACTIVE_SURFACE : colorFor(context);
     }
 
     int neutralForeground() { return this == LIGHT || this == ADAPTIVE_GLASS ? 0xff202124 : 0xffffffff; }

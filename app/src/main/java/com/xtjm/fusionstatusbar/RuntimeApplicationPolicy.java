@@ -42,8 +42,7 @@ final class RuntimeApplicationPolicy {
         if (config.enabled && config.surface == ControlCenterSurface.HIGHLIGHT_GLASS
                 && (config.backgroundBlur > 0 || config.cardBlur > 0 || config.tileBlur > 0)
                 && FusionActivationStatus.APPLIED.equals(state))
-            return controlCenter(FusionActivationStatus.DEGRADED,
-                    reason + GLASS_COMPATIBILITY_SUFFIX);
+            return controlCenter(state, reason + GLASS_COMPATIBILITY_SUFFIX);
         return controlCenter(state, reason);
     }
 

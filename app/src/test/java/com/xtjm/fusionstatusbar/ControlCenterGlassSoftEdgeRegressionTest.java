@@ -43,7 +43,7 @@ public class ControlCenterGlassSoftEdgeRegressionTest {
                     .withSurface(style).withCornerRadius(24)
                     .withGlobalBorder(false, 1).withBlur(100, 100, 100);
             try {
-                ((GradientDrawable) qs.getBackground()).setColor(style.resolve(context).color);
+                ((GradientDrawable) qs.getBackground()).setColor(style.colorFor(context));
                 ControlCenterSoftGlass.apply(qs, style, true, 100);
                 SystemSurfaceStyle.apply(systemMenu, config, true);
                 Bitmap qsImage = draw(qs), systemMenuImage = draw(systemMenu);

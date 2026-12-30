@@ -34,6 +34,11 @@ final class ControlCenterGroupData {
         String label(android.content.Context context) { return ModuleStrings.get(context, labelResource); }
         @Override public String toString() { return label; }
     }
+    static boolean acceptsSpec(String spec) {
+        return !spec.isEmpty() && spec.length() <= 128 && !spec.startsWith("group:")
+                && (!ControlCenterComponentSpec.isSpecial(spec) || ControlCenterComponentSpec.FIVE_G.equals(spec));
+    }
+
     static final class Member {
         final String spec;
         final int x, y, width, height;
@@ -44,8 +49,7 @@ final class ControlCenterGroupData {
         }
         Member(String spec, int x, int y, int width, int height, boolean showLabel, int iconScale) {
             this.spec = spec == null ? "" : spec.trim().toLowerCase(Locale.ROOT);
-            if (this.spec.isEmpty() || this.spec.length() > 128 || ControlCenterComponentSpec.isSpecial(this.spec)
-                    || this.spec.startsWith("group:") || x < 0 || y < 0 || width < 1 || height < 1
+            if (!acceptsSpec(this.spec) || x < 0 || y < 0 || width < 1 || height < 1
                     || width > UNITS || height > UNITS || x > UNITS - width || y > UNITS - height
                     || iconScale < MIN_ICON_SCALE || iconScale > MAX_ICON_SCALE)
                 throw new IllegalArgumentException("Invalid group member");

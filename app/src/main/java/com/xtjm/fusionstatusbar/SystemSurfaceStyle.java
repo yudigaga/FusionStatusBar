@@ -481,7 +481,7 @@ final class SystemSurfaceStyle {
             boolean wallpaperChanged = adaptive && (attaching || !java.util.Objects.equals(wallpaperTone, nextTone));
             if (!configurationChanged && !wallpaperChanged) {
                 SurfaceDrawable material = state == null ? null : state.material.get();
-                if (material != null && material.notificationTone != null
+                if (material != null && (material.notificationTone != null || material.contrastCarrier.get() != null)
                         && (view.getVisibility() != View.VISIBLE
                             || !ownsBackground(view.getBackground(), material)
                             || material.contrastCarrier.get() != nativeBackground(view)))
@@ -656,7 +656,6 @@ final class SystemSurfaceStyle {
         }
 
         boolean setNotificationContrast(View view, Drawable carrier, NotificationGlassContrast.Tone tone) {
-            if (tone == null) carrier = null;
             if (tone == notificationTone && carrier == contrastCarrier.get()) return false;
             contrastCarrier = new WeakReference<>(carrier);
             notificationTone = tone;
@@ -667,7 +666,7 @@ final class SystemSurfaceStyle {
 
         private void updateReflection(View view) {
             if (config.surface.hasSoftGlassReflection()
-                    && (!notificationFallback || notificationTone != null)) {
+                    && (!notificationFallback || contrastCarrier.get() != null)) {
                 if (reflection == null) reflection = new ControlCenterSoftGlass.GlassDrawable(view);
                 reflection.configureBackground(view, strength, config.surface);
             } else reflection = null;
@@ -703,8 +702,8 @@ final class SystemSurfaceStyle {
             float radius = Math.min(config.cornerRadius * density, Math.min(bounds.width(), bounds.height()) / 2f);
             float opacity = alpha / 255f * (notificationFallback ? 1f : strength / 100f);
             boolean drawNative = nativeContent();
-            boolean readableGlass = notificationFallback && notificationTone != null
-                    && original == contrastCarrier.get();
+            boolean stockGlass = notificationFallback && original != null && original == contrastCarrier.get();
+            boolean readableGlass = stockGlass && notificationTone != null;
             float borderOpacity = alpha / 255f;
             // Native content already carries its host fade; only our extra border needs it again.
             if (notificationFallback && drawNative) borderOpacity *= original.getAlpha() / 255f;
@@ -734,7 +733,8 @@ final class SystemSurfaceStyle {
                 original.setAlpha(previousAlpha);
                 original.setBounds(originalBounds);
             } else {
-                int color = surface == ControlCenterSurface.DEFAULT ? 0x663c4149 : surface.color;
+                int color = surface == ControlCenterSurface.DEFAULT ? 0x663c4149
+                        : surface.colorFor(view == null ? null : view.getContext());
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(ControlCenterMaterials.color(color, Math.round(opacity * 100)));
                 paint.setColorFilter(colorFilter);
@@ -751,7 +751,7 @@ final class SystemSurfaceStyle {
                 canvas.drawRoundRect(bounds, Math.max(0, radius - stroke / 2f),
                         Math.max(0, radius - stroke / 2f), paint);
             }
-            if (reflection != null && (!notificationFallback || readableGlass)) {
+            if (reflection != null && (!notificationFallback || stockGlass)) {
                 reflection.setAlpha(notificationFallback ? Math.round(borderOpacity * 255f) : alpha);
                 reflection.setColorFilter(colorFilter);
                 reflection.drawRoundRect(canvas, getBounds(), radius);

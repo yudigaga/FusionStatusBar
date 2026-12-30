@@ -3297,12 +3297,15 @@ public final class SystemUiHooks {
     private static void reportFeature(String feature, String state, String reason) {
         RuntimeApplicationPolicy.Result previous = FEATURE_STATES.put(feature,
                 new RuntimeApplicationPolicy.Result(feature, state, reason));
-        if (FusionActivationStatus.FEATURE_CONTROL_CENTER.equals(feature)
+        boolean controlCenter = FusionActivationStatus.FEATURE_CONTROL_CENTER.equals(feature);
+        if ((controlCenter || FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE.equals(feature)
+                || FusionActivationStatus.FEATURE_HEADS_UP.equals(feature)
+                || FusionActivationStatus.FEATURE_VOLUME_DIALOG.equals(feature))
                 && (previous == null || !java.util.Objects.equals(previous.state(), state)
                         || !java.util.Objects.equals(previous.reason(), reason))) {
             int priority = FusionActivationStatus.DEGRADED.equals(state)
                     || FusionActivationStatus.FAILED.equals(state) ? Log.WARN : Log.INFO;
-            log(priority, "control-center application state=" + state + " reason="
+            log(priority, (controlCenter ? "control-center" : feature) + " application state=" + state + " reason="
                     + (reason == null ? "" : reason) + " revision=" + currentConfig.revision, null);
         }
         if (configLifecycle != null)

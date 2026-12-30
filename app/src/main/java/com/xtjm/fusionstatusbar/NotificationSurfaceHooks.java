@@ -236,14 +236,27 @@ final class NotificationSurfaceHooks {
     private static void refreshContrast(View row, View background, boolean active) {
         WeakReference<Drawable> reference = active ? BLUR_CARRIERS.get(background) : null;
         Drawable carrier = reference == null ? null : reference.get();
+        Object original = active ? field(background, "mBackground") : null;
         NotificationGlassContrast.Tone tone = null;
-        if (carrier != null && field(background, "mBackground") == carrier
+        if (carrier != null && original == carrier
                 && SystemSurfaceStyle.usesNotificationCarrier(background, carrier)) {
             tone = NotificationGlassContrast.apply(row);
+            if (tone == null) carrier = null;
         } else {
             NotificationGlassContrast.restore(row);
+            // Stock rows with an existing body need only the rim. Keep the native colors and fade.
+            carrier = original instanceof Drawable body && SystemSurfaceStyle.usesNotificationCarrier(background, body)
+                    && hasVisibleFill(body) && NotificationGlassContrast.hasStockContent(row) ? body : null;
         }
         SystemSurfaceStyle.setNotificationContrast(background, carrier, tone);
+    }
+
+    private static boolean hasVisibleFill(Drawable body) {
+        if (body instanceof android.graphics.drawable.ColorDrawable color)
+            return Color.alpha(color.getColor()) > 0;
+        if (!(body instanceof GradientDrawable gradient)) return false;
+        ColorStateList fill = gradient.getColor();
+        return fill != null && !fill.isStateful() && Color.alpha(fill.getDefaultColor()) > 0;
     }
 
     private static void reportRow(View row, FusionConfig config, boolean enabled, View background) {
@@ -251,8 +264,9 @@ final class NotificationSurfaceHooks {
                 : FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE;
         RuntimeApplicationPolicy.Result result = RuntimeApplicationPolicy.systemSurface(
                 feature, enabled, hooksAvailable, SystemSurfaceStyle.isApplied(background), true);
-        if (enabled && hooksAvailable && config.controlCenter.surface == ControlCenterSurface.HIGHLIGHT_GLASS)
-            result = new RuntimeApplicationPolicy.Result(feature, FusionActivationStatus.DEGRADED,
+        if (enabled && FusionActivationStatus.APPLIED.equals(result.state())
+                && config.controlCenter.surface == ControlCenterSurface.HIGHLIGHT_GLASS)
+            result = new RuntimeApplicationPolicy.Result(feature, result.state(),
                     SystemSurfaceStyle.notificationBlurStatus(background));
         reporter.report(config.controlCenter, result);
     }

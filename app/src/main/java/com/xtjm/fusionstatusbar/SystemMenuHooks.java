@@ -613,7 +613,8 @@ final class SystemMenuHooks {
     private static void style(View view, boolean enabled, boolean track) {
         if (view == null) return;
         if (!enabled) { SystemSurfaceStyle.restore(view); VOLUME_SURFACES.remove(view); return; }
-        if (track) SystemSurfaceStyle.applyTrack(view, config, true);
+        if (track && config.surface != ControlCenterSurface.HIGHLIGHT_GLASS)
+            SystemSurfaceStyle.applyTrack(view, config, true);
         else SystemSurfaceStyle.apply(view, config, true);
         VOLUME_SURFACES.add(view);
     }

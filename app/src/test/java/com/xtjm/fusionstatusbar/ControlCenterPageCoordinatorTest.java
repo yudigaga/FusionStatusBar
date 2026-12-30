@@ -89,6 +89,31 @@ public class ControlCenterPageCoordinatorTest {
         page.close();
     }
 
+    @Test public void glassDetailDoesNotHideRealFailuresOrChangeAnotherRevision() {
+        ControlCenterPageCoordinator page = coordinator(new ControlCenterDraftStoreTest.Storage(), null);
+        page.published(10);
+        Bundle features = new Bundle();
+        Bundle receipt = new Bundle();
+        receipt.putBundle(FusionActivationStatus.KEY_FEATURES, features);
+        String key = FusionActivationStatus.FEATURE_CONTROL_CENTER;
+        String detail = ":control_center_mounted" + RuntimeApplicationPolicy.GLASS_COMPATIBILITY_SUFFIX;
+        features.putString(key, FusionActivationStatus.DEGRADED + detail);
+        receipt.putLong(FusionActivationStatus.KEY_APPLIED_REVISION, 9);
+        assertEquals(R.string.editor_saved_waiting, page.applicationMessage(receipt));
+        receipt.putLong(FusionActivationStatus.KEY_APPLIED_REVISION, 10);
+        assertEquals(R.string.editor_applied, page.applicationMessage(receipt));
+        features.putString(key, FusionActivationStatus.APPLIED + detail);
+        features.putString(FusionActivationStatus.FEATURE_NOTIFICATION_SURFACE, "degraded:surface_hooks_unavailable");
+        assertEquals(R.string.editor_applied, page.applicationMessage(receipt));
+        assertFalse(page.canRetryApplication());
+        features.putString(key, "degraded:control_center_items_unavailable");
+        assertEquals(R.string.editor_degraded, page.applicationMessage(receipt));
+        assertTrue(page.canRetryApplication());
+        features.putString(key, "failed:control_center_mount_failed");
+        assertEquals(R.string.editor_apply_failed, page.applicationMessage(receipt));
+        page.close();
+    }
+
     @Test public void restoredTimeoutIsNotResetByRepeatedRecreation() {
         ControlCenterDraftStoreTest.Storage storage = new ControlCenterDraftStoreTest.Storage();
         storage.succeeds = true;

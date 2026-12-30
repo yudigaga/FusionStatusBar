@@ -198,8 +198,10 @@ final class ControlCenterIcons {
         return result;
     }
 
+    static boolean lightBackdrop(int backdrop) { return Color.luminance(backdrop) > 0.179f; }
+
     static int foregroundColor(int backdrop) {
-        return Color.luminance(backdrop) > 0.179f ? 0xff181a1d : 0xfff8f9fb;
+        return lightBackdrop(backdrop) ? 0xff181a1d : 0xfff8f9fb;
     }
 
     static int composite(int surface, int strength, int backdrop) {

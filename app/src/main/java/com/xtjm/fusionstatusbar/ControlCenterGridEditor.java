@@ -8,6 +8,9 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.HapticFeedbackConstants;
@@ -203,7 +206,30 @@ final class ControlCenterGridEditor extends ViewGroup {
         if (glassBackdrop == backdrop) return;
         glassBackdrop = backdrop;
         for (EditorItemHost host : hosts) host.card.releaseRefraction();
+        updateCanvasBackdrop();
         invalidate();
+    }
+
+    private int canvasBackdrop(View view) {
+        Drawable background = view.getBackground();
+        int color = Color.TRANSPARENT;
+        if (background instanceof ColorDrawable solid) color = solid.getColor();
+        else if (background instanceof GradientDrawable shape && shape.getColor() != null) {
+            color = shape.getColor().getColorForState(view.getDrawableState(), shape.getColor().getDefaultColor());
+            color = (color & 0xffffff) | (Color.alpha(color) * shape.getAlpha() / 255 << 24);
+        } else if (view == glassBackdrop) {
+            // The bundled wallpaper and the backing window both stay dark at every opacity.
+            return ControlCenterWallpaperWorkspace.BACKGROUND_COLOR;
+        }
+        if (Color.alpha(color) == 255) return color;
+        int under = view.getParent() instanceof View parent ? canvasBackdrop(parent)
+                : ControlCenterSurface.night(getContext()) ? Color.BLACK : Color.WHITE;
+        return ControlCenterIcons.composite(color, 100, under);
+    }
+
+    private void updateCanvasBackdrop() {
+        int backdrop = canvasBackdrop(this);
+        for (EditorItemHost host : hosts) host.card.setCanvasBackdrop(backdrop);
     }
 
     private boolean refracting() {
@@ -244,6 +270,7 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     void refreshGlassTone() {
+        updateCanvasBackdrop();
         for (EditorItemHost host : hosts) host.card.setSurface(surface);
         invalidate();
     }
@@ -764,6 +791,7 @@ final class ControlCenterGridEditor extends ViewGroup {
     }
 
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        updateCanvasBackdrop();
         for (EditorItemHost host : hosts) {
             int x = host.cell.x * (cellWidth + gap), y = host.cell.y * (rowHeight + gap);
             host.layout(x, y, x + host.getMeasuredWidth(), y + host.getMeasuredHeight());

@@ -28,8 +28,8 @@ final class NotificationGlassContrast {
     private enum Role { TITLE, BODY, METADATA }
 
     enum Tone {
-        DAY(0xb0f8fafd, 0xff17191e, 0xff292f39, 0xff383e48),
-        NIGHT(0xbd181b24, 0xfff8f9fc, 0xffe4e7ed, 0xffc8cdd6);
+        DAY(0x94f8fafd, 0xff111318, 0xff191e27, 0xff232832),
+        NIGHT(0xb010141b, 0xfff8f9fc, 0xffebedf1, 0xffd7dce7);
 
         final int tint;
         private final int darkBackdrop, lightBackdrop;
@@ -59,18 +59,26 @@ final class NotificationGlassContrast {
         }
     }
 
-    static Tone apply(View row) {
+    static boolean hasStockContent(View row) {
         Map<TextView, Role> targets = new IdentityHashMap<>();
+        collectVisibleText(row, targets);
+        return !targets.isEmpty();
+    }
+
+    private static boolean collectVisibleText(View row, Map<TextView, Role> targets) {
         View content = visibleContent(row);
         addStockText(targets, content);
-        boolean whiteGroupArrow = content != null && content.getClass().getName().equals(GROUP)
-                && addGroupText(targets, content);
+        return content != null && content.getClass().getName().equals(GROUP) && addGroupText(targets, content);
+    }
+
+    static Tone apply(View row) {
+        Map<TextView, Role> targets = new IdentityHashMap<>();
+        boolean whiteGroupArrow = collectVisibleText(row, targets);
         if (targets.isEmpty()) {
             restore(row);
             return null;
         }
-        Tone tone = !whiteGroupArrow && ControlCenterSurface.HIGHLIGHT_GLASS.resolve(row.getContext())
-                == ControlCenterSurface.HIGHLIGHT_GLASS ? Tone.DAY : Tone.NIGHT;
+        Tone tone = whiteGroupArrow || ControlCenterSurface.night(row.getContext()) ? Tone.NIGHT : Tone.DAY;
         Map<TextView, TextColors> changes = ROW_COLORS.computeIfAbsent(row, ignored -> new WeakHashMap<>());
         changes.entrySet().removeIf(entry -> {
             if (targets.containsKey(entry.getKey())) return false;

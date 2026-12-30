@@ -25,23 +25,27 @@ final class ControlCenterSoftGlass {
     }
 
     static void apply(View view, ControlCenterSurface surface, boolean enabled, int strength) {
+        apply(view, view, surface, enabled, strength);
+    }
+
+    static void apply(View view, View host, ControlCenterSurface surface, boolean enabled, int strength) {
         if (view == null) return;
         State state = current(view);
-        if (!enabled || strength <= 0) {
-            if (state != null) {
-                view.removeOnLayoutChangeListener(state);
-                view.removeOnAttachStateChangeListener(state);
-                view.getOverlay().remove(state.drawable);
-            }
+        if (state != null && (!enabled || strength <= 0 || state.drawable.host.get() != host)) {
+            view.removeOnLayoutChangeListener(state);
+            view.removeOnAttachStateChangeListener(state);
+            View previous = state.drawable.host.get();
+            if (previous != null) previous.getOverlay().remove(state.drawable);
             STATES.remove(view);
-            return;
+            state = null;
         }
+        if (!enabled || strength <= 0) return;
         if (state == null) {
-            state = new State(view);
+            state = new State(view, host);
             STATES.put(view, new WeakReference<>(state));
             view.addOnLayoutChangeListener(state);
             view.addOnAttachStateChangeListener(state);
-            view.getOverlay().add(state.drawable);
+            host.getOverlay().add(state.drawable);
         }
         state.drawable.configure(view, strength, surface);
     }
@@ -63,7 +67,7 @@ final class ControlCenterSoftGlass {
     /** Keep reflection above a newly added solid border without rebuilding its shader. */
     static void bringToFront(View view) {
         State state = current(view);
-        if (state == null) return;
+        if (state == null || state.drawable.host.get() != view) return;
         view.getOverlay().remove(state.drawable);
         view.getOverlay().add(state.drawable);
     }
@@ -72,7 +76,7 @@ final class ControlCenterSoftGlass {
             View.OnAttachStateChangeListener {
         final GlassDrawable drawable;
 
-        State(View view) { drawable = new GlassDrawable(view); }
+        State(View view, View host) { drawable = new GlassDrawable(view, host); }
 
         @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
                 int oldLeft, int oldTop, int oldRight, int oldBottom) {
@@ -105,6 +109,8 @@ final class ControlCenterSoftGlass {
         private static final int[] ADAPTIVE_DARK = {0xaedeedff, 0xe7ffffff, 0xace9f7ff, 0x42b5d7ff,
                 0x12aacbfc, 0x46b7e2ff, 0xacecfcff, 0x63cceaff};
         private final WeakReference<View> owner;
+        private final WeakReference<View> host;
+        private final android.graphics.Matrix trackTransform;
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final ControlCenterSurfaceShape shape = new ControlCenterSurfaceShape();
         private ControlCenterGlassHighlight highlight;
@@ -117,7 +123,13 @@ final class ControlCenterSoftGlass {
         private int drawableAlpha = 255;
 
         GlassDrawable(View view) {
+            this(view, view);
+        }
+
+        private GlassDrawable(View view, View overlayHost) {
             owner = new WeakReference<>(view);
+            host = view == overlayHost ? owner : new WeakReference<>(overlayHost);
+            trackTransform = view == overlayHost ? null : new android.graphics.Matrix();
             rim.setStyle(Paint.Style.STROKE);
         }
 
@@ -142,7 +154,8 @@ final class ControlCenterSoftGlass {
 
         private void updateSize(View view, int nextWidth, int nextHeight) {
             // Resolve at the consumer even when its root changed configuration earlier.
-            boolean dark = style.resolve(view.getContext()) == ControlCenterSurface.SOFT_GLASS;
+            boolean dark = style == ControlCenterSurface.HIGHLIGHT_GLASS ? ControlCenterSurface.night(view.getContext())
+                    : style.resolve(view.getContext()) == ControlCenterSurface.SOFT_GLASS;
             int[] colors = switch (style) {
                 case HIGHLIGHT_GLASS -> dark ? HIGHLIGHT_NIGHT : HIGHLIGHT_DAY;
                 case ADAPTIVE_GLASS -> dark ? ADAPTIVE_DARK : ADAPTIVE_LIGHT;
@@ -170,8 +183,10 @@ final class ControlCenterSoftGlass {
                 case ADAPTIVE_GLASS -> ADAPTIVE_OPACITY;
                 default -> SOFT_OPACITY;
             };
-            float depthDp = style == ControlCenterSurface.SOFT_GLASS ? 4.8f : 4.5f;
-            rim.setStrokeWidth(Math.min(shaderDensity * depthDp, Math.min(width, height) * .115f));
+            float depth = shaderDensity * (style == ControlCenterSurface.SOFT_GLASS ? 4.8f : 4.5f);
+            // Preserve a diffuse shoulder beyond the two-pixel crest on low-density displays.
+            if (style == ControlCenterSurface.HIGHLIGHT_GLASS) depth = Math.max(6f, depth);
+            rim.setStrokeWidth(Math.min(depth, Math.min(width, height) * .115f));
             // A fixed direction in normalized bounds keeps wide cards and tall sliders aligned.
             float horizontalSlope = .36f / width;
             float verticalSlope = .64f / height;
@@ -190,7 +205,31 @@ final class ControlCenterSoftGlass {
             if (view == null) return;
             updateBounds(view);
             if (width <= 0 || height <= 0) return;
-            if (shape.resolve(view, 0f)) drawSoftEdge(canvas);
+            if (!shape.resolve(view, 0f)) return;
+            if (trackTransform == null) {
+                drawSoftEdge(canvas);
+                return;
+            }
+            // Paint above the progress sibling while retaining the animated track's own outline.
+            View root = host.get();
+            if (root == null) return;
+            float opacity = 1f;
+            trackTransform.reset();
+            for (View current = view; current != root; current = (View) current.getParent()) {
+                if (current.getVisibility() != View.VISIBLE || !(current.getParent() instanceof View parent)) return;
+                opacity *= current.getAlpha();
+                trackTransform.postConcat(current.getMatrix());
+                trackTransform.postTranslate(current.getLeft() - parent.getScrollX(), current.getTop() - parent.getScrollY());
+            }
+            int saved = canvas.save();
+            try {
+                canvas.concat(trackTransform);
+                rim.setAlpha(Math.round(drawableAlpha * opacity));
+                drawSoftEdge(canvas);
+            } finally {
+                rim.setAlpha(drawableAlpha);
+                canvas.restoreToCount(saved);
+            }
         }
 
         /** Background-owned rendering inherits notification bounds, clipping and native fade. */
@@ -207,9 +246,11 @@ final class ControlCenterSoftGlass {
 
         private void drawSoftEdge(Canvas canvas) {
             if (drawableAlpha <= 0 || strength <= 0) return;
-            if (canvas.isHardwareAccelerated()) {
+            if (canvas.isHardwareAccelerated() || style == ControlCenterSurface.HIGHLIGHT_GLASS) {
                 if (highlight == null) highlight = new ControlCenterGlassHighlight();
-                if (shape.drawHighlight(canvas, rim, highlight, style)) return;
+                if (canvas.isHardwareAccelerated() && shape.drawHighlight(canvas, rim, highlight, style)) return;
+                if (style == ControlCenterSurface.HIGHLIGHT_GLASS
+                        && shape.drawContourHighlight(canvas, rim, highlight, width, height, owner.get())) return;
             }
             shape.drawInside(canvas, rim, BAND_WIDTHS, bandOpacity);
         }

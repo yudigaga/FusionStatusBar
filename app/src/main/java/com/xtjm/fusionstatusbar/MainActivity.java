@@ -125,6 +125,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private java.util.List<ControlCenterAppTiles.Entry> controlCenterAppTiles = java.util.Collections.emptyList();
     private boolean controlCenterAppTilesLoading;
     private Runnable controlCenterAppTilesReady;
+    private java.lang.ref.WeakReference<ControlCenterGroupEditor> controlCenterGroupEditor =
+            new java.lang.ref.WeakReference<>(null);
     private boolean previewWifi = true;
     private final android.os.Handler saveHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final java.lang.Runnable controlCenterPreviewPoll = new java.lang.Runnable() { // from class: com.xtjm.fusionstatusbar.MainActivity.1
@@ -1553,11 +1555,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     @Override public View addPageGroupEditor(LinearLayout content, String id) {
         ControlCenterGroupEditor editor = new ControlCenterGroupEditor(this,
-                () -> findControlGridItem(id), () -> {
+                // The resolved canvas omits globally hidden members that still belong to the group.
+                () -> currentControlGridPlan().mode(isCompactControlCenter()).items.stream()
+                        .filter(item -> item.type == ControlCenterLayoutPlan.Type.GROUP && item.id.equals(id))
+                        .findFirst().orElse(null), () -> {
                     java.util.List<String> available = availableControlGridSpecs();
-                    available.removeIf(spec -> ControlCenterComponentSpec.isSpecial(spec)
-                            || currentControlGridPlan().mode(isCompactControlCenter()).items.stream().anyMatch(item ->
-                                    item.containsSpec(spec) && (item.type != ControlCenterLayoutPlan.Type.TILE || item.locked)));
+                    ControlCenterLayoutPlan.Mode mode = currentControlGridPlan().mode(isCompactControlCenter());
+                    available.removeIf(spec -> !ControlCenterGroupData.acceptsSpec(spec)
+                            || mode.items.stream().anyMatch(item -> item.containsSpec(spec) && !item.canMoveIntoGroup()));
                     return available;
                 }, group -> changeControlGroup(id, group), this::tileLabel,
                 () -> {
@@ -1566,6 +1571,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                     if (findControlGridItem(id) == null) content.removeAllViews();
                 }, textPrimaryColor(), (specs, selectedIndex) ->
                         showControlTileChoiceSheet(getString(R.string.ui_control_group_add_member), specs, selectedIndex));
+        controlCenterGroupEditor = new java.lang.ref.WeakReference<>(editor);
+        editor.setAppTilesLoading(controlCenterAppTilesLoading);
         content.addView(editor, matchWrap());
         return editor;
     }
@@ -1768,9 +1775,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         return settings.withHidden(java.lang.String.join(",", values));
     }
 
+    private void setControlCenterAppTilesLoading(boolean loading) {
+        controlCenterAppTilesLoading = loading;
+        ControlCenterGroupEditor editor = controlCenterGroupEditor.get();
+        if (editor != null) editor.setAppTilesLoading(loading);
+    }
+
     private void refreshControlCenterAppTiles() {
         if (controlCenterAppTilesLoading) return;
-        controlCenterAppTilesLoading = true;
+        setControlCenterAppTilesLoading(true);
         android.content.Context app = getApplicationContext();
         new Thread(() -> {
             java.util.List<ControlCenterAppTiles.Entry> tiles;
@@ -1781,9 +1794,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             }
             java.util.List<ControlCenterAppTiles.Entry> result = tiles;
             saveHandler.post(() -> {
-                controlCenterAppTilesLoading = false;
                 if (isFinishing() || isDestroyed()) return;
                 controlCenterAppTiles = result;
+                setControlCenterAppTilesLoading(false);
                 refreshControlCenterGridEditor();
                 Runnable ready = controlCenterAppTilesReady;
                 controlCenterAppTilesReady = null;
@@ -2216,8 +2229,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         ControlCenterLayoutPlan plan = currentControlGridPlan();
         for (String spec : current.withGroup(data).specs()) {
             for (ControlCenterLayoutPlan.Item other : plan.mode(isCompactControlCenter()).items) {
-                if (!other.id.equals(id) && other.containsSpec(spec)
-                        && (other.locked || other.type != ControlCenterLayoutPlan.Type.TILE)) return;
+                if (!other.id.equals(id) && other.containsSpec(spec) && !other.canMoveIntoGroup()) return;
             }
         }
         applyValidatedControlGridEdit(plan.withItem(isCompactControlCenter(), current.withGroup(data)));

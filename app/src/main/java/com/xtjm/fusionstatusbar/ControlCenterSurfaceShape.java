@@ -39,8 +39,14 @@ final class ControlCenterSurfaceShape {
     boolean resolve(View view, float inset) {
         clipStroke = false;
         if (view.getWidth() <= inset * 2 || view.getHeight() <= inset * 2) return clearGeometry();
-        if (view instanceof ControlCenterGroupView group && group.contour() != null)
+        if (view instanceof ControlCenterGroupView group && group.contour() != null) {
+            // Group layout replaces the contour object whenever it changes, including on API 33.
+            if (geometryKind == NATIVE_PATH && nativeSource == group.contour()) {
+                clipStroke = true;
+                return true;
+            }
             return setNativePath(group.contour());
+        }
         ViewOutlineProvider provider = view.getOutlineProvider();
         // Default providers describe layout bounds even when no material is present.
         if (provider != null && provider != ViewOutlineProvider.BACKGROUND
@@ -81,6 +87,15 @@ final class ControlCenterSurfaceShape {
                 geometryLeft, geometryTop, geometryRight, geometryBottom,
                 geometryKind == OVAL ? width * .5f : geometryRadius,
                 geometryKind == CORNER_RADII ? geometryRadii : null);
+    }
+
+    boolean drawContourHighlight(Canvas canvas, Paint rim, ControlCenterGlassHighlight highlight,
+            int width, int height, View owner) {
+        // An API 33 host can mutate the same Path each frame without exposing a generation.
+        if (geometryKind == NATIVE_PATH && Build.VERSION.SDK_INT < 34
+                && !(owner instanceof ControlCenterGroupView)) return false;
+        highlight.drawContour(canvas, path, rim, geometryVersion, width, height);
+        return true;
     }
 
     /** Clip once for the whole reflection. Only the inner half of each stroke is visible. */

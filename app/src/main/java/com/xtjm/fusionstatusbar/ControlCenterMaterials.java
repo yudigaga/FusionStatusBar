@@ -522,7 +522,7 @@ final class ControlCenterMaterials {
             try {
                 Object[] blend = state.requests.get("setMiBackgroundBlendColors");
                 Object[] tint = blend == null
-                        ? new Object[] {new ArrayList<>(java.util.List.of(new Point(surface.color, 3)))} : blend;
+                        ? new Object[] {new ArrayList<>(java.util.List.of(new Point(surface.colorFor(view.getContext()), 3)))} : blend;
                 guardedThrowing(() -> invoke(view, "setMiBackgroundBlendColors",
                         transform(view, "setMiBackgroundBlendColors", tint, amount, surface)));
                 state.syntheticTint = blend == null;
@@ -958,7 +958,7 @@ final class ControlCenterMaterials {
         boolean editing = ControlCenterNativeMode.isEditing(tile);
         ControlCenterSurface style = surface(config, layer, editing).resolve(tile.getContext());
         int fill = config.enabled && !editing
-                ? color(style.stateColor(activeTile(tile)), percent(config, layer, false)) : 0;
+                ? color(style.stateColor(tile.getContext(), activeTile(tile)), percent(config, layer, false)) : 0;
         if (background.getColor() == null || background.getColor().getDefaultColor() != fill)
             guarded(() -> background.setColor(fill));
         return true;
@@ -1070,7 +1070,16 @@ final class ControlCenterMaterials {
                 + " size=" + view.getWidth() + "x" + view.getHeight()
                 + " background=" + (background == null ? "none" : background.getClass().getSimpleName())
                 + " softwareSurfaceFlag=" + (state == null ? "untracked" : state.softwareSurface)
-                + " lastOemViewBlurModeRequest=" + (mode == null || mode.length != 1 ? "unobserved" : mode[0]);
+                + " lastOemViewBlurModeRequest=" + (mode == null || mode.length != 1 ? "unobserved" : mode[0])
+                + " nativeBgBlur=" + nativeBlurReadback(view) + " compositor=unverified";
+    }
+
+    private static String nativeBlurReadback(View view) {
+        try {
+            return invoke(view, "getMiBackgroundBlurMode") + "/" + invoke(view, "getMiBackgroundBlurRadius");
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return "unavailable";
+        }
     }
 
     static View tileSurface(View tile) {
@@ -1112,13 +1121,8 @@ final class ControlCenterMaterials {
         NativeSurface state = NATIVE.get(view);
         if (state != null) {
             out.append(" software=").append(state.softwareSurface)
-                    .append(" effectPolicy=").append(state.effectPolicy).append(" requests=").append(state.requests.keySet());
-            try {
-                out.append(" nativeBgBlur=").append(invoke(view, "getMiBackgroundBlurMode"))
-                        .append('/').append(invoke(view, "getMiBackgroundBlurRadius"));
-            } catch (ReflectiveOperationException | RuntimeException unavailable) {
-                out.append(" nativeBgBlur=unavailable");
-            }
+                    .append(" effectPolicy=").append(state.effectPolicy).append(" requests=").append(state.requests.keySet())
+                    .append(" nativeBgBlur=").append(nativeBlurReadback(view));
         }
         out.append(']');
         if (view instanceof ViewGroup group) {
@@ -1321,6 +1325,8 @@ final class ControlCenterMaterials {
     private static boolean insideBorderContainer(View view) {
         Object parent = view.getParent();
         for (int depth = 0; parent instanceof View ancestor && depth < 16; depth++) {
+            // An OEM tile outside the grid hosts the whole panel, not this item's rim.
+            if (ancestor instanceof ControlCenterRuntimeGrid.GridView) return false;
             if (borderContainer(ancestor, resourceName(ancestor), ancestor.getClass().getSimpleName()))
                 return true;
             parent = ancestor.getParent();
@@ -1330,6 +1336,7 @@ final class ControlCenterMaterials {
     private static boolean insidePanelSurface(View view) {
         Object parent = view.getParent();
         for (int depth = 0; parent instanceof View ancestor && depth < 16; depth++) {
+            if (ancestor instanceof ControlCenterRuntimeGrid.GridView) return false;
             if (panelContainer(ancestor, ancestor.getClass().getSimpleName())) return true;
             parent = ancestor.getParent();
         }
@@ -1445,7 +1452,10 @@ final class ControlCenterMaterials {
         GLASS_VIEWS.put(view, layer);
         ControlCenterSurface style = surface(config, layer, ControlCenterNativeMode.isEditing(view));
         int strength = percent(config, layer, ControlCenterNativeMode.isEditing(view));
-        ControlCenterSoftGlass.apply(decorationTarget(view), style, config.enabled && style.hasSoftGlassReflection()
+        View target = decorationTarget(view);
+        View host = style == ControlCenterSurface.HIGHLIGHT_GLASS && target != view
+                && view.getClass().getSimpleName().contains("ToggleSliderView") ? view : target;
+        ControlCenterSoftGlass.apply(target, host, style, config.enabled && style.hasSoftGlassReflection()
                 && !ControlCenterNativeMode.isEditing(view) && !insideBorderContainer(view), strength);
     }
     static int textColor(TextView text, int requested, ControlCenterConfig config) {
@@ -1461,7 +1471,7 @@ final class ControlCenterMaterials {
     }
 
     private static int containerColor(View view, ControlCenterSurface style) {
-        return style.resolve(view == null ? null : view.getContext()).stateColor(activeTile(view));
+        return style.stateColor(view == null ? null : view.getContext(), activeTile(view));
     }
 
     private static ControlCenterSurface textSurface(View view, ControlCenterConfig config) {
@@ -1663,7 +1673,8 @@ final class ControlCenterMaterials {
             ControlCenterSurface surface = ControlCenterMaterialPolicy.surface(config, blurPercent, false)
                     .resolve(owner == null ? null : owner.getContext());
             boolean replace = externalSurface || active || surface != ControlCenterSurface.DEFAULT;
-            int selected = surface == ControlCenterSurface.DEFAULT && !active ? 0 : surface.stateColor(active);
+            int selected = surface == ControlCenterSurface.DEFAULT && !active ? 0
+                    : surface.stateColor(owner == null ? null : owner.getContext(), active);
             int color = color(selected, opacityPercent(ControlCenterMaterialPolicy.amount(config, blurPercent, false)));
             if (this.shape.shape == shape.shape && this.shape.radiusDp == shape.radiusDp
                     && this.fillLayer == fillLayer && replaceSurface == replace && fillColor == color) return false;

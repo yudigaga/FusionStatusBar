@@ -170,6 +170,93 @@ public class ControlCenterCardVisualTest {
         export(bitmap, "captured-state");
     }
 
+    @Test public void highlightForegroundFollowsTheSettingsCardAndWallpaperWithoutRebinding() {
+        var cells = new ArrayList<ControlCenterGridEditor.Cell>();
+        cells.add(cell("airplane", "", 0, 0, 1, 1, ControlCenterCardStyle.CIRCLE));
+        cells.add(cell("flashlight", "Flashlight", 1, 0, 2, 1, ControlCenterCardStyle.SOFT));
+        cells.add(cell(ControlCenterComponentSpec.MEDIA, "Music", 0, 1, 2, 2, ControlCenterCardStyle.SOFT));
+        cells.add(cell(ControlCenterComponentSpec.DEVICE_CENTER, "Device center", 0, 3, 4, 1, ControlCenterCardStyle.SOFT));
+        var editor = editor(cells);
+        FrameLayout page = root(editor);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.WHITE);
+        page.setBackground(background);
+        editor.setSurface(ControlCenterSurface.HIGHLIGHT_GLASS);
+        Bitmap light = render(page, 440);
+        View original = editor.getChildAt(0);
+        assertInk(light, original, false, .20f, .80f);
+        assertInk(light, editor.getChildAt(1), false, .20f, .80f);
+        assertInk(light, editor.getChildAt(2), false, .36f, .56f);
+        assertInk(light, editor.getChildAt(3), false, .25f, .75f);
+
+        page.setBackgroundResource(R.drawable.control_center_canvas_background);
+        editor.setGlassBackdrop(page);
+        Bitmap dark = render(page, 440);
+        assertSame(original, editor.getChildAt(0));
+        assertInk(dark, original, true, .20f, .80f);
+        assertInk(dark, editor.getChildAt(2), true, .36f, .56f);
+        assertInk(dark, editor.getChildAt(3), true, .25f, .75f);
+
+        page.setBackgroundColor(Color.WHITE);
+        editor.setGlassBackdrop(null);
+        assertInk(render(page, 440), original, false, .20f, .80f);
+        editor.setSurface(ControlCenterSurface.SOFT_GLASS);
+        assertInk(render(page, 440), original, true, .20f, .80f);
+        editor.setMaterialStrength(0, 0);
+        assertInk(render(page, 440), original, false, .20f, .80f);
+    }
+
+    private void assertInk(Bitmap image, View host, boolean bright, float fromY, float toY) {
+        int count = 0;
+        for (int y = Math.round(host.getHeight() * fromY); y < host.getHeight() * toY; y++) {
+            for (int x = host.getWidth() / 5; x < host.getWidth() * 4 / 5; x++) {
+                int pixel = image.getPixel(24 + host.getLeft() + x, 24 + host.getTop() + y);
+                if (bright ? Color.luminance(pixel) > .50f : Color.luminance(pixel) < .15f) count++;
+            }
+        }
+        assertTrue(host.getTag() + " readable foreground pixels=" + count, count > 10);
+    }
+
+    @Test public void groupLabelsFollowContainerIndependentlyOfTheMemberIcon() {
+        String spec = ControlCenterComponentSpec.FIVE_G;
+        var data = ControlCenterGroupData.empty().add(spec)
+                .edit(new ControlCenterGroupData.Member(spec, 0, 0, 12, 12, true));
+        var group = ControlCenterLayoutPlan.Item.group("group:mobile", data, 0, 0, 2, 2);
+        var cell = cell(group.id, "", 0, 0, 2, 2, ControlCenterCardStyle.SOFT)
+                .withGroup(group, java.util.Map.of(), java.util.Map.of());
+        var editor = editor(new ArrayList<>(java.util.List.of(cell)));
+        FrameLayout page = root(editor);
+        page.setBackgroundColor(Color.WHITE);
+        editor.setSurface(ControlCenterSurface.HIGHLIGHT_GLASS);
+        render(page, 440);
+        var card = (ControlCenterCardView) ((ViewGroup) editor.getChildAt(0)).getChildAt(0);
+        var contents = (ControlCenterGroupView) ((FrameLayout) card.getChildAt(0)).getChildAt(0);
+        var entry = (ControlCenterGroupEntry) contents.getChildAt(0);
+        var title = (TextView) entry.getChildAt(1);
+        var status = (TextView) entry.getChildAt(2);
+        assertTrue(Color.luminance(title.getCurrentTextColor()) < .1f);
+        assertTrue(Color.luminance(status.getCurrentTextColor()) < .2f);
+        page.setBackgroundColor(Color.BLACK);
+        editor.refreshGlassTone();
+        assertTrue(Color.luminance(title.getCurrentTextColor()) > .8f);
+        assertTrue(Color.luminance(status.getCurrentTextColor()) > .3f);
+    }
+
+    @Test public void groupedFiveGShowsItsNameAndUsesCapturedStateWhenAvailable() {
+        String spec = ControlCenterComponentSpec.FIVE_G;
+        var data = ControlCenterGroupData.empty().add(spec)
+                .edit(new ControlCenterGroupData.Member(spec, 0, 0, 12, 12, true));
+        var group = ControlCenterLayoutPlan.Item.group("group:mobile", data, 0, 0, 2, 2);
+        var card = new ControlCenterCardView(context);
+        card.bindGroup(group, java.util.Map.of(), java.util.Map.of());
+        assertTrue(containsText(card, "5G"));
+        assertTrue(containsText(card, context.getString(R.string.ui_control_card_enabled)));
+        var off = new ControlCenterCapturedStyle(ControlCenterLayoutPlan.Shape.CIRCLE, 0, 1, "", "", -1, null);
+        card.bindGroup(group, java.util.Map.of(spec, off), java.util.Map.of());
+        assertTrue(containsText(card, "5G"));
+        assertTrue(containsText(card, context.getString(R.string.ui_control_card_disabled)));
+    }
+
     @Test public void fiveGCanvasPreviewUsesTheRuntimeLabelAndEnabledFill() {
         ControlCenterCardView card = new ControlCenterCardView(context);
         card.bind(new ControlCenterCardView.Model(ControlCenterComponentSpec.FIVE_G, "",
