@@ -290,6 +290,50 @@ public class ControlCenterSettingsUiFlowTest {
         assertEquals(ControlCenterSurface.DEFAULT, activity.editorSession().draft().surface);
     }
 
+    @Test public void unifiedGlassSlidersFollowTheHighlightSwitchAndEditOnlyTheDraft() throws Exception {
+        LinearLayout page = launch();
+        findDescription(page, "布局与外观").performClick();
+        View root = latestDialog().getWindow().getDecorView();
+        var styles = (SettingsChoiceSelector) findDescription(root, "全局容器背景");
+        Switch toggle = (Switch) findDescription(root, "统一高光玻璃");
+        var section = (View) toggle.getParent().getParent();
+        assertEquals(View.GONE, section.getVisibility());
+        styles.optionView(ControlCenterSurface.HIGHLIGHT_GLASS.ordinal()).performClick();
+        assertEquals(View.VISIBLE, section.getVisibility());
+        assertFalse(toggle.isChecked());
+        MiuixControls.Range base = (MiuixControls.Range) findDescription(root, "玻璃底色强度");
+        MiuixControls.Range tint = (MiuixControls.Range) findDescription(root, "开启状态染色强度");
+        MiuixControls.Range edge = (MiuixControls.Range) findDescription(root, "边缘高光强度");
+        var levels = (View) base.getParent().getParent();
+        assertEquals(View.GONE, levels.getVisibility());
+        toggle.performClick();
+        assertEquals(View.VISIBLE, levels.getVisibility());
+        assertEquals(10, base.getValue());
+        assertEquals(12, tint.getValue());
+        assertEquals(100, edge.getValue());
+        assertEquals(200, edge.getMax());
+        base.changeFromUi(5);
+        tint.changeFromUi(0);
+        edge.changeFromUi(175);
+        var draft = activity.editorSession().draft();
+        assertTrue(draft.usesUnifiedGlass());
+        assertEquals(5, draft.glassBasePercent);
+        assertEquals(0, draft.glassTintPercent);
+        assertEquals(175, draft.glassEdgePercent);
+        assertFalse(FusionConfigStore.read(activity).controlCenter.unifiedGlass);
+        styles.optionView(ControlCenterSurface.SOFT_GLASS.ordinal()).performClick();
+        assertEquals(View.GONE, section.getVisibility());
+        assertFalse(activity.editorSession().draft().usesUnifiedGlass());
+        styles.optionView(ControlCenterSurface.HIGHLIGHT_GLASS.ordinal()).performClick();
+        assertTrue(activity.editorSession().draft().usesUnifiedGlass());
+        toggle.performClick();
+        assertEquals(View.GONE, levels.getVisibility());
+        assertFalse(activity.editorSession().draft().usesUnifiedGlass());
+        assertEquals(175, activity.editorSession().draft().glassEdgePercent);
+        assertTrue(activity.editorSession().undo());
+        assertTrue(ControlCenterEditorSession.sameConfig(draft, activity.editorSession().draft()));
+    }
+
     @Test public void refractionSliderFollowsEachGlassStyleWithoutChangingSamplingOrAddingHistory() throws Exception {
         LinearLayout page = launch();
         findDescription(page, "布局与外观").performClick();

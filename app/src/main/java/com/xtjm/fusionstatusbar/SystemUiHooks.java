@@ -1286,6 +1286,7 @@ public final class SystemUiHooks {
                 spec = ControlCenterComponentSpec.fromControllerName(item.getClass().getName());
             }
             if (spec.isEmpty()) return result;
+            ControlCenterMaterials.bindSpec(view, spec);
             ControlCenterMaterials.registerRoot(view, currentConfig.controlCenter);
             CONTROL_CENTER_CAPTURE_SPECS.put(view, spec);
             Integer nativeSpan = CONTROL_CENTER_NATIVE_SPANS.get(item);
@@ -3409,6 +3410,7 @@ public final class SystemUiHooks {
                 || oldSettings.tileBlur != newSettings.tileBlur
                 || oldSettings.surface != newSettings.surface
                 || oldSettings.refractionPercent() != newSettings.refractionPercent()
+                || oldSettings.unifiedGlassChanged(newSettings)
                 || oldSettings.sampleGlassBackdrop != newSettings.sampleGlassBackdrop
                 || oldSettings.borderEnabled != newSettings.borderEnabled
                 || oldSettings.borderWidthDp != newSettings.borderWidthDp

@@ -10,6 +10,24 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {33, 34, 35})
 public class RuntimeConfigDiffTest {
+    @Test public void unifiedGlassOnlyRefreshesTheActiveControlCenterMaterial() {
+        var high = ControlCenterConfig.defaults().withEnabled(true).withSurface(ControlCenterSurface.HIGHLIGHT_GLASS);
+        var enabled = high.withUnifiedGlass(true);
+        var current = FusionConfig.defaults().withControlCenter(enabled);
+        for (var change : new ControlCenterConfig[]{high, enabled.withGlassLevels(0, 12, 100),
+                enabled.withGlassLevels(10, 0, 100), enabled.withGlassLevels(10, 12, 200)}) {
+            var diff = RuntimeConfigDiff.between(current, current.withControlCenter(change));
+            assertTrue(diff.controlCenterMaterials);
+            assertTrue(RuntimeConfigDiff.materialsChanged(change, enabled));
+            assertFalse(diff.controlCenterLayout);
+            assertFalse(diff.notificationSurfaces);
+            assertFalse(diff.systemMenus);
+        }
+        assertFalse(RuntimeConfigDiff.materialsChanged(high, high.withGlassLevels(0, 0, 0)));
+        var soft = enabled.withSurface(ControlCenterSurface.SOFT_GLASS);
+        assertFalse(RuntimeConfigDiff.materialsChanged(soft, soft.withUnifiedGlass(false)));
+    }
+
     @Test public void onlyActiveRefractionStrengthRefreshesTheRenderedMaterials() {
         var current = ControlCenterConfig.defaults().withEnabled(true).withSurface(ControlCenterSurface.ADAPTIVE_GLASS);
         var base = FusionConfig.defaults().withControlCenter(current);

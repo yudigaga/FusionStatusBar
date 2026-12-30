@@ -104,6 +104,29 @@ public class ControlCenterLiquidGlassTest {
         readFrame();
     }
 
+    @Test public void unifiedEdgeLevelScalesTheHardwareRimAndLeavesTheBodyAlone() {
+        Configuration config = new Configuration();
+        config.densityDpi = DisplayMetrics.DENSITY_XXXHIGH;
+        config.uiMode = Configuration.UI_MODE_NIGHT_NO;
+        View owner = new View(panel.getContext().createConfigurationContext(config));
+        var glass = new ControlCenterSoftGlass.GlassDrawable(owner);
+        var settings = ControlCenterConfig.defaults().withEnabled(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withUnifiedGlass(true);
+        Rect bounds = new Rect(10, 10, 230, 150);
+        int previous = -1;
+        for (int level : new int[]{0, 100, 200}) {
+            int amount = ControlCenterUnifiedGlass.edge(settings.withGlassLevels(10, 12, level), 100);
+            glass.configureBackground(owner, amount, settings.surface);
+            renderRim(glass, bounds, 24f);
+            int light = Color.green(output.getPixel(160, bounds.top));
+            if (level == 0) assertEquals(DARK, output.getPixel(160, bounds.top));
+            else assertTrue("Increasing rim strength must not wrap alpha", light > previous + 8);
+            previous = light;
+            assertEquals(DARK, output.getPixel(bounds.centerX(), bounds.centerY()));
+            assertEquals(DARK, output.getPixel(160, bounds.top - 1));
+        }
+    }
+
     @Test public void highDensityGlassFadesContinuouslyInsideTheLiveNotificationBounds() {
         Configuration config = new Configuration();
         config.densityDpi = DisplayMetrics.DENSITY_XXXHIGH;

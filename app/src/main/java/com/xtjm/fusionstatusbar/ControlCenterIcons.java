@@ -9,6 +9,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import androidx.core.graphics.ColorUtils;
 
 /** App-side preview assets. Native SystemUI tile icons are never replaced. */
 final class ControlCenterIcons {
@@ -167,7 +168,13 @@ final class ControlCenterIcons {
             tintForBackdrop = monochrome || !captured && !active;
         }
         void setBackdrop(int color) {
-            if (tintForBackdrop) drawable.setTint(foregroundColor(color));
+            setBackdrop(color, Color.TRANSPARENT);
+        }
+        void setBackdrop(int color, int accent) {
+            if (accent != Color.TRANSPARENT && (!captured || monochrome))
+                drawable.setTint(readableAccent(accent, color));
+            else if (tintForBackdrop) drawable.setTint(foregroundColor(color));
+            else drawable.setTintList(null);
         }
     }
 
@@ -202,6 +209,15 @@ final class ControlCenterIcons {
 
     static int foregroundColor(int backdrop) {
         return lightBackdrop(backdrop) ? 0xff181a1d : 0xfff8f9fb;
+    }
+
+    static int readableAccent(int accent, int backdrop) {
+        int ink = foregroundColor(backdrop);
+        for (int step = 0; step < 8; step++) {
+            int color = ColorUtils.blendARGB(accent, ink, step / 8f);
+            if (ColorUtils.calculateContrast(color, backdrop) >= 3.2) return color;
+        }
+        return ink;
     }
 
     static int composite(int surface, int strength, int backdrop) {

@@ -24,4 +24,9 @@
     <string name="cc_refraction_strength_summary" formatted="false">每款玻璃单独保存。设为 0% 仅关闭折射。</string>
     <string name="cc_hide_edit_button">隐藏底部“编辑”按钮</string>
     <string name="cc_hide_edit_button_summary">隐藏控制中心底部的系统编辑入口，仍可在模块中调整布局</string>
+    <string name="cc_unified_glass">统一高光玻璃</string>
+    <string name="cc_unified_glass_summary">让控制中心的卡片、磁贴和滑杆使用与组合卡片外层相同的玻璃质感。</string>
+    <string name="cc_glass_base">玻璃底色强度</string>
+    <string name="cc_glass_tint">开启状态染色强度</string>
+    <string name="cc_glass_edge">边缘高光强度</string>
 </resources>

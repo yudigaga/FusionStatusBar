@@ -271,6 +271,171 @@ public class ControlCenterCardVisualTest {
         assertEquals(0xff3482f6, ((TextView) surface).getCurrentTextColor());
     }
 
+    private ControlCenterConfig unified() {
+        return ControlCenterConfig.defaults().withEnabled(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withUnifiedGlass(true);
+    }
+
+    private static ViewGroup surface(View host) {
+        return (ViewGroup) ((ViewGroup) ((ViewGroup) host).getChildAt(0)).getChildAt(0);
+    }
+
+    @Test public void unifiedControlsRetintExistingTilesAndRestoreOriginalStateFills() {
+        var settings = unified();
+        var editor = editor(new ArrayList<>(java.util.List.of(
+                cell("cell", "Mobile", 0, 0, 2, 1, ControlCenterCardStyle.SOFT),
+                cell("airplane", "", 2, 0, 1, 1, ControlCenterCardStyle.CIRCLE),
+                cell(ControlCenterComponentSpec.FIVE_G, "", 3, 0, 1, 1, ControlCenterCardStyle.CIRCLE))));
+        editor.setSurface(settings.surface);
+        View mobile = editor.getChildAt(0), airplane = editor.getChildAt(1), fiveG = editor.getChildAt(2);
+        assertEquals(ControlCenterCardView.ACTIVE_SURFACE, surfaceColor(mobile));
+        editor.setGlassOptions(settings);
+        assertEquals(ControlCenterUnifiedGlass.base(context, settings), surfaceColor(airplane));
+        assertEquals(ControlCenterUnifiedGlass.body(context, settings, true,
+                ControlCenterUnifiedGlass.accent("cell")), surfaceColor(mobile));
+        assertNotEquals(surfaceColor(mobile), surfaceColor(fiveG));
+        assertTrue(Color.alpha(surfaceColor(fiveG)) < 96);
+        editor.setGlassOptions(settings.withGlassLevels(10, 0, 100));
+        assertEquals(surfaceColor(airplane), surfaceColor(fiveG));
+        assertEquals(surfaceColor(airplane), surfaceColor(mobile));
+        editor.setGlassOptions(settings.withGlassLevels(0, 0, 0));
+        assertEquals(0, Color.alpha(surfaceColor(airplane)));
+        assertEquals(0, Color.alpha(surfaceColor(mobile)));
+        editor.setSurface(ControlCenterSurface.SOFT_GLASS);
+        assertEquals(ControlCenterSurface.SOFT_GLASS.color, surfaceColor(airplane));
+        editor.setSurface(settings.surface);
+        editor.setGlassOptions(settings.withUnifiedGlass(false));
+        assertSame(mobile, editor.getChildAt(0));
+        assertEquals(ControlCenterCardView.ACTIVE_SURFACE, surfaceColor(mobile));
+        assertEquals(ControlCenterCardView.ACTIVE_SURFACE, surfaceColor(fiveG));
+    }
+
+    @Test public void unifiedSliderHasTranslucentProgressAndIndependentEdge() {
+        var settings = unified();
+        var editor = editor(new ArrayList<>(java.util.List.of(
+                cell(ControlCenterComponentSpec.BRIGHTNESS, "", 0, 0, 1, 2, ControlCenterCardStyle.CAPSULE))));
+        editor.setSurface(settings.surface);
+        editor.setGlassOptions(settings.withGlassLevels(10, 12, 0));
+        render(root(editor), 440).recycle();
+        ViewGroup content = surface(editor.getChildAt(0));
+        int x = content.getWidth() / 2, y = content.getHeight() / 2;
+        Bitmap bitmap = Bitmap.createBitmap(content.getWidth(), content.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        try {
+            int previousEdge = -1;
+            int progress = Color.TRANSPARENT;
+            for (int amount : new int[]{0, 100, 200}) {
+                editor.setGlassOptions(settings.withGlassLevels(10, 12, amount));
+                bitmap.eraseColor(Color.TRANSPARENT);
+                content.draw(canvas);
+                int edge = Color.alpha(bitmap.getPixel(x, 0));
+                int body = Color.alpha(bitmap.getPixel(x, 12));
+                assertEquals(26, body, 1);
+                assertTrue("Increasing edge strength must affect only the rim", edge > previousEdge);
+                previousEdge = edge;
+                if (amount == 0) progress = bitmap.getPixel(x, y);
+                assertEquals(progress, bitmap.getPixel(x, y));
+                assertTrue(Color.alpha(progress) > body && Color.alpha(progress) < 255);
+            }
+            editor.setGlassOptions(settings.withUnifiedGlass(false));
+            bitmap.eraseColor(Color.TRANSPARENT);
+            content.draw(canvas);
+            assertEquals(ControlCenterCardView.ACTIVE_SURFACE, bitmap.getPixel(x, y));
+        } finally { bitmap.recycle(); }
+    }
+
+    @Test public void unifiedPairRetainsDistinctActiveAndInactiveMemberBodies() {
+        var card = new ControlCenterCardView(context);
+        card.bind(new ControlCenterCardView.Model("cell", "bt", "Mobile data", "Bluetooth",
+                true, true, false, false, ControlCenterLayoutPlan.Shape.RECTANGLE, 24, 100));
+        var settings = unified();
+        card.setSurface(settings.surface);
+        card.setGlassOptions(settings);
+        var pair = (LinearLayout) ((ViewGroup) card.getChildAt(0)).getChildAt(0);
+        GradientDrawable active = (GradientDrawable) pair.getChildAt(0).getBackground();
+        GradientDrawable inactive = (GradientDrawable) pair.getChildAt(1).getBackground();
+        assertEquals(ControlCenterUnifiedGlass.body(context, settings, true,
+                ControlCenterUnifiedGlass.accent("cell")), active.getColor().getDefaultColor());
+        assertEquals(ControlCenterUnifiedGlass.base(context, settings), inactive.getColor().getDefaultColor());
+        card.setGlassOptions(settings.withUnifiedGlass(false));
+        assertEquals(ControlCenterCardView.ACTIVE_SURFACE, active.getColor().getDefaultColor());
+        assertEquals(ControlCenterSurface.HIGHLIGHT_GLASS.colorFor(context), inactive.getColor().getDefaultColor());
+    }
+
+    @Test @Config(qualifiers = "zh-rCN-w440dp-h960dp-mdpi")
+    public void unifiedGroupSharesItsTintWithIndependentTilesAndKeepsCutoutsClear() throws Exception {
+        var settings = unified();
+        var cells = new ArrayList<ControlCenterGridEditor.Cell>();
+        var active = new ControlCenterCapturedStyle(ControlCenterLayoutPlan.Shape.CIRCLE, 0, 2, "", "", -1, null);
+        cells.add(cell("wifi", "WLAN", 0, 0, 2, 1, ControlCenterCardStyle.SOFT).withCapturedStyles(active, null));
+        cells.add(cell("cell", "移动数据", 2, 0, 2, 1, ControlCenterCardStyle.SOFT));
+        cells.add(cell(ControlCenterComponentSpec.BRIGHTNESS, "亮度", 0, 1, 1, 2, ControlCenterCardStyle.CAPSULE));
+        cells.add(cell(ControlCenterComponentSpec.MEDIA, "音乐", 1, 1, 2, 2, ControlCenterCardStyle.SOFT));
+        cells.add(cell(ControlCenterComponentSpec.VOLUME, "音量", 3, 1, 1, 2, ControlCenterCardStyle.CAPSULE));
+        var data = ControlCenterGroupData.empty().arrange(ControlCenterGroupData.Arrangement.GRID)
+                .add(ControlCenterComponentSpec.FIVE_G).add("hotspot").add("cast").add("gps").add("wirelesspower");
+        var group = ControlCenterLayoutPlan.Item.group("group:network", data, 0, 3, 4, 2)
+                .withFootprint(4, 2, 0x1ccL).withShape(ControlCenterLayoutPlan.Shape.RECTANGLE, 24)
+                .withInnerCornerRadius(34);
+        cells.add(cell(group.id, "", 0, 3, 4, 2, ControlCenterCardStyle.CLASSIC)
+                .withGroup(group, java.util.Map.of("gps", active), java.util.Map.of()));
+        cells.add(cell("bt", "蓝牙", 0, 3, 2, 1, ControlCenterCardStyle.CLASSIC));
+        cells.add(cell("airplane", "", 3, 4, 1, 1, ControlCenterCardStyle.CLASSIC));
+        cells.add(cell("autobrightness", "", 0, 5, 1, 1, ControlCenterCardStyle.CIRCLE).withCapturedStyles(active, null));
+        cells.add(cell("night", "", 1, 5, 1, 1, ControlCenterCardStyle.CIRCLE));
+        cells.add(cell("papermode", "", 2, 5, 1, 1, ControlCenterCardStyle.CIRCLE));
+        cells.add(cell("screenrecord", "", 3, 5, 1, 1, ControlCenterCardStyle.CIRCLE));
+        cells.add(cell(ControlCenterComponentSpec.DEVICE_CENTER, "融合设备中心", 0, 6, 4, 1, ControlCenterCardStyle.SOFT));
+        var editor = editor(cells);
+        var page = root(editor);
+        editor.setGeometry(10, 24);
+        editor.setSurface(settings.surface);
+        editor.setGlassOptions(settings);
+        int body = ControlCenterUnifiedGlass.base(context, settings);
+        for (boolean light : new boolean[]{true, false}) {
+            GradientDrawable backdrop = new GradientDrawable(GradientDrawable.Orientation.TL_BR, light
+                    ? new int[]{0xffb4cbea, 0xfff5ece4, 0xff9abfcb}
+                    : new int[]{0xff283954, 0xff55506b, 0xff123d42});
+            page.setBackground(backdrop);
+            editor.setGlassBackdrop(light ? null : page);
+            editor.refreshGlassTone();
+            Bitmap bitmap = render(page, 440);
+            assertOpaqueAndNonblank(bitmap);
+            assertInk(bitmap, editor.getChildAt(0), !light, .18f, .82f);
+            assertInk(bitmap, editor.getChildAt(7), !light, .20f, .80f);
+            View groupHost = editor.getChildAt(5);
+            View first = ((ViewGroup) surface(groupHost).getChildAt(0)).getChildAt(0);
+            int x = page.getPaddingLeft() + groupHost.getLeft() + first.getLeft() + first.getWidth() / 2;
+            int y = page.getPaddingTop() + groupHost.getTop() + first.getTop() + first.getHeight() / 2;
+            int plate = bitmap.getPixel(x, y - 16);
+            double contrast = 1;
+            for (int i = -12; i <= 12; i++) for (int j = -9; j <= 9; j++) {
+                int pixel = bitmap.getPixel(x + i, y + j);
+                if (Color.blue(pixel) > Color.red(pixel) + 40)
+                    contrast = Math.max(contrast, androidx.core.graphics.ColorUtils.calculateContrast(pixel, plate));
+            }
+            assertTrue("5G must retain a legible blue glyph on its own tinted plate: " + contrast,
+                    contrast >= 3.0);
+            export(bitmap, light ? "unified-highlight-light" : "unified-highlight-dark");
+        }
+        for (int index : new int[]{2, 3, 4, 7, 9, 10, 11, 12}) assertEquals(body, surfaceColor(editor.getChildAt(index)));
+        ViewGroup frame = surface(editor.getChildAt(5));
+        var container = (ControlCenterGroupView) frame.getChildAt(0);
+        assertEquals(Color.TRANSPARENT, surfaceColor(editor.getChildAt(5)));
+        assertEquals(body, ((GradientDrawable) container.getBackground()).getColor().getDefaultColor());
+        container.visitMemberViews((spec, icon) -> {
+            int expected = spec.equals("gps") || spec.equals(ControlCenterComponentSpec.FIVE_G)
+                    ? surfaceColor(editor.getChildAt(0)) : body;
+            assertEquals(spec, expected, ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor());
+        });
+        Bitmap layer = Bitmap.createBitmap(frame.getWidth(), frame.getHeight(), Bitmap.Config.ARGB_8888);
+        try {
+            frame.draw(new Canvas(layer));
+            assertEquals(Color.TRANSPARENT, layer.getPixel(frame.getWidth() / 4, frame.getHeight() / 4));
+            assertEquals(Color.TRANSPARENT, layer.getPixel(frame.getWidth() * 7 / 8, frame.getHeight() * 3 / 4));
+        } finally { layer.recycle(); }
+    }
+
     private int surfaceColor(View host) {
         ViewGroup renderer = (ViewGroup) ((ViewGroup) host).getChildAt(0);
         return ((android.graphics.drawable.GradientDrawable) renderer.getChildAt(0).getBackground()).getColor().getDefaultColor();

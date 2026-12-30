@@ -117,6 +117,7 @@ final class ControlCenterGridEditor extends ViewGroup {
     private int cardStrength = 100, tileStrength = 100;
     private int refractionPercent = ControlCenterConfig.DEFAULT_REFRACTION_PERCENT;
     private ControlCenterSurface surface = ControlCenterSurface.DEFAULT;
+    private ControlCenterConfig glassOptions;
     private View glassBackdrop;
     private final Matrix glassPosition = new Matrix();
     private final Matrix positionProbe = new Matrix();
@@ -194,6 +195,14 @@ final class ControlCenterGridEditor extends ViewGroup {
         refreshGlassTone();
     }
 
+    void setGlassOptions(ControlCenterConfig settings) {
+        ControlCenterConfig next = settings.usesUnifiedGlass() ? settings : null;
+        if (glassOptions == next || glassOptions != null && !glassOptions.unifiedGlassChanged(settings)) return;
+        glassOptions = next;
+        for (EditorItemHost host : hosts) host.card.setGlassOptions(next);
+        invalidate();
+    }
+
     void setRefractionPercent(int value) {
         if (value == refractionPercent) return;
         refractionPercent = value;
@@ -214,8 +223,15 @@ final class ControlCenterGridEditor extends ViewGroup {
         Drawable background = view.getBackground();
         int color = Color.TRANSPARENT;
         if (background instanceof ColorDrawable solid) color = solid.getColor();
-        else if (background instanceof GradientDrawable shape && shape.getColor() != null) {
-            color = shape.getColor().getColorForState(view.getDrawableState(), shape.getColor().getDefaultColor());
+        else if (background instanceof GradientDrawable shape) {
+            if (shape.getColor() != null) {
+                color = shape.getColor().getColorForState(view.getDrawableState(), shape.getColor().getDefaultColor());
+            } else {
+                // Estimate the center of a gradient from its stops without sampling screen pixels.
+                int[] stops = shape.getColors();
+                if (stops != null && stops.length > 0) color = androidx.core.graphics.ColorUtils.blendARGB(
+                        stops[(stops.length - 1) / 2], stops[stops.length / 2], .5f);
+            }
             color = (color & 0xffffff) | (Color.alpha(color) * shape.getAlpha() / 255 << 24);
         } else if (view == glassBackdrop) {
             // The bundled wallpaper and the backing window both stay dark at every opacity.
@@ -432,6 +448,7 @@ final class ControlCenterGridEditor extends ViewGroup {
             setPivotX(0);
             setPivotY(0);
             card = new ControlCenterCardView(getContext());
+            card.setGlassOptions(glassOptions);
             addView(card, new FrameLayout.LayoutParams(-1, -1));
             setOnClickListener(view -> {
                 if (moveOnly) tapForMove(this);

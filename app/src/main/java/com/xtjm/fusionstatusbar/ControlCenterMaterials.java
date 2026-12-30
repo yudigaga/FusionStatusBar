@@ -43,12 +43,24 @@ final class ControlCenterMaterials {
     private static final Map<View, TileSurfaceDrawable> ICON_BACKGROUNDS = new WeakHashMap<>();
     private static final Map<View, ControlCenterMaterialSession> MATERIAL_SESSIONS = new WeakHashMap<>();
     private static final Map<View, Boolean> NATIVE_TILES = new WeakHashMap<>();
+    private static final Map<View, String> TILE_SPECS = new WeakHashMap<>();
+    private static final Map<View, Boolean> GROUP_ICONS = new WeakHashMap<>();
+    private static final Map<View, GradientDrawable> GLASS_BACKGROUNDS = new WeakHashMap<>();
+    private static final Map<View, WeakReference<Drawable>> DARK_GLYPHS = new WeakHashMap<>();
     private static final Map<View, NativeTileBackground> NATIVE_TILE_BACKGROUNDS = new WeakHashMap<>();
     /** Only caches a layer derived from the view's own class; parent-derived layers stay dynamic. */
     private static final Map<View, Layer> DIRECT_LAYERS = new WeakHashMap<>();
     private static final Map<View, ThemeObserver> THEME_ROOTS = new WeakHashMap<>();
     private static final ThreadLocal<Boolean> APPLYING = ThreadLocal.withInitial(() -> false);
     private ControlCenterMaterials() { }
+
+    static void bindSpec(View view, String spec) {
+        TILE_SPECS.put(view, spec);
+    }
+
+    private static boolean unified(View view, ControlCenterConfig config) {
+        return config.enabled && config.usesUnifiedGlass() && !ControlCenterNativeMode.isEditing(view);
+    }
 
     private static ControlCenterMaterialSession materialSession(View view) {
         ControlCenterMaterialSession session = MATERIAL_SESSIONS.get(view);
@@ -89,7 +101,7 @@ final class ControlCenterMaterials {
     }
     static Layer layer(View source) {
         if (source == null) return Layer.NONE;
-        if (source instanceof ControlCenter5GTileView) return Layer.TILE;
+        if (source instanceof ControlCenter5GTileView || source instanceof ShortcutTileView) return Layer.TILE;
         String ownName = source.getClass().getSimpleName();
         Layer direct = directLayer(ownName);
         if (direct != Layer.NONE) {
@@ -123,7 +135,17 @@ final class ControlCenterMaterials {
         return Layer.NONE;
     }
     static void register(View owner, Drawable drawable, Layer layer, ControlCenterConfig config) {
+        register(owner, drawable, layer, config, false);
+    }
+
+    private static void register(View owner, Drawable drawable, Layer layer, ControlCenterConfig config,
+            boolean secondary) {
         if (owner == null || drawable == null || layer == Layer.NONE) return;
+        if (owner instanceof ControlCenter5GTileView && unified(owner, config)) {
+            // This tile rebinds its own body on click and delayed telephony readback.
+            SURFACES.remove(drawable);
+            return;
+        }
         observeTheme(owner, config);
         ControlCenterMaterialSession session = MATERIAL_SESSIONS.get(owner);
         if (session != null && session.componentBackground == drawable) return;
@@ -131,7 +153,8 @@ final class ControlCenterMaterials {
             register(owner, clipped.nativeDrawable, layer, config);
             return;
         }
-        if (isSliderForeground(owner)) {
+        boolean progress = isSliderForeground(owner);
+        if (progress && (!unified(owner, config) || !isProgressFill(owner) || !sliderProgress(owner))) {
             Surface existing = SURFACES.get(drawable);
             if (existing != null) applyDrawable(drawable, existing, config);
             return;
@@ -144,12 +167,15 @@ final class ControlCenterMaterials {
                 // HyperOS QS cards use two full-size, unlabelled GradientDrawables.
                 // Restrict this fallback to known panel roots: slider and icon layers
                 // are deliberately left untouched when their OEM ids are absent.
+                boolean hasFill = false;
                 for (int i = 0; i < layers.getNumberOfLayers(); i++) {
                     int id = layers.getId(i);
                     if (id == android.R.id.progress || id == android.R.id.secondaryProgress) continue;
                     Drawable child = layers.getDrawable(i);
-                    if (child instanceof GradientDrawable || child instanceof ColorDrawable)
-                        register(owner, child, layer, config);
+                    if (child instanceof GradientDrawable || child instanceof ColorDrawable) {
+                        register(owner, child, layer, config, hasFill);
+                        hasFill = true;
+                    }
                 }
             }
             return;
@@ -157,6 +183,10 @@ final class ControlCenterMaterials {
         Surface state = SURFACES.get(drawable);
         if (state == null) { state = new Surface(owner, layer, drawable); SURFACES.put(drawable, state); }
         state.owner = new WeakReference<>(owner); state.layer = layer;
+        state.progress = progress;
+        state.secondary = secondary || owner.getBackground() == drawable
+                && owner.getClass().getSimpleName().contains("QSTileItemView")
+                && tileSurface(owner) != null;
         applyDrawable(drawable, state, config);
     }
     static int drawableAlpha(Drawable drawable, int requested, ControlCenterConfig config) {
@@ -179,7 +209,7 @@ final class ControlCenterMaterials {
             state.colorAlphaFactor = 1f;
         }
         ControlCenterSurface style = drawableSurface(state, config);
-        return style == ControlCenterSurface.DEFAULT ? requested : containerColor(state.owner.get(), style);
+        return style == ControlCenterSurface.DEFAULT ? requested : containerColor(state.owner.get(), style, config);
     }
     static ColorStateList drawableColor(Drawable drawable, ColorStateList requested, ControlCenterConfig config) {
         if (APPLYING.get()) return requested;
@@ -188,7 +218,7 @@ final class ControlCenterMaterials {
         state.colors = null;
         state.color = requested;
         ControlCenterSurface style = drawableSurface(state, config);
-        return style == ControlCenterSurface.DEFAULT ? requested : ColorStateList.valueOf(containerColor(state.owner.get(), style));
+        return style == ControlCenterSurface.DEFAULT ? requested : ColorStateList.valueOf(containerColor(state.owner.get(), style, config));
     }
     static int[] drawableColors(GradientDrawable drawable, int[] requested, ControlCenterConfig config) {
         if (APPLYING.get()) return requested;
@@ -199,11 +229,14 @@ final class ControlCenterMaterials {
         ControlCenterSurface style = drawableSurface(state, config);
         if (style == ControlCenterSurface.DEFAULT || requested == null) return requested;
         int[] colors = new int[requested.length];
-        java.util.Arrays.fill(colors, containerColor(state.owner.get(), style));
+        java.util.Arrays.fill(colors, containerColor(state.owner.get(), style, config));
         return colors;
     }
     private static ControlCenterSurface drawableSurface(Surface state, ControlCenterConfig config) {
         View owner = state.owner.get();
+        if (state.progress) return owner != null && unified(owner, config)
+                ? ControlCenterSurface.HIGHLIGHT_GLASS : ControlCenterSurface.DEFAULT;
+        if (owner != null && state.secondary && unified(owner, config)) return ControlCenterSurface.CLEAR;
         return owner == null || preservesNativeMaterial(owner) ? ControlCenterSurface.DEFAULT
                 : surface(config, state.layer, ControlCenterNativeMode.isEditing(owner)).resolve(owner.getContext());
     }
@@ -214,11 +247,11 @@ final class ControlCenterMaterials {
                 if (drawable instanceof GradientDrawable gradient) {
                     if (style != ControlCenterSurface.DEFAULT && state.colors != null) {
                         int[] tint = new int[state.colors.length];
-                        java.util.Arrays.fill(tint, containerColor(state.owner.get(), style));
+                        java.util.Arrays.fill(tint, containerColor(state.owner.get(), style, config));
                         if (!java.util.Arrays.equals(gradient.getColors(), tint)) gradient.setColors(tint);
                     } else if (style != ControlCenterSurface.DEFAULT) {
                         if (gradient.getColors() != null) gradient.setColors(null);
-                        ColorStateList selected = ColorStateList.valueOf(containerColor(state.owner.get(), style));
+                        ColorStateList selected = ColorStateList.valueOf(containerColor(state.owner.get(), style, config));
                         if (!java.util.Objects.equals(gradient.getColor(), selected)) gradient.setColor(selected);
                     }
                     else if (state.colors != null) {
@@ -230,7 +263,7 @@ final class ControlCenterMaterials {
                     }
                 } else if (drawable instanceof ColorDrawable color) {
                     int selected = style == ControlCenterSurface.DEFAULT ? state.color.getDefaultColor()
-                            : containerColor(state.owner.get(), style);
+                            : containerColor(state.owner.get(), style, config);
                     if (color.getColor() != selected) color.setColor(selected);
                 }
             });
@@ -277,7 +310,7 @@ final class ControlCenterMaterials {
         float alpha = state.alpha;
         ControlCenterSurface style = drawableSurface(state, config);
         if (drawable instanceof ColorDrawable) {
-            int selected = style == ControlCenterSurface.DEFAULT ? state.color.getDefaultColor() : containerColor(owner, style);
+            int selected = style == ControlCenterSurface.DEFAULT ? state.color.getDefaultColor() : containerColor(owner, style, config);
             alpha = (selected >>> 24) * state.colorAlphaFactor;
         }
         return Math.round(scale(alpha, amount));
@@ -386,6 +419,11 @@ final class ControlCenterMaterials {
             return arguments;
         }
         state.requests.put(operation, copy(arguments));
+        if (unifiedCarrier(view, state, config, editing)) {
+            state.unified = true;
+            if (operation.equals("setMiBackgroundBlendColors")) clearNativeBlend(view);
+            return ControlCenterNativeEffects.arguments(operation, arguments, true, true);
+        }
         if (nativeFallback(config, layer(view), editing)) return arguments;
         if (operation.equals("setMiBackgroundBlendColors") && softwareSurface(view, config, editing))
             clearNativeBlend(view);
@@ -434,7 +472,7 @@ final class ControlCenterMaterials {
             if (surface != ControlCenterSurface.DEFAULT) {
                 // Use the same translucent tint as the Canvas surface. Overlay/color-dodge
                 // brightening washes out the wallpaper behind the daytime glass.
-                colors.add(new Point(color(containerColor(view, surface), opacityPercent(amount)), 3));
+                colors.add(new Point(color(surface.stateColor(view.getContext(), activeTile(view)), opacityPercent(amount)), 3));
             } else for (Object value : list) if (value instanceof Point point) {
                 colors.add(new Point(color(point.x, amount), point.y));
             }
@@ -447,6 +485,18 @@ final class ControlCenterMaterials {
         return next;
     }
 
+    private static boolean unifiedCarrier(View view, NativeSurface state, ControlCenterConfig config, boolean editing) {
+        if (!config.enabled || editing || !config.usesUnifiedGlass() || state.ownedContainer || view instanceof TextView
+                || isGridCarrier(view) || isSliderForeground(view)) return false;
+        Object[] mode = state.requests.get("setMiViewBlurMode");
+        if (mode != null && mode.length == 1 && Integer.valueOf(3).equals(mode[0])) return false;
+        String name = view.getClass().getSimpleName();
+        if (panelContainer(view, name) || name.contains("QSTileItemView") || name.contains("QSTileItemIconView")
+                || resourceName(view).equals("progress_bg")) return true;
+        return view instanceof android.widget.ImageView && layer(view) == Layer.TILE
+                && (state.softwareSurface || state.externalSurface);
+    }
+
     /** A native view-blur surface normally inherits the panel blur. Give partial strengths
      * their own background sampling radius where HyperOS exposes the reversible setters. */
     static void updateNativeSurface(View view, ControlCenterConfig config, boolean editing) {
@@ -454,6 +504,15 @@ final class ControlCenterMaterials {
         syncComponentSurfaceOwnership(view, config, editing);
         NativeSurface state = NATIVE.get(view);
         if (state == null) return;
+        // The grid owns the body. Keep the window blur, but don't composite a second OEM plate.
+        if (unifiedCarrier(view, state, config, editing)) {
+            if (state.overridden || state.syntheticTint || state.blendAdjusted)
+                restoreNativeMaterialForCanvasFallback(view, state);
+            state.unified = true;
+            syncNativeEffects(view, state, config, editing);
+            return;
+        }
+        if (state.unified) restoreNativeMaterialForCanvasFallback(view, state);
         if (nativeFallback(config, layer(view), editing)) {
             restoreNativeMaterialForCanvasFallback(view, state);
             return;
@@ -559,7 +618,7 @@ final class ControlCenterMaterials {
                 guardedThrowing(() -> invoke(view, "setMiBackgroundBlurScaleRatio", original));
             } catch (ReflectiveOperationException | RuntimeException ignored) { }
         }
-        if (state.effectPolicy >= 0) {
+        if (state.effectPolicy >= 0 || state.unified) {
             for (Map.Entry<String, Object[]> request : state.requests.entrySet()) {
                 if (state.ownedContainer && request.getKey().equals("setMiViewBlurMode")) continue;
                 if (!ControlCenterNativeEffects.decoration(request.getKey())
@@ -569,6 +628,7 @@ final class ControlCenterMaterials {
                 } catch (ReflectiveOperationException | RuntimeException ignored) { }
             }
             state.effectPolicy = -1;
+            state.unified = false;
         }
     }
 
@@ -582,6 +642,18 @@ final class ControlCenterMaterials {
                 View view = state.owner.get();
                 if (view != null) observeTheme(view, config);
             }
+        }
+        for (View view : new ArrayList<>(GLASS_BACKGROUNDS.keySet())) {
+            if (!unified(view, config)) releaseGlassBackground(view);
+        }
+        for (View root : new ArrayList<>(GLASS_VIEWS.keySet())) {
+            if (root instanceof ControlCenterGroupView group) syncGroupMembers(group, config);
+            if (root instanceof ControlCenter5GTileView tile) {
+                tile.setGlass(unified(tile, config) ? config : null);
+                register(tile, tile.getBackground(), Layer.TILE, config);
+            }
+            if (config.usesUnifiedGlass() && (root.getClass().getSimpleName().contains("ToggleSliderView")
+                    || root.getClass().getSimpleName().contains("QSCardItemView"))) registerRoot(root, config);
         }
         for (ControlCenterMaterialSession session : new ArrayList<>(MATERIAL_SESSIONS.values())) {
             View view = session.owner();
@@ -603,7 +675,9 @@ final class ControlCenterMaterials {
             // The grid owns the visible plate separately from the transparent native icon.
             if (external && config.surface.followsTheme()) ControlCenterRuntimeGrid.markMaterialsDirty(tile);
         }
-        for (View tile : new ArrayList<>(NATIVE_TILES.keySet())) syncNativeTile(tile, config);
+        for (View tile : new ArrayList<>(NATIVE_TILES.keySet())) {
+            if (!GROUP_ICONS.containsKey(tile)) syncNativeTile(tile, config);
+        }
         for (Map.Entry<Drawable, Surface> entry : new ArrayList<>(SURFACES.entrySet())) applyDrawable(entry.getKey(), entry.getValue(), config);
         for (Map.Entry<View, Layer> entry : new ArrayList<>(GLASS_VIEWS.entrySet())) {
             applySoftGlass(entry.getKey(), config, entry.getValue());
@@ -611,6 +685,11 @@ final class ControlCenterMaterials {
         for (View view : new ArrayList<>(BORDER_VIEWS.keySet())) applyGlobalBorder(view, config);
         for (Map.Entry<View, NativeSurface> entry : new ArrayList<>(NATIVE.entrySet())) {
             View view = entry.getKey();
+            if (unifiedCarrier(view, entry.getValue(), config, ControlCenterNativeMode.isEditing(view))) {
+                updateNativeSurface(view, config, false);
+                continue;
+            }
+            if (entry.getValue().unified) restoreNativeMaterialForCanvasFallback(view, entry.getValue());
             int amount = preservesNativeMaterial(view) ? 100
                     : percent(config, layer(view), ControlCenterNativeMode.isEditing(view));
             for (Map.Entry<String, Object[]> request : new ArrayList<>(entry.getValue().requests.entrySet())) {
@@ -658,10 +737,41 @@ final class ControlCenterMaterials {
         if (TILE_SHAPES.containsKey(view) && !isGridDecorationManaged(view))
             releaseGridSurface(view, config);
         registerTree(view, config, 0, new int[] {0});
+        if (view instanceof ControlCenterGroupView group) syncGroupMembers(group, config);
         if (view.getClass().getSimpleName().contains("QSTileItemView")) {
             NATIVE_TILES.put(view, Boolean.TRUE);
-            syncNativeTile(view, config);
+            if (GROUP_ICONS.containsKey(view) && unified(view, config)) {
+                syncTileView(view, config);
+                applySoftGlass(view, config, Layer.TILE);
+            } else syncNativeTile(view, config);
         }
+    }
+
+    private static void syncGroupMembers(ControlCenterGroupView group, ControlCenterConfig config) {
+        boolean enabled = unified(group, config);
+        group.visitMemberViews((spec, tile) -> {
+            if (!enabled) {
+                if (GROUP_ICONS.remove(tile) != null) {
+                    removeDecorations(tile);
+                    releaseGridSurface(tile, config);
+                    if (tile.getClass().getSimpleName().contains("QSTileItemView")) syncNativeTile(tile, config);
+                }
+                return;
+            }
+            bindSpec(tile, spec);
+            GROUP_ICONS.put(tile, Boolean.TRUE);
+            if (tile instanceof ControlCenter5GTileView fiveG) {
+                fiveG.setGlass(config);
+                register(tile, tile.getBackground(), Layer.TILE, config);
+            } else if (tile instanceof ShortcutTileView shortcut) {
+                shortcut.setUnifiedGlass(true, ControlCenterUnifiedGlass.foreground(tile.getContext(), config));
+                applyShapeClip(tile, ControlCenterLayoutPlan.Shape.CIRCLE, 0);
+                register(tile, tile.getBackground(), Layer.TILE, config);
+            } else {
+                syncTileView(tile, config);
+            }
+            applySoftGlass(tile, config, Layer.TILE);
+        });
     }
 
     static void observeTheme(View view, ControlCenterConfig config) {
@@ -710,7 +820,7 @@ final class ControlCenterMaterials {
         }
 
         boolean hasPendingChanges() {
-            boolean changed = config.surface == ControlCenterSurface.ADAPTIVE_GLASS
+            boolean changed = (config.surface == ControlCenterSurface.ADAPTIVE_GLASS || config.usesUnifiedGlass())
                     && !java.util.Objects.equals(lastWallpaperTone, ControlCenterWallpaperTone.bright());
             for (int index = resources.size() - 1; index >= 0; index--) {
                 ResourceStamp stamp = resources.get(index);
@@ -729,7 +839,7 @@ final class ControlCenterMaterials {
                 dispose(root);
                 return;
             }
-            if (next.surface == ControlCenterSurface.ADAPTIVE_GLASS && root.isAttachedToWindow())
+            if ((next.surface == ControlCenterSurface.ADAPTIVE_GLASS || next.usesUnifiedGlass()) && root.isAttachedToWindow())
                 ControlCenterWallpaperTone.watch(root);
             else ControlCenterWallpaperTone.unwatch(root);
             lastWallpaperTone = ControlCenterWallpaperTone.bright();
@@ -766,7 +876,7 @@ final class ControlCenterMaterials {
 
         @Override public void onViewAttachedToWindow(View root) {
             onViewDetachedFromWindow(root);
-            if (config != null && config.surface == ControlCenterSurface.ADAPTIVE_GLASS)
+            if (config != null && (config.surface == ControlCenterSurface.ADAPTIVE_GLASS || config.usesUnifiedGlass()))
                 ControlCenterWallpaperTone.watch(root);
             android.view.ViewTreeObserver observer = root.getViewTreeObserver();
             tree = new WeakReference<>(observer);
@@ -830,10 +940,12 @@ final class ControlCenterMaterials {
         Drawable content = image.getDrawable();
         if (content instanceof LayerDrawable layers && layers.getNumberOfLayers() > 1) {
             int glyph = layers.getNumberOfLayers() - 1;
-            for (int i = 0; i < glyph; i++) register(tile, layers.getDrawable(i), Layer.TILE, config);
+            for (int i = 0; i < glyph; i++) register(tile, layers.getDrawable(i), Layer.TILE, config, i > 0);
+            updateStockGlyph(tile, image, layers.getDrawable(glyph), config, config.usesUnifiedGlass() && activeTile(tile));
             restoreNativeTileBackground(image);
             return;
         }
+        updateStockGlyph(tile, image, content, config, config.usesUnifiedGlass() && activeTile(tile));
         if (style == ControlCenterSurface.DEFAULT) {
             restoreNativeTileBackground(image);
             return;
@@ -845,7 +957,7 @@ final class ControlCenterMaterials {
             image.setBackground(current);
             if (current.getDrawable() != null) current.getDrawable().setCallback(current);
         }
-        current.setSurfaceColor(color(containerColor(tile, style), opacityPercent(percent(config, Layer.TILE,
+        current.setSurfaceColor(color(containerColor(tile, style, config), opacityPercent(percent(config, Layer.TILE,
                 ControlCenterNativeMode.isEditing(tile)))));
     }
 
@@ -895,6 +1007,7 @@ final class ControlCenterMaterials {
                 != ControlCenterSurface.DEFAULT);
         updateNativeSurface(image, config, ControlCenterNativeMode.isEditing(tile));
         if (!(image.getDrawable() instanceof LayerDrawable layers)) {
+            updateStockGlyph(tile, image, image.getDrawable(), config, active);
             syncIconBackground(image, shape, active, config, externalSurface);
             return true;
         }
@@ -908,13 +1021,17 @@ final class ControlCenterMaterials {
         // Some OEM revisions do not expose LayerDrawable child sizes. Their
         // composition still keeps the last child as the glyph.
         if (glyph < 0 && layers.getNumberOfLayers() > 1) glyph = layers.getNumberOfLayers() - 1;
+        updateStockGlyph(tile, image, glyph >= 0 ? layers.getDrawable(glyph) : layers, config, active);
         if (glyph <= 0) {
             // In native blur mode the LayerDrawable contains only the glyph.
             // Its ImageView, not the padded holder, owns the visible surface.
             syncIconBackground(image, shape, active, config, externalSurface);
             return true;
         }
-        restoreIconBackground(image);
+        // Some hosts supply both an ImageView background and a disk below the glyph.
+        if (config.usesUnifiedGlass() && image.getBackground() != null)
+            syncIconBackground(image, shape, active, config, true);
+        else restoreIconBackground(image);
         boolean changed = false;
         for (int i = 0; i < glyph; i++) {
             Drawable current = layers.getDrawable(i);
@@ -931,6 +1048,37 @@ final class ControlCenterMaterials {
         }
         if (changed) image.invalidate();
         return true;
+    }
+
+    private static final class Ink {
+        static final ColorFilter DARK = new android.graphics.PorterDuffColorFilter(0xff202124, PorterDuff.Mode.SRC_IN);
+    }
+
+    private static void restoreStockGlyph(View image) {
+        WeakReference<Drawable> saved = DARK_GLYPHS.remove(image);
+        Drawable glyph = saved == null ? null : saved.get();
+        if (glyph != null && glyph.getColorFilter() == Ink.DARK) guarded(glyph::clearColorFilter);
+    }
+
+    private static void updateStockGlyph(View tile, View image, Drawable glyph,
+            ControlCenterConfig config, boolean active) {
+        String spec = TILE_SPECS.get(tile);
+        boolean dark = !active && config.usesUnifiedGlass() && spec != null && !spec.startsWith("custom(")
+                && !ShortcutTileConfig.isCustom(spec) && unified(tile, config)
+                && ControlCenterUnifiedGlass.foreground(tile.getContext(), config) == 0xff202124;
+        WeakReference<Drawable> previous = DARK_GLYPHS.get(image);
+        if (previous != null) {
+            if (dark && glyph != null && previous.get() == glyph && glyph.getColorFilter() == Ink.DARK) return;
+            restoreStockGlyph(image);
+        }
+        if (!dark || glyph == null || glyph.getColorFilter() != null) return;
+        if (glyph instanceof ColorDrawable solid) {
+            int color = solid.getColor();
+            if (android.graphics.Color.red(color) != android.graphics.Color.green(color)
+                    || android.graphics.Color.red(color) != android.graphics.Color.blue(color)) return;
+        }
+        guarded(() -> glyph.setColorFilter(Ink.DARK));
+        DARK_GLYPHS.put(image, new WeakReference<>(glyph));
     }
 
     private static void syncIconBackground(View image, TileShape shape, boolean active,
@@ -958,7 +1106,7 @@ final class ControlCenterMaterials {
         boolean editing = ControlCenterNativeMode.isEditing(tile);
         ControlCenterSurface style = surface(config, layer, editing).resolve(tile.getContext());
         int fill = config.enabled && !editing
-                ? color(style.stateColor(tile.getContext(), activeTile(tile)), percent(config, layer, false)) : 0;
+                ? color(containerColor(tile, style, config), percent(config, layer, false)) : 0;
         if (background.getColor() == null || background.getColor().getDefaultColor() != fill)
             guarded(() -> background.setColor(fill));
         return true;
@@ -1007,7 +1155,7 @@ final class ControlCenterMaterials {
         // QSCardItemView clears its background when native blur is enabled;
         // clipping must still be installed for that hardware-rendered layer.
         applyShapeClip(card, item.shape, item.cornerRadius);
-        if (card.getBackground() == null) return true;
+        if (card.getBackground() == null || GLASS_BACKGROUNDS.containsKey(card)) return true;
         materialSession(card).applyCardBackground(item);
         return true;
     }
@@ -1018,6 +1166,17 @@ final class ControlCenterMaterials {
     }
 
     static void releaseGridSurface(View view, ControlCenterConfig config) {
+        releaseGlassBackground(view);
+        restoreStockGlyph(view);
+        Surface progress = SURFACES.get(view.getBackground());
+        if (progress != null && progress.progress && progress.owner.get() == view) {
+            Drawable fill = view.getBackground();
+            SURFACES.remove(fill);
+            applyDrawable(fill, progress, config.withEnabled(false));
+        }
+        if (GROUP_ICONS.remove(view) != null) removeDecorations(view);
+        if (view instanceof ControlCenter5GTileView tile) tile.setGlass(null);
+        if (view instanceof ShortcutTileView shortcut) shortcut.setUnifiedGlass(false, 0);
         TILE_SHAPES.remove(view);
         synchronized (DIRECT_LAYERS) { DIRECT_LAYERS.remove(view); }
         restoreTileMaterial(view);
@@ -1027,7 +1186,11 @@ final class ControlCenterMaterials {
             trimMaterialSession(view, materialSession);
         }
         NativeSurface nativeState = NATIVE.get(view);
-        if (nativeState != null && nativeState.softwareSurface) {
+        if (nativeState != null && nativeState.unified) {
+            restoreNativeMaterialForCanvasFallback(view, nativeState);
+            nativeState.softwareSurface = false;
+            nativeState.externalSurface = false;
+        } else if (nativeState != null && nativeState.softwareSurface) {
             nativeState.softwareSurface = false;
             updateNativeSurface(view, config, ControlCenterNativeMode.isEditing(view));
         }
@@ -1178,10 +1341,19 @@ final class ControlCenterMaterials {
         }
         return null;
     }
+    private static void releaseGlassBackground(View view) {
+        GradientDrawable added = GLASS_BACKGROUNDS.remove(view);
+        if (added == null) return;
+        SURFACES.remove(added);
+        if (view.getBackground() == added) guarded(() -> view.setBackground(null));
+    }
+
     private static void registerTree(View view, ControlCenterConfig config, int depth, int[] visited) {
         if (depth > 16 || visited[0]++ >= 512) return;
         String id = resourceName(view), name = view.getClass().getSimpleName();
         if (isSliderForeground(view)) {
+            if (isProgressFill(view) && unified(view, config) && sliderProgress(view))
+                register(view, view.getBackground(), Layer.CARD, config);
             for (Map.Entry<Drawable, Surface> entry : new ArrayList<>(SURFACES.entrySet())) {
                 if (entry.getValue().owner.get() == view)
                     applyDrawable(entry.getKey(), entry.getValue(), config);
@@ -1190,6 +1362,22 @@ final class ControlCenterMaterials {
             return;
         }
         Layer layer = layer(view);
+        if (view instanceof ControlCenter5GTileView tile)
+            tile.setGlass(unified(view, config) ? config : null);
+        if (view instanceof ShortcutTileView shortcut)
+            shortcut.setUnifiedGlass(unified(view, config), ControlCenterUnifiedGlass.foreground(view.getContext(), config));
+        if (name.contains("QSCardItemView") || id.equals("progress_bg")) {
+            if (GLASS_BACKGROUNDS.containsKey(view)
+                    && (!unified(view, config) || GLASS_BACKGROUNDS.get(view) != view.getBackground()))
+                releaseGlassBackground(view);
+            if (view.getBackground() == null && unified(view, config)) {
+                GradientDrawable fill = new GradientDrawable();
+                fill.setColor(ControlCenterUnifiedGlass.base(view.getContext(), config));
+                fill.setCornerRadius(config.cornerRadius * view.getResources().getDisplayMetrics().density);
+                GLASS_BACKGROUNDS.put(view, fill);
+                guarded(() -> view.setBackground(fill));
+            }
+        }
         boolean ownSurface = name.contains("QSTileItem") || panelContainer(view, name);
         if (((ownSurface || depth == 0) && !insidePanelSurface(view)) || id.equals("progress_bg"))
             register(view, view.getBackground(), id.equals("progress_bg") ? Layer.CARD : layer, config);
@@ -1221,12 +1409,24 @@ final class ControlCenterMaterials {
         }
         return "";
     }
+    private static boolean isProgressFill(View view) {
+        String id = resourceName(view);
+        return id.equals("progress") || id.equals("progress_fill")
+                || id.equals("progress_foreground") || id.equals("slider_progress");
+    }
+
+    private static boolean sliderProgress(View view) {
+        for (View parent = view; parent != null && !(parent instanceof ControlCenterRuntimeGrid.GridView);
+                parent = parent.getParent() instanceof View next ? next : null) {
+            if (parent.getClass().getSimpleName().contains("ToggleSliderView")) return true;
+        }
+        return false;
+    }
+
     private static boolean isSliderForeground(View view) {
         View current = view;
         for (int depth = 0; current != null && depth < 8; depth++) {
-            String id = resourceName(current);
-            if (id.equals("progress") || id.equals("progress_fill")
-                    || id.equals("progress_foreground") || id.equals("slider_progress")) return true;
+            if (isProgressFill(current)) return true;
             current = current.getParent() instanceof View parent ? parent : null;
         }
         return false;
@@ -1270,7 +1470,8 @@ final class ControlCenterMaterials {
 
     private static Object[] effectArguments(View view, String operation, Object[] args,
             ControlCenterConfig config, boolean editing) {
-        boolean software = softwareSurface(view, config, editing);
+        boolean software = softwareSurface(view, config, editing)
+                || config.enabled && !editing && config.usesUnifiedGlass() && NATIVE.get(view).unified;
         boolean decoration = config.enabled && !editing
                 && (software || config.borderEnabled || surface(config, layer(view), editing).hasSoftGlassReflection());
         return ControlCenterNativeEffects.arguments(operation, args, decoration, software);
@@ -1278,7 +1479,7 @@ final class ControlCenterMaterials {
 
     private static void syncNativeEffects(View view, NativeSurface state,
             ControlCenterConfig config, boolean editing) {
-        boolean software = softwareSurface(view, config, editing);
+        boolean software = state.unified || softwareSurface(view, config, editing);
         boolean decoration = config.enabled && !editing
                 && (software || config.borderEnabled || surface(config, layer(view), editing).hasSoftGlassReflection());
         // Bloom is a legacy outline API, not the 42-parameter MiGlass material.
@@ -1456,7 +1657,9 @@ final class ControlCenterMaterials {
         View host = style == ControlCenterSurface.HIGHLIGHT_GLASS && target != view
                 && view.getClass().getSimpleName().contains("ToggleSliderView") ? view : target;
         ControlCenterSoftGlass.apply(target, host, style, config.enabled && style.hasSoftGlassReflection()
-                && !ControlCenterNativeMode.isEditing(view) && !insideBorderContainer(view), strength);
+                && !ControlCenterNativeMode.isEditing(view)
+                && (GROUP_ICONS.containsKey(view) || !insideBorderContainer(view)),
+                ControlCenterUnifiedGlass.edge(config, strength));
     }
     static int textColor(TextView text, int requested, ControlCenterConfig config) {
         if (APPLYING.get() || !TEXT.containsKey(text)) return requested;
@@ -1470,12 +1673,34 @@ final class ControlCenterMaterials {
         return contrast(requested, textSurface(text, config));
     }
 
-    private static int containerColor(View view, ControlCenterSurface style) {
+    private static int accent(View view) {
+        for (View current = view; current != null && !(current instanceof ControlCenterRuntimeGrid.GridView);
+                current = current.getParent() instanceof View parent ? parent : null) {
+            String spec = TILE_SPECS.get(current);
+            if (spec != null) return ControlCenterUnifiedGlass.accent(spec);
+            if (current.getClass().getSimpleName().contains("QSCardItemView")) {
+                Object value = field(field(current, "state"), "spec");
+                if (value instanceof String name) return ControlCenterUnifiedGlass.accent(name);
+            }
+        }
+        return ControlCenterUnifiedGlass.accent(null);
+    }
+
+    private static int containerColor(View view, ControlCenterSurface style, ControlCenterConfig config) {
+        if (style == ControlCenterSurface.HIGHLIGHT_GLASS && config.usesUnifiedGlass() && view != null) {
+            if (isProgressFill(view)) return ControlCenterUnifiedGlass.progress(view.getContext(), config);
+            boolean active = activeTile(view);
+            return ControlCenterUnifiedGlass.body(view.getContext(), config, active, active ? accent(view) : 0);
+        }
         return style.stateColor(view == null ? null : view.getContext(), activeTile(view));
     }
 
     private static ControlCenterSurface textSurface(View view, ControlCenterConfig config) {
         ControlCenterSurface style = surface(config, layer(view), ControlCenterNativeMode.isEditing(view)).resolve(view.getContext());
+        if (style == ControlCenterSurface.HIGHLIGHT_GLASS && config.usesUnifiedGlass()) {
+            return ControlCenterUnifiedGlass.foreground(view.getContext(), config) == 0xff202124
+                    ? ControlCenterSurface.LIGHT : style;
+        }
         return style != ControlCenterSurface.DEFAULT && style != ControlCenterSurface.CLEAR && activeTile(view)
                 ? ControlCenterSurface.LIGHT : style;
     }
@@ -1550,6 +1775,9 @@ final class ControlCenterMaterials {
                 ControlCenterConfig.defaults());
         for (View image : new ArrayList<>(NATIVE_TILE_BACKGROUNDS.keySet())) restoreNativeTileBackground(image);
         NATIVE_TILES.clear();
+        GROUP_ICONS.clear(); TILE_SPECS.clear();
+        for (View image : new ArrayList<>(DARK_GLYPHS.keySet())) restoreStockGlyph(image);
+        for (View view : new ArrayList<>(GLASS_BACKGROUNDS.keySet())) releaseGlassBackground(view);
         GRID_CARRIERS.clear(); TILE_SHAPES.clear(); MATERIAL_SESSIONS.clear();
         SURFACES.clear(); NATIVE.clear();
         synchronized (DIRECT_LAYERS) { DIRECT_LAYERS.clear(); }
@@ -1673,8 +1901,11 @@ final class ControlCenterMaterials {
             ControlCenterSurface surface = ControlCenterMaterialPolicy.surface(config, blurPercent, false)
                     .resolve(owner == null ? null : owner.getContext());
             boolean replace = externalSurface || active || surface != ControlCenterSurface.DEFAULT;
+            android.content.Context context = owner == null ? null : owner.getContext();
             int selected = surface == ControlCenterSurface.DEFAULT && !active ? 0
-                    : surface.stateColor(owner == null ? null : owner.getContext(), active);
+                    : surface == ControlCenterSurface.HIGHLIGHT_GLASS && config.usesUnifiedGlass()
+                    ? ControlCenterUnifiedGlass.body(context, config, active, active ? accent(owner) : 0)
+                    : surface.stateColor(context, active);
             int color = color(selected, opacityPercent(ControlCenterMaterialPolicy.amount(config, blurPercent, false)));
             if (this.shape.shape == shape.shape && this.shape.radiusDp == shape.radiusDp
                     && this.fillLayer == fillLayer && replaceSurface == replace && fillColor == color) return false;
@@ -1808,6 +2039,7 @@ final class ControlCenterMaterials {
     }
     private static final class Surface {
         WeakReference<View> owner; Layer layer; int alpha;
+        boolean progress, secondary;
         final boolean colorSupported;
         ColorStateList color;
         int[] colors;
@@ -1841,7 +2073,7 @@ final class ControlCenterMaterials {
         final Map<String, Object[]> requests = new java.util.LinkedHashMap<>();
         int mode, radius;
         boolean overridden, failureLogged, ownedContainer, syntheticTint, blendAdjusted;
-        boolean softwareSurface, externalSurface, effectsFailureLogged;
+        boolean softwareSurface, externalSurface, effectsFailureLogged, unified;
         int effectPolicy = -1;
     }
 }

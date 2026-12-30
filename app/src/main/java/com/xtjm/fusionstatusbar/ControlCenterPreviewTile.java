@@ -19,6 +19,7 @@ final class ControlCenterPreviewTile extends FrameLayout {
     static final int MODE_COMPACT = 1;
     static final int MODE_LARGE = 2;
     private final GlyphView glyph;
+    private final int activeAccent;
     private TextView titleView, subtitleView;
 
     ControlCenterPreviewTile(Context context, String spec, String title, String subtitle,
@@ -45,6 +46,7 @@ final class ControlCenterPreviewTile extends FrameLayout {
             }
             setBackground(background);
         }
+        activeAccent = on ? ControlCenterUnifiedGlass.accent(spec) : Color.TRANSPARENT;
         glyph = new GlyphView(context, spec, on, contentScale, nativeIcon);
         int backdrop = on ? ControlCenterCardView.ACTIVE_SURFACE : ControlCenterCardView.INACTIVE_SURFACE;
         if (mode == MODE_CIRCLE) {
@@ -77,8 +79,12 @@ final class ControlCenterPreviewTile extends FrameLayout {
     }
 
     void setBackdropColor(int backdrop) {
+        setBackdropColor(backdrop, false);
+    }
+
+    void setBackdropColor(int backdrop, boolean unified) {
         int foreground = ControlCenterIcons.foregroundColor(backdrop);
-        glyph.setBackdropColor(backdrop);
+        glyph.setBackdropColor(backdrop, unified ? activeAccent : Color.TRANSPARENT);
         if (titleView != null) titleView.setTextColor(foreground);
         if (subtitleView != null) subtitleView.setTextColor(ControlCenterIcons.composite(foreground, 80, backdrop));
     }
@@ -111,7 +117,7 @@ final class ControlCenterPreviewTile extends FrameLayout {
             horizontalBattery = !artwork.captured && ("battery".equalsIgnoreCase(spec) || "batterysaver".equalsIgnoreCase(spec));
         }
 
-        void setBackdropColor(int backdrop) { artwork.setBackdrop(backdrop); invalidate(); }
+        void setBackdropColor(int backdrop, int accent) { artwork.setBackdrop(backdrop, accent); invalidate(); }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);

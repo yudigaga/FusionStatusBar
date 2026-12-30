@@ -78,6 +78,23 @@ public final class SceneConfigTest {
         }
     }
 
+    @Test public void sceneAndBackupPreserveTheUnifiedGlassPreset() throws Exception {
+        var glass = ControlCenterConfig.defaults().withEnabled(true).withSurface(ControlCenterSurface.HIGHLIGHT_GLASS)
+                .withUnifiedGlass(true).withGlassLevels(25, 7, 160);
+        var preset = new LayoutPresetStore.Preset("glass", "Glass", glass, false);
+        var scenes = SceneConfig.create(false, false, ShortcutTileAction.none(),
+                List.of(rule(PLAYER, 0, 0, 0, 1, preset.id)), List.of(preset));
+        var base = ConfigurationBackupCodec.decode(ConfigurationBackupCodec.encode(
+                FusionConfig.defaults().withControlCenter(ControlCenterConfig.defaults().withEnabled(true))
+                        .withScenes(scenes)));
+        var active = base.scenes.select(new SceneConfig.Environment(PLAYER, "", 60, PORTRAIT)).apply(base).controlCenter;
+        assertTrue(active.usesUnifiedGlass());
+        assertEquals(25, active.glassBasePercent);
+        assertEquals(7, active.glassTintPercent);
+        assertEquals(160, active.glassEdgePercent);
+        assertFalse(base.controlCenter.unifiedGlass);
+    }
+
     @Test public void sceneUsesSamplingConsentFromTheGlobalSettings() {
         var local = ControlCenterConfig.defaults().withEnabled(true);
         var panel = rule(PLAYER, 0, 0, 0, 1, "glass");

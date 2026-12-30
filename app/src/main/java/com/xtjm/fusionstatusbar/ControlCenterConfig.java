@@ -25,6 +25,14 @@ final class ControlCenterConfig {
     static final String KEY_ADAPTIVE_REFRACTION_PERCENT = "control_center_adaptive_refraction_percent";
     static final int DEFAULT_REFRACTION_PERCENT = 100;
     static final int MAX_REFRACTION_PERCENT = 200;
+    static final String KEY_UNIFIED_GLASS = "control_center_unified_glass";
+    static final String KEY_GLASS_BASE_PERCENT = "control_center_glass_base_percent";
+    static final String KEY_GLASS_TINT_PERCENT = "control_center_glass_tint_percent";
+    static final String KEY_GLASS_EDGE_PERCENT = "control_center_glass_edge_percent";
+    static final int DEFAULT_GLASS_BASE_PERCENT = 10;
+    static final int DEFAULT_GLASS_TINT_PERCENT = 12;
+    static final int DEFAULT_GLASS_EDGE_PERCENT = 100;
+    static final int MAX_GLASS_EDGE_PERCENT = 200;
     static final String KEY_SHORTCUT_ACTIONS = "control_center_shortcut_actions";
     static final String KEY_ENABLED = "control_center_custom_enabled";
     static final String KEY_ORDER = "control_center_tile_order";
@@ -80,6 +88,8 @@ final class ControlCenterConfig {
     final String landscapeFoldedPlan;
     final boolean snapGuides;
     final boolean sampleGlassBackdrop;
+    final boolean unifiedGlass;
+    final int glassBasePercent, glassTintPercent, glassEdgePercent;
     final String shortcutActions;
     private final Refraction refraction;
 
@@ -117,6 +127,32 @@ final class ControlCenterConfig {
     ControlCenterConfig resolveSurface(android.content.Context context) {
         ControlCenterSurface resolved = surface.resolve(context);
         return resolved == surface ? this : withSurface(resolved);
+    }
+
+    boolean usesUnifiedGlass() {
+        return unifiedGlass && surface == ControlCenterSurface.HIGHLIGHT_GLASS;
+    }
+
+    boolean unifiedGlassChanged(ControlCenterConfig next) {
+        return usesUnifiedGlass() != next.usesUnifiedGlass()
+                || usesUnifiedGlass() && (glassBasePercent != next.glassBasePercent
+                || glassTintPercent != next.glassTintPercent || glassEdgePercent != next.glassEdgePercent);
+    }
+
+    ControlCenterConfig withUnifiedGlass(boolean value) {
+        return glassOptions(value, glassBasePercent, glassTintPercent, glassEdgePercent);
+    }
+
+    ControlCenterConfig withGlassLevels(int base, int tint, int edge) {
+        return glassOptions(unifiedGlass, base, tint, edge);
+    }
+
+    private ControlCenterConfig glassOptions(boolean unified, int base, int tint, int edge) {
+        return new ControlCenterConfig(enabled, order, hidden, columns, tileScale, cornerRadius,
+                spacing, style, layout, layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur,
+                tileBlur, surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
+                landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop,
+                refraction, foldedPlan, landscapeFoldedPlan, unified, base, tint, edge);
     }
 
     private ControlCenterConfig(boolean enabled, String order, String hidden, int columns,
@@ -168,7 +204,8 @@ final class ControlCenterConfig {
         this(enabled, order, hidden, columns, tileScale, cornerRadius, spacing, style, layout,
                 layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, false, false, false, "", "", false, false, "", false,
-                Refraction.DEFAULTS, "", "");
+                Refraction.DEFAULTS, "", "", false,
+                DEFAULT_GLASS_BASE_PERCENT, DEFAULT_GLASS_TINT_PERCENT, DEFAULT_GLASS_EDGE_PERCENT);
     }
 
     private ControlCenterConfig(boolean enabled, String order, String hidden, int columns,
@@ -178,7 +215,8 @@ final class ControlCenterConfig {
             boolean borderEnabled, int borderWidthDp, SystemSurfaceConfig systemSurfaces,
             boolean hideDate, boolean hideCarrier, boolean hideEditButton, String landscapePlan, String landscapeSides,
             boolean collapseMedia, boolean snapGuides, String shortcutActions, boolean sampleGlassBackdrop,
-            Refraction refraction, String foldedPlan, String landscapeFoldedPlan) {
+            Refraction refraction, String foldedPlan, String landscapeFoldedPlan,
+            boolean unifiedGlass, int glassBasePercent, int glassTintPercent, int glassEdgePercent) {
         this.enabled = enabled;
         this.order = normalizeList(order, DEFAULT_ORDER);
         this.hidden = normalizeList(hidden, "");
@@ -209,6 +247,10 @@ final class ControlCenterConfig {
         this.landscapeFoldedPlan = this.landscapePlan.isEmpty() ? "" : landscapeFoldedPlan;
         this.snapGuides = snapGuides;
         this.sampleGlassBackdrop = sampleGlassBackdrop;
+        this.unifiedGlass = unifiedGlass;
+        this.glassBasePercent = Math.max(0, Math.min(100, glassBasePercent));
+        this.glassTintPercent = Math.max(0, Math.min(100, glassTintPercent));
+        this.glassEdgePercent = Math.max(0, Math.min(MAX_GLASS_EDGE_PERCENT, glassEdgePercent));
         this.refraction = refraction;
         this.shortcutActions = ShortcutTileConfig.normalize(shortcutActions);
     }
@@ -244,7 +286,10 @@ final class ControlCenterConfig {
                         values.getInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT),
                         values.getInt(KEY_ADAPTIVE_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT)),
                 normalizeFoldedPlan(values.getString(KEY_FOLDED_PLAN, "")),
-                normalizeFoldedPlan(values.getString(KEY_LANDSCAPE_FOLDED_PLAN, "")));
+                normalizeFoldedPlan(values.getString(KEY_LANDSCAPE_FOLDED_PLAN, "")),
+                values.getBoolean(KEY_UNIFIED_GLASS, false), values.getInt(KEY_GLASS_BASE_PERCENT, DEFAULT_GLASS_BASE_PERCENT),
+                values.getInt(KEY_GLASS_TINT_PERCENT, DEFAULT_GLASS_TINT_PERCENT),
+                values.getInt(KEY_GLASS_EDGE_PERCENT, DEFAULT_GLASS_EDGE_PERCENT));
     }
 
     static ControlCenterConfig read(SharedPreferences values) {
@@ -273,7 +318,10 @@ final class ControlCenterConfig {
                         values.getInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT),
                         values.getInt(KEY_ADAPTIVE_REFRACTION_PERCENT, DEFAULT_REFRACTION_PERCENT)),
                 normalizeFoldedPlan(values.getString(KEY_FOLDED_PLAN, "")),
-                normalizeFoldedPlan(values.getString(KEY_LANDSCAPE_FOLDED_PLAN, "")));
+                normalizeFoldedPlan(values.getString(KEY_LANDSCAPE_FOLDED_PLAN, "")),
+                values.getBoolean(KEY_UNIFIED_GLASS, false), values.getInt(KEY_GLASS_BASE_PERCENT, DEFAULT_GLASS_BASE_PERCENT),
+                values.getInt(KEY_GLASS_TINT_PERCENT, DEFAULT_GLASS_TINT_PERCENT),
+                values.getInt(KEY_GLASS_EDGE_PERCENT, DEFAULT_GLASS_EDGE_PERCENT));
     }
 
     void writeTo(Bundle values) {
@@ -305,6 +353,10 @@ final class ControlCenterConfig {
         values.putString(KEY_LANDSCAPE_FOLDED_PLAN, landscapeFoldedPlan);
         values.putBoolean(KEY_SNAP_GUIDES, snapGuides);
         values.putBoolean(KEY_SAMPLE_GLASS_BACKDROP, sampleGlassBackdrop);
+        values.putBoolean(KEY_UNIFIED_GLASS, unifiedGlass);
+        values.putInt(KEY_GLASS_BASE_PERCENT, glassBasePercent);
+        values.putInt(KEY_GLASS_TINT_PERCENT, glassTintPercent);
+        values.putInt(KEY_GLASS_EDGE_PERCENT, glassEdgePercent);
         values.putInt(KEY_SOFT_REFRACTION_PERCENT, refraction.soft);
         values.putInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, refraction.highlight);
         values.putInt(KEY_ADAPTIVE_REFRACTION_PERCENT, refraction.adaptive);
@@ -341,6 +393,10 @@ final class ControlCenterConfig {
         editor.putString(KEY_LANDSCAPE_FOLDED_PLAN, landscapeFoldedPlan);
         editor.putBoolean(KEY_SNAP_GUIDES, snapGuides);
         editor.putBoolean(KEY_SAMPLE_GLASS_BACKDROP, sampleGlassBackdrop);
+        editor.putBoolean(KEY_UNIFIED_GLASS, unifiedGlass);
+        editor.putInt(KEY_GLASS_BASE_PERCENT, glassBasePercent);
+        editor.putInt(KEY_GLASS_TINT_PERCENT, glassTintPercent);
+        editor.putInt(KEY_GLASS_EDGE_PERCENT, glassEdgePercent);
         editor.putInt(KEY_SOFT_REFRACTION_PERCENT, refraction.soft);
         editor.putInt(KEY_HIGHLIGHT_REFRACTION_PERCENT, refraction.highlight);
         editor.putInt(KEY_ADAPTIVE_REFRACTION_PERCENT, refraction.adaptive);
@@ -412,7 +468,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur,
                 tileBlur, surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     String planFor(boolean horizontal) {
@@ -435,7 +491,8 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement, backgroundBlur, cardBlur,
                 tileBlur, surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                horizontal ? foldedPlan : next, horizontal ? next : landscapeFoldedPlan);
+                horizontal ? foldedPlan : next, horizontal ? next : landscapeFoldedPlan,
+                unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withEnabled(boolean value) {
@@ -484,7 +541,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, value, componentOrder, componentPlacement, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withComponentOrder(String value) {
@@ -492,7 +549,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, value, componentPlacement, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withBlur(int background, int card, int tile) {
@@ -500,7 +557,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, componentPlacement, background, card, tile,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withSurface(ControlCenterSurface value) {
@@ -509,7 +566,7 @@ final class ControlCenterConfig {
                 backgroundBlur, cardBlur, tileBlur, value, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withGlobalBorder(boolean enabled, int widthDp) {
@@ -518,7 +575,7 @@ final class ControlCenterConfig {
                 backgroundBlur, cardBlur, tileBlur, surface, enabled, widthDp, systemSurfaces,
                 hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withSystemSurfaces(SystemSurfaceConfig value) {
@@ -527,7 +584,7 @@ final class ControlCenterConfig {
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp, value,
                 hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withHideDate(boolean value) {
@@ -536,7 +593,7 @@ final class ControlCenterConfig {
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, value, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withHideCarrier(boolean value) {
@@ -545,7 +602,7 @@ final class ControlCenterConfig {
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, value, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withHideEditButton(boolean value) {
@@ -554,7 +611,7 @@ final class ControlCenterConfig {
                 backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, hideCarrier, value,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     ControlCenterConfig withComponentSide(String spec, String side) {
@@ -686,7 +743,7 @@ final class ControlCenterConfig {
                 componentPlacement, backgroundBlur, cardBlur, tileBlur, surface, borderEnabled, borderWidthDp,
                 systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     private ControlCenterConfig withComponentPlacement(String value) {
@@ -694,7 +751,7 @@ final class ControlCenterConfig {
                 spacing, style, layout, layoutPlan, componentOrder, value, backgroundBlur, cardBlur, tileBlur,
                 surface, borderEnabled, borderWidthDp, systemSurfaces, hideDate, hideCarrier, hideEditButton,
                 landscapePlan, landscapeSides, collapseMedia, snapGuides, shortcutActions, sampleGlassBackdrop, refraction,
-                foldedPlan, landscapeFoldedPlan);
+                foldedPlan, landscapeFoldedPlan, unifiedGlass, glassBasePercent, glassTintPercent, glassEdgePercent);
     }
 
     private static String normalizeList(String value, String fallback) {

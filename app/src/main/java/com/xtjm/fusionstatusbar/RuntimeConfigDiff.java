@@ -81,7 +81,7 @@ final class RuntimeConfigDiff {
                 || oldSurfaces.headsUp != surfaces.headsUp;
         return new RuntimeConfigDiff(status, clock, !sameNotificationClock(previous.notificationClock,
                 next.notificationClock), layout, old.enabled != value.enabled || appearance
-                        || old.sampleGlassBackdrop != value.sampleGlassBackdrop,
+                        || old.sampleGlassBackdrop != value.sampleGlassBackdrop || old.unifiedGlassChanged(value),
                 header, old.hideEditButton != value.hideEditButton, menus, notifications);
     }
 
@@ -89,7 +89,7 @@ final class RuntimeConfigDiff {
 
     static boolean materialsChanged(ControlCenterConfig old, ControlCenterConfig value) {
         return old == null || old.enabled != value.enabled || old.sampleGlassBackdrop != value.sampleGlassBackdrop
-                || appearanceChanged(old, value);
+                || old.unifiedGlassChanged(value) || appearanceChanged(old, value);
     }
 
     private static boolean appearanceChanged(ControlCenterConfig old, ControlCenterConfig value) {

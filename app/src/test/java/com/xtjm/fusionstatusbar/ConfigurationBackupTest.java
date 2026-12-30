@@ -16,6 +16,53 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {33, 34, 35})
 public class ConfigurationBackupTest {
+    @Test public void unifiedGlassLevelsRoundTripWithoutChangingLegacyBackupsOrPresets() throws Exception {
+        var original = ControlCenterConfig.defaults().withEnabled(true)
+                .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS);
+        assertFalse(original.usesUnifiedGlass());
+        assertEquals(10, original.glassBasePercent);
+        assertEquals(12, original.glassTintPercent);
+        assertEquals(100, original.glassEdgePercent);
+        var center = original.withUnifiedGlass(true).withGlassLevels(0, 73, 200)
+                .withRefractionPercent(152).withBlur(24, 96, 65).withGlobalBorder(true, 3)
+                .withHideEditButton(true).withCollapseMedia(true).withSpacing(12)
+                .withSurface(ControlCenterSurface.SOFT_GLASS);
+        assertFalse(center.usesUnifiedGlass());
+        assertTrue(center.unifiedGlass);
+        var high = center.withSurface(ControlCenterSurface.HIGHLIGHT_GLASS);
+        assertTrue(high.usesUnifiedGlass());
+        assertEquals(0, high.glassBasePercent);
+        assertEquals(73, high.glassTintPercent);
+        assertEquals(200, high.glassEdgePercent);
+        assertEquals(152, high.refractionPercent());
+        var preferences = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("glass", 0);
+        var editor = preferences.edit().clear();
+        high.writeTo(editor);
+        assertTrue(editor.commit());
+        assertTrue(ControlCenterEditorSession.sameConfig(high, ControlCenterConfig.read(preferences)));
+        var store = new LayoutPresetStore(new MemoryFile());
+        store.save("Glass", high, false);
+        assertTrue(ControlCenterEditorSession.sameConfig(high, store.list().get(0).config));
+        JSONObject backup = new JSONObject(new String(ConfigurationBackupCodec.encode(
+                FusionConfig.defaults().withControlCenter(high)), StandardCharsets.UTF_8));
+        assertTrue(ControlCenterEditorSession.sameConfig(high, decode(backup.toString()).controlCenter));
+        var config = backup.getJSONObject("config");
+        for (String key : new String[]{ControlCenterConfig.KEY_UNIFIED_GLASS, ControlCenterConfig.KEY_GLASS_BASE_PERCENT,
+                ControlCenterConfig.KEY_GLASS_TINT_PERCENT, ControlCenterConfig.KEY_GLASS_EDGE_PERCENT}) {
+            config.put(key, 201);
+            assertThrows(IOException.class, () -> decode(backup.toString()));
+            config.remove(key);
+        }
+        assertTrue(ControlCenterEditorSession.sameConfig(high.withUnifiedGlass(false).withGlassLevels(10, 12, 100),
+                decode(backup.toString()).controlCenter));
+        var legacy = ConfigurationBackupCodec.configJson(original);
+        assertFalse(legacy.has(ControlCenterConfig.KEY_UNIFIED_GLASS));
+        assertFalse(legacy.has(ControlCenterConfig.KEY_GLASS_BASE_PERCENT));
+        assertFalse(legacy.has(ControlCenterConfig.KEY_GLASS_TINT_PERCENT));
+        assertFalse(legacy.has(ControlCenterConfig.KEY_GLASS_EDGE_PERCENT));
+        assertTrue(ControlCenterEditorSession.sameConfig(original, ConfigurationBackupCodec.controlCenterFromJson(legacy)));
+    }
+
     @Test public void refractionSurvivesPresetsAndBackupsWithoutTransferringConsent() throws Exception {
         var settings = ControlCenterConfig.defaults().withSurface(ControlCenterSurface.SOFT_GLASS).withRefractionPercent(0)
                 .withSurface(ControlCenterSurface.HIGHLIGHT_GLASS).withRefractionPercent(150)

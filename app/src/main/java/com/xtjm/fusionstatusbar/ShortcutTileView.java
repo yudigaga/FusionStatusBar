@@ -26,6 +26,15 @@ final class ShortcutTileView extends View {
     private ShortcutTileConfig.Binding data;
     private Bitmap bitmap;
     private String caption = "";
+    private boolean unifiedGlass;
+
+    void setUnifiedGlass(boolean enabled, int foreground) {
+        int color = enabled ? foreground : Color.WHITE;
+        if (unifiedGlass == enabled && text.getColor() == color) return;
+        unifiedGlass = enabled;
+        text.setColor(color);
+        invalidate();
+    }
 
     ShortcutTileView(Context context) {
         super(context);
@@ -123,7 +132,7 @@ final class ShortcutTileView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         if (data == null || bitmap == null) return;
-        canvas.drawColor(data.color());
+        if (!unifiedGlass) canvas.drawColor(data.color());
         canvas.drawBitmap(bitmap, null, bounds, image);
         boolean wide = text.getTextAlign() == Paint.Align.LEFT;
         float x = wide ? bounds.right + 10 * getResources().getDisplayMetrics().density : getWidth() / 2f;

@@ -24,4 +24,9 @@
     <string name="cc_refraction_strength_summary" formatted="false">유리 스타일별로 저장됩니다. 0%로 설정하면 굴절만 꺼집니다.</string>
     <string name="cc_hide_edit_button">하단 편집 버튼 숨기기</string>
     <string name="cc_hide_edit_button_summary">제어 센터 하단의 시스템 편집 버튼을 숨깁니다. 모듈에서는 계속 레이아웃을 조정할 수 있습니다.</string>
+    <string name="cc_unified_glass">하이라이트 유리 통일</string>
+    <string name="cc_unified_glass_summary">제어 센터의 카드, 타일, 슬라이더에 그룹 카드 외부와 같은 유리 질감을 적용합니다.</string>
+    <string name="cc_glass_base">유리 바탕색 강도</string>
+    <string name="cc_glass_tint">켜짐 상태 색상 강도</string>
+    <string name="cc_glass_edge">가장자리 하이라이트 강도</string>
 </resources>

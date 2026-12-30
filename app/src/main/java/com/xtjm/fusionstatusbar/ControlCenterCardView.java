@@ -70,6 +70,7 @@ final class ControlCenterCardView extends FrameLayout {
     private final GradientDrawable material = new GradientDrawable();
     private Model model;
     private ControlCenterSurface containerSurface = ControlCenterSurface.DEFAULT;
+    private ControlCenterConfig glassOptions;
     private int cardStrength = 100, tileStrength = 100;
     private int canvasBackdrop;
     private int refractionStrength;
@@ -92,6 +93,16 @@ final class ControlCenterCardView extends FrameLayout {
         invalidate();
     }
 
+    void setGlassOptions(ControlCenterConfig settings) {
+        glassOptions = settings;
+        setMaterialStrength(cardStrength, tileStrength);
+    }
+
+    private boolean unified() {
+        return glassOptions != null && glassOptions.usesUnifiedGlass()
+                && containerSurface == ControlCenterSurface.HIGHLIGHT_GLASS;
+    }
+
     void setGlobalBorder(boolean enabled, int widthDp) {
         borderEnabled = enabled;
         borderWidthDp = Math.max(1, Math.min(4, widthDp));
@@ -109,7 +120,7 @@ final class ControlCenterCardView extends FrameLayout {
     void setMaterialStrength(int card, int tile) {
         cardStrength = card; tileStrength = tile;
         if (model == null) return;
-        tintPreviewSurface(surface);
+        tintPreviewSurface(surface, model.spec);
         boolean cardSurface = !ControlCenterComponentSpec.FIVE_G.equals(model.spec)
                 && (model.large || model.paired || ControlCenterComponentSpec.isSpecial(model.spec)
                 || model.spec.startsWith("group:"));
@@ -121,28 +132,17 @@ final class ControlCenterCardView extends FrameLayout {
         material.setAlpha(Math.round(255f * strength / 100));
         View content = surface.getChildCount() == 0 ? null : surface.getChildAt(0);
         boolean groupSurface = content instanceof ControlCenterGroupView;
-        ControlCenterSoftGlass.apply(surface, containerSurface, glass && !groupSurface, strength);
-        if (groupSurface) ControlCenterSoftGlass.apply(content, containerSurface, glass, card);
+        int edge = unified() ? ControlCenterUnifiedGlass.edge(glassOptions, strength) : strength;
+        ControlCenterSoftGlass.apply(surface, containerSurface, glass && !groupSurface, edge);
+        if (groupSurface) ControlCenterSoftGlass.apply(content, containerSurface, glass, edge);
         int canvasColor = canvasBackdrop != Color.TRANSPARENT ? canvasBackdrop
                 : ControlCenterSurface.night(getContext()) ? Color.BLACK : Color.WHITE;
         int backdrop = ControlCenterIcons.composite(material.getColor().getDefaultColor(), strength, canvasColor);
-        if (content instanceof ControlCenterPreviewTile preview) {
-            preview.setBackdropColor(backdrop);
-        }
-        if (content instanceof FiveGPreview fiveG) {
-            fiveG.setBackdropColor(backdrop, model.active);
-        }
-        if (content instanceof MediaPreview media) {
-            media.setBackdropColor(backdrop);
-        }
-        if (content instanceof ComponentCardPreview component) {
-            component.setBackdropColor(backdrop);
-        }
+        updatePreviewBackdrop(content, backdrop);
         if (content instanceof ControlCenterGroupView group) {
-            tintPreviewSurface(group);
+            tintPreviewSurface(group, model.spec);
             group.getBackground().setAlpha(Math.round(255f * card / 100));
-            int groupColor = resolvedSurface == ControlCenterSurface.DEFAULT
-                    ? ControlCenterSurface.defaultGroupColor() : resolvedSurface.colorFor(getContext());
+            int groupColor = ((GradientDrawable) group.getBackground()).getColor().getDefaultColor();
             int groupBackdrop = ControlCenterIcons.composite(groupColor, card, backdrop);
             ControlCenterSurface labelSurface = ControlCenterIcons.lightBackdrop(groupBackdrop)
                     ? ControlCenterSurface.LIGHT : ControlCenterSurface.DARK;
@@ -152,16 +152,14 @@ final class ControlCenterCardView extends FrameLayout {
                 }
             }
             group.visitMemberViews((spec, view) -> {
-                tintPreviewSurface(view);
-                if (view.getBackground() != null) view.getBackground().setAlpha(Math.round(255f * tile / 100));
-                updatePreviewBackdrop(view, tile, groupBackdrop);
+                tintMember(view, spec, tile, groupBackdrop);
+                ControlCenterSoftGlass.apply(view, containerSurface, unified(),
+                        unified() ? ControlCenterUnifiedGlass.edge(glassOptions, tile) : 0);
             });
         }
         if (model.paired && surface.getChildCount() > 0 && surface.getChildAt(0) instanceof LinearLayout pair) {
             for (int i = 0; i < pair.getChildCount(); i++) {
-                tintPreviewSurface(pair.getChildAt(i));
-                if (pair.getChildAt(i).getBackground() != null) pair.getChildAt(i).getBackground().setAlpha(Math.round(255f * tile / 100));
-                updatePreviewBackdrop(pair.getChildAt(i), tile, backdrop);
+                tintMember(pair.getChildAt(i), i == 0 ? model.spec : model.secondSpec, tile, backdrop);
             }
         }
     }
@@ -178,7 +176,7 @@ final class ControlCenterCardView extends FrameLayout {
 
     void releaseRefraction() { refraction = null; }
 
-    private void tintPreviewSurface(View view) {
+    private void tintPreviewSurface(View view, String spec) {
         if (!(view.getBackground() instanceof GradientDrawable background)) return;
         if (!nativeColors.containsKey(background)) {
             nativeColors.put(background, background.getColor() == null ? Color.TRANSPARENT
@@ -186,19 +184,35 @@ final class ControlCenterCardView extends FrameLayout {
         }
         // The group paints its own container; its outer clipping surface stays clear.
         ControlCenterSurface resolvedSurface = containerSurface.resolve(view.getContext());
-        int tint = view == surface && model.spec.startsWith("group:") ? Color.TRANSPARENT
+        boolean active = view == surface
+                ? model.active && !model.paired && (ControlCenterComponentSpec.FIVE_G.equals(model.spec)
+                        || !ControlCenterComponentSpec.isSpecial(model.spec))
+                : nativeColors.get(background) == ACTIVE_SURFACE;
+        boolean clear = view == surface && model.spec.startsWith("group:")
+                || view instanceof ShortcutTileView && !model.paired && !unified();
+        int tint = clear ? Color.TRANSPARENT
+                : unified() ? ControlCenterUnifiedGlass.body(view.getContext(), glassOptions,
+                        active, ControlCenterUnifiedGlass.accent(spec))
                 : resolvedSurface == ControlCenterSurface.DEFAULT ? nativeColors.get(background)
-                : resolvedSurface.stateColor(view.getContext(), view == surface
-                        ? model.active && !model.paired && (ControlCenterComponentSpec.FIVE_G.equals(model.spec)
-                                || !ControlCenterComponentSpec.isSpecial(model.spec))
-                        : nativeColors.get(background) == ACTIVE_SURFACE);
+                : resolvedSurface.stateColor(view.getContext(), active);
         background.setColor(tint);
     }
 
-    private void updatePreviewBackdrop(View view, int strength, int backdrop) {
-        if (view instanceof ControlCenterPreviewTile preview && view.getBackground() instanceof GradientDrawable background) {
-            preview.setBackdropColor(ControlCenterIcons.composite(background.getColor().getDefaultColor(), strength, backdrop));
-        }
+    private void tintMember(View view, String spec, int strength, int backdrop) {
+        tintPreviewSurface(view, spec);
+        if (!(view.getBackground() instanceof GradientDrawable background)) return;
+        background.setAlpha(Math.round(255f * strength / 100));
+        updatePreviewBackdrop(view, ControlCenterIcons.composite(background.getColor().getDefaultColor(), strength, backdrop));
+    }
+
+    private void updatePreviewBackdrop(View view, int backdrop) {
+        if (view instanceof ControlCenterPreviewTile preview) preview.setBackdropColor(backdrop, unified());
+        else if (view instanceof FiveGPreview fiveG) fiveG.setBackdropColor(backdrop, model.active, unified());
+        else if (view instanceof SliderPreview slider) slider.setBackdropColor(backdrop);
+        else if (view instanceof MediaPreview media) media.setBackdropColor(backdrop);
+        else if (view instanceof ComponentCardPreview component) component.setBackdropColor(backdrop);
+        else if (view instanceof ShortcutTileView shortcut)
+            shortcut.setUnifiedGlass(unified(), ControlCenterIcons.foregroundColor(backdrop));
     }
 
     ControlCenterCardView(Context context) {
@@ -311,11 +325,12 @@ final class ControlCenterCardView extends FrameLayout {
             setIncludeFontPadding(false);
             setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             setTextSize(24f * Math.max(70, Math.min(130, scale)) / 100f);
-            setBackdropColor(INACTIVE_SURFACE, active);
+            setBackdropColor(INACTIVE_SURFACE, active, false);
         }
 
-        void setBackdropColor(int backdrop, boolean active) {
-            setTextColor(active ? 0xff3482f6 : ControlCenterIcons.foregroundColor(backdrop));
+        void setBackdropColor(int backdrop, boolean active, boolean unified) {
+            setTextColor(!active ? ControlCenterIcons.foregroundColor(backdrop)
+                    : unified ? ControlCenterIcons.readableAccent(0xff3482f6, backdrop) : 0xff3482f6);
         }
     }
 
@@ -370,20 +385,31 @@ final class ControlCenterCardView extends FrameLayout {
     private final class SliderPreview extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.drawable.Drawable icon;
+        private final int accent;
         private final float level;
 
         SliderPreview(Context context, String spec, ControlCenterCapturedStyle captured) {
             super(context);
             boolean brightness = ControlCenterComponentSpec.BRIGHTNESS.equalsIgnoreCase(spec);
             level = captured != null && captured.level >= 0 ? captured.level : brightness ? 0.70f : 0.20f;
+            accent = brightness ? Color.rgb(255, 159, 5) : Color.rgb(52, 130, 255);
             icon = ControlCenterIcons.load(context, brightness ? R.drawable.cc_icon_wb_sunny
-                    : R.drawable.cc_icon_volume_up, brightness ? Color.rgb(255, 159, 5) : Color.rgb(52, 130, 255));
+                    : R.drawable.cc_icon_volume_up, accent);
+            paint.setColor(ACTIVE_SURFACE);
+        }
+
+        void setBackdropColor(int backdrop) {
+            int fill = unified() ? ControlCenterUnifiedGlass.progress(ControlCenterIcons.foregroundColor(backdrop))
+                    : ACTIVE_SURFACE;
+            paint.setColor(fill);
+            icon.setTint(unified() ? ControlCenterIcons.readableAccent(accent,
+                    ControlCenterIcons.composite(fill, 100, backdrop)) : accent);
+            invalidate();
         }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float width = getWidth(), height = getHeight();
-            paint.setColor(ACTIVE_SURFACE);
             boolean wide = width > height;
             if (wide) canvas.drawRect(0, 0, width * level, height, paint);
             else canvas.drawRect(0, height * (1f - level), width, height, paint);
@@ -422,6 +448,10 @@ final class ControlCenterCardView extends FrameLayout {
             if (style != null && style.shortcut != null) {
                 ShortcutTileView shortcut = new ShortcutTileView(getContext());
                 shortcut.bind(style.shortcut);
+                GradientDrawable plate = new GradientDrawable();
+                plate.setShape(GradientDrawable.OVAL);
+                plate.setColor(Color.TRANSPARENT);
+                shortcut.setBackground(plate);
                 return new ControlCenterGroupEntry(getContext(), shortcut, member.showLabel, false,
                         member.iconScale, () -> new String[]{style.shortcut.name(), ""});
             }
@@ -457,10 +487,13 @@ final class ControlCenterCardView extends FrameLayout {
         void setBackdropColor(int backdrop) {
             boolean light = ControlCenterIcons.lightBackdrop(backdrop);
             play.setTint(light ? 0xff202124 : ACTIVE_SURFACE);
-            previous.setTint(light ? 0xff777a80 : 0xff888b8f);
-            next.setTint(light ? 0xff777a80 : 0xff888b8f);
-            cast.setTint(light ? 0xff73777d : 0xff74777b);
-            paint.setColor(light ? 0xff555b62 : 0xffd3d6da);
+            int muted = unified() ? ControlCenterIcons.composite(ControlCenterIcons.foregroundColor(backdrop), 72, backdrop)
+                    : light ? 0xff777a80 : 0xff888b8f;
+            previous.setTint(muted);
+            next.setTint(muted);
+            cast.setTint(unified() ? muted : light ? 0xff73777d : 0xff74777b);
+            paint.setColor(unified() ? ControlCenterIcons.foregroundColor(backdrop)
+                    : light ? 0xff555b62 : 0xffd3d6da);
             invalidate();
         }
 

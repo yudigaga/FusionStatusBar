@@ -142,7 +142,7 @@ final class ControlCenterSoftGlass {
         }
 
         private void configure(View view, int value, ControlCenterSurface surface, boolean viewBounds) {
-            strength = Math.max(0, Math.min(100, value));
+            strength = Math.max(0, Math.min(surface == ControlCenterSurface.HIGHLIGHT_GLASS ? 200 : 100, value));
             style = surface;
             if (viewBounds) updateBounds(view);
             else updateSize(view, Math.max(0, width), Math.max(0, height));
@@ -193,7 +193,7 @@ final class ControlCenterSoftGlass {
             float lengthSquared = horizontalSlope * horizontalSlope + verticalSlope * verticalSlope;
             int[] colors = shaderColors.clone();
             for (int i = 0; i < colors.length; i++) {
-                int alpha = Math.round((colors[i] >>> 24) * strength / 100f);
+                int alpha = Math.min(255, Math.round((colors[i] >>> 24) * strength / 100f));
                 colors[i] = (alpha << 24) | (colors[i] & 0x00ffffff);
             }
             rim.setShader(new LinearGradient(0, 0, horizontalSlope / lengthSquared, verticalSlope / lengthSquared,

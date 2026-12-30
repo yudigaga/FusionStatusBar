@@ -1939,6 +1939,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         this.controlCenterGridEditor.setMaterialStrength(settings.cardBlur, settings.tileBlur);
         this.controlCenterGridEditor.setRefractionPercent(settings.refractionPercent());
         this.controlCenterGridEditor.setSurface(settings.surface);
+        this.controlCenterGridEditor.setGlassOptions(settings);
         this.controlCenterGridEditor.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
         if (controlCenterWallpaperWorkspace != null) controlCenterWallpaperWorkspace.setBackgroundStrength(settings.backgroundBlur);
         com.xtjm.fusionstatusbar.ControlCenterLayoutPlan.Resolved resolved = currentControlGridPlan().resolve(this.isCompactControlCenter(), availableControlGridSpecs());
@@ -1990,6 +1991,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             editor.setMaterialStrength(settings.cardBlur, settings.tileBlur);
             editor.setRefractionPercent(settings.refractionPercent());
             editor.setSurface(settings.surface);
+            editor.setGlassOptions(settings);
             editor.setGlobalBorder(settings.borderEnabled, settings.borderWidthDp);
             if (editable) {
                 editor.setMoveOnly();

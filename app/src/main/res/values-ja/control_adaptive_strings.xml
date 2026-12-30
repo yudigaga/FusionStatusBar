@@ -24,4 +24,9 @@
     <string name="cc_refraction_strength_summary" formatted="false">ガラスの種類ごとに保存します。0% にすると屈折のみオフになります。</string>
     <string name="cc_hide_edit_button">下部の「編集」ボタンを非表示</string>
     <string name="cc_hide_edit_button_summary">コントロールセンター下部のシステムの編集ボタンを隠します。モジュールでは引き続きレイアウトを変更できます。</string>
+    <string name="cc_unified_glass">ハイライトガラスを統一</string>
+    <string name="cc_unified_glass_summary">コントロールセンターのカード、タイル、スライダーを、グループカードの外枠と同じガラスの質感にします。</string>
+    <string name="cc_glass_base">ガラスの地色の濃さ</string>
+    <string name="cc_glass_tint">オンのときの色の濃さ</string>
+    <string name="cc_glass_edge">縁のハイライトの強さ</string>
 </resources>

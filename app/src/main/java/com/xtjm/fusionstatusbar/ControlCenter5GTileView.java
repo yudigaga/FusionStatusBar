@@ -21,6 +21,7 @@ final class ControlCenter5GTileView extends FrameLayout {
     private ControlCenterLayoutPlan.Shape shape = ControlCenterLayoutPlan.Shape.CIRCLE;
     private int cornerRadiusDp;
     private boolean released;
+    private ControlCenterConfig glass;
     private boolean visible;
 
     ControlCenter5GTileView(Context context) {
@@ -87,6 +88,7 @@ final class ControlCenter5GTileView extends FrameLayout {
 
     void release() {
         released = true;
+        glass = null;
         removeCallbacks(verifyChange);
         setOnClickListener(null);
     }
@@ -118,12 +120,21 @@ final class ControlCenter5GTileView extends FrameLayout {
         }
     }
 
+    void setGlass(ControlCenterConfig settings) {
+        if (settings == null && glass == null) return;
+        glass = settings;
+        surface.setAlpha(settings == null ? 255 : Math.round(255f * settings.tileBlur / 100f));
+        updateAppearance();
+    }
+
     private void updateAppearance() {
         boolean enabled = state.available && state.enabled;
-        surface.setColor(!state.available ? 0xff43474e
-                : enabled ? 0xfff8f9fb : 0xff5e636b);
-        label.setTextColor(!state.available ? 0xffaeb3bc
-                : enabled ? 0xff3482f6 : Color.WHITE);
+        int accent = ControlCenterUnifiedGlass.accent(ControlCenterComponentSpec.FIVE_G);
+        surface.setColor(glass != null ? ControlCenterUnifiedGlass.body(getContext(), glass, enabled, accent)
+                : !state.available ? 0xff43474e : enabled ? 0xfff8f9fb : 0xff5e636b);
+        label.setTextColor(enabled ? accent : glass != null
+                ? ControlCenterUnifiedGlass.foreground(getContext(), glass)
+                : !state.available ? 0xffaeb3bc : Color.WHITE);
         setAlpha(state.available ? 1f : 0.7f);
         String status = ModuleStrings.get(getContext(), !state.available ? R.string.ui_shared_beff4a1cd1
                 : state.enabled ? R.string.backup_enabled : R.string.backup_disabled);

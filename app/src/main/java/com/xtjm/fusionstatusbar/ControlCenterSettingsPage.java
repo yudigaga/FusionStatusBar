@@ -549,9 +549,12 @@ final class ControlCenterSettingsPage {
             View[] containerBlurRows = new View[2];
             View[] refractionRow = new View[1];
             Switch[] sampleBackdrop = new Switch[1];
+            LinearLayout unified = new LinearLayout(content.getContext());
+            unified.setOrientation(LinearLayout.VERTICAL);
             host.addPageChoice(content, tr(host, R.string.ui_control_page_surface), surfaceLabels, settings.surface.ordinal(), index -> {
                 ControlCenterSurface selected = surfaces[index];
                 update(host, draft().withSurface(selected));
+                unified.setVisibility(selected == ControlCenterSurface.HIGHLIGHT_GLASS ? View.VISIBLE : View.GONE);
                 host.setPageSliderProgress(refractionRow[0], draft().refractionPercent());
                 host.setPageSliderEnabled(refractionRow[0], selected.hasSoftGlassReflection());
                 if (sampleBackdrop[0] != null) sampleBackdrop[0].setEnabled(selected.hasSoftGlassReflection());
@@ -559,6 +562,9 @@ final class ControlCenterSettingsPage {
                     if (row != null) host.setPageSliderEnabled(row, selected.allowsContainerBlur());
                 }
             });
+            unified.setVisibility(settings.surface == ControlCenterSurface.HIGHLIGHT_GLASS ? View.VISIBLE : View.GONE);
+            content.addView(unified, new LinearLayout.LayoutParams(-1, -2));
+            addUnifiedGlassControls(unified, host, settings);
             refractionRow[0] = host.addPageSlider(content, tr(host, R.string.cc_refraction_strength),
                     tr(host, R.string.cc_refraction_strength_summary), 0, ControlCenterConfig.MAX_REFRACTION_PERCENT,
                     settings.refractionPercent(), "%", value -> update(host, draft().withRefractionPercent(value)));
@@ -602,6 +608,33 @@ final class ControlCenterSettingsPage {
                 host.setPageSliderEnabled(row, settings.surface.allowsContainerBlur());
             }
         });
+    }
+
+    private void addUnifiedGlassControls(LinearLayout section, Host host, ControlCenterConfig settings) {
+        LinearLayout levels = new LinearLayout(section.getContext());
+        levels.setOrientation(LinearLayout.VERTICAL);
+        levels.setVisibility(settings.unifiedGlass ? View.VISIBLE : View.GONE);
+        host.addPageToggle(section, tr(host, R.string.cc_unified_glass), tr(host, R.string.cc_unified_glass_summary),
+                settings.unifiedGlass, enabled -> {
+                    update(host, draft().withUnifiedGlass(enabled));
+                    levels.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                });
+        section.addView(levels, new LinearLayout.LayoutParams(-1, -2));
+        host.addPageSlider(levels, tr(host, R.string.cc_glass_base), "", 0, 100, settings.glassBasePercent,
+                "%", value -> {
+                    ControlCenterConfig current = draft();
+                    update(host, current.withGlassLevels(value, current.glassTintPercent, current.glassEdgePercent));
+                });
+        host.addPageSlider(levels, tr(host, R.string.cc_glass_tint), "", 0, 100, settings.glassTintPercent,
+                "%", value -> {
+                    ControlCenterConfig current = draft();
+                    update(host, current.withGlassLevels(current.glassBasePercent, value, current.glassEdgePercent));
+                });
+        host.addPageSlider(levels, tr(host, R.string.cc_glass_edge), "", 0, ControlCenterConfig.MAX_GLASS_EDGE_PERCENT,
+                settings.glassEdgePercent, "%", value -> {
+                    ControlCenterConfig current = draft();
+                    update(host, current.withGlassLevels(current.glassBasePercent, current.glassTintPercent, value));
+                });
     }
 
     private void update(Host host, ControlCenterConfig next) {

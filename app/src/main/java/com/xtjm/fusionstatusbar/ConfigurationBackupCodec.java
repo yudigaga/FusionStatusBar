@@ -77,6 +77,13 @@ final class ConfigurationBackupCodec {
         values.remove(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP);
         // Embedded scene presets must keep their canonical JSON when old settings use defaults.
         if (!config.hideEditButton) values.remove(ControlCenterConfig.KEY_HIDE_EDIT_BUTTON);
+        if (!config.unifiedGlass) values.remove(ControlCenterConfig.KEY_UNIFIED_GLASS);
+        if (config.glassBasePercent == ControlCenterConfig.DEFAULT_GLASS_BASE_PERCENT)
+            values.remove(ControlCenterConfig.KEY_GLASS_BASE_PERCENT);
+        if (config.glassTintPercent == ControlCenterConfig.DEFAULT_GLASS_TINT_PERCENT)
+            values.remove(ControlCenterConfig.KEY_GLASS_TINT_PERCENT);
+        if (config.glassEdgePercent == ControlCenterConfig.DEFAULT_GLASS_EDGE_PERCENT)
+            values.remove(ControlCenterConfig.KEY_GLASS_EDGE_PERCENT);
         if (config.foldedPlan.isEmpty()) values.remove(ControlCenterConfig.KEY_FOLDED_PLAN);
         if (config.landscapeFoldedPlan.isEmpty()) values.remove(ControlCenterConfig.KEY_LANDSCAPE_FOLDED_PLAN);
         for (String key : new String[] {ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT,
@@ -139,6 +146,10 @@ final class ConfigurationBackupCodec {
                     || key.equals(ControlCenterConfig.KEY_LANDSCAPE_FOLDED_PLAN)
                     || key.equals(ControlCenterConfig.KEY_SNAP_GUIDES)
                     || key.equals(ControlCenterConfig.KEY_SAMPLE_GLASS_BACKDROP)
+                    || key.equals(ControlCenterConfig.KEY_UNIFIED_GLASS)
+                    || key.equals(ControlCenterConfig.KEY_GLASS_BASE_PERCENT)
+                    || key.equals(ControlCenterConfig.KEY_GLASS_TINT_PERCENT)
+                    || key.equals(ControlCenterConfig.KEY_GLASS_EDGE_PERCENT)
                     || key.equals(ControlCenterConfig.KEY_SOFT_REFRACTION_PERCENT)
                     || key.equals(ControlCenterConfig.KEY_HIGHLIGHT_REFRACTION_PERCENT)
                     || key.equals(ControlCenterConfig.KEY_ADAPTIVE_REFRACTION_PERCENT)

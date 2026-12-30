@@ -24,4 +24,9 @@
     <string name="cc_refraction_strength_summary" formatted="false">Сохраняется отдельно для каждого стиля стекла. При 0 % отключается только преломление.</string>
     <string name="cc_hide_edit_button">Скрыть кнопку «Изменить»</string>
     <string name="cc_hide_edit_button_summary">Скрывает системную кнопку редактирования внизу центра управления. Настраивать расположение плиток по-прежнему можно в модуле.</string>
+    <string name="cc_unified_glass">Единый стиль блестящего стекла</string>
+    <string name="cc_unified_glass_summary">Карточки, плитки и ползунки в центре управления получат ту же текстуру стекла, что и внешняя часть групповых карточек.</string>
+    <string name="cc_glass_base">Насыщенность фона</string>
+    <string name="cc_glass_tint">Насыщенность цвета при включении</string>
+    <string name="cc_glass_edge">Яркость бликов по краям</string>
 </resources>

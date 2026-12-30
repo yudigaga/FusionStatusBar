@@ -649,6 +649,7 @@ final class ControlCenterRuntimeGrid {
                     || columns != nextColumns
                     || materialSettings.cardBlur != settings.cardBlur || materialSettings.tileBlur != settings.tileBlur
                     || materialSettings.surface != settings.surface
+                    || materialSettings.unifiedGlassChanged(settings)
                     || materialSettings.refractionPercent() != settings.refractionPercent()
                     || materialSettings.sampleGlassBackdrop != settings.sampleGlassBackdrop
                     || materialSettings.borderEnabled != settings.borderEnabled
@@ -1751,6 +1752,10 @@ final class ControlCenterRuntimeGrid {
             for (Slot slot : slots) {
                 if (slot.item.type != ControlCenterLayoutPlan.Type.TILE
                         && slot.item.type != ControlCenterLayoutPlan.Type.PAIR) continue;
+                if (slot.view instanceof ShortcutTileView shortcut)
+                    shortcut.setUnifiedGlass(settings.enabled && settings.usesUnifiedGlass()
+                                    && !ControlCenterNativeMode.isEditing(shortcut),
+                            ControlCenterUnifiedGlass.foreground(shortcut.getContext(), settings));
                 ControlCenterSoftGlass.apply(slot.view, false, 0);
                 ControlCenterGlobalBorder.apply(slot.view, false, settings.borderWidthDp, false);
             }
@@ -1761,7 +1766,7 @@ final class ControlCenterRuntimeGrid {
                 int strength = ControlCenterMaterials.percent(settings, layer, editing);
                 ControlCenterSurface surface = ControlCenterMaterials.surface(settings, layer, editing);
                 ControlCenterSoftGlass.apply(overlay, surface, settings.enabled && !editing
-                        && surface.hasSoftGlassReflection(), strength);
+                        && surface.hasSoftGlassReflection(), ControlCenterUnifiedGlass.edge(settings, strength));
                 ControlCenterGlobalBorder.apply(overlay, settings.enabled && !editing
                         && settings.borderEnabled, settings.borderWidthDp, surface);
             }
@@ -2143,7 +2148,10 @@ final class ControlCenterRuntimeGrid {
                         ControlCenterMaterials.Layer.TILE, editing);
                 ControlCenterSurface surface = ControlCenterMaterials.surface(materialSettings, ControlCenterMaterials.Layer.TILE, editing)
                         .resolve(tile.getContext());
-                int surfaceColor = ControlCenterMaterials.color(surface.stateColor(true), strength);
+                int surfaceColor = ControlCenterMaterials.color(materialSettings.usesUnifiedGlass()
+                        ? ControlCenterUnifiedGlass.body(tile.getContext(), materialSettings, true,
+                                ControlCenterUnifiedGlass.accent(decoration.item.firstSpec))
+                        : surface.stateColor(true), strength);
                 // A settings refresh can change opacity without changing the active state.
                 // Apply it before the stable-state shortcut, including after drawable registration.
                 if (wrapper != null && tile.getBackground() == wrapper) wrapper.setSurfaceColor(surfaceColor);
@@ -2184,6 +2192,7 @@ final class ControlCenterRuntimeGrid {
 
         void addTile(View child, ControlCenterLayoutPlan.Item placement, int half,
                 ControlCenterSliderLayout sliderLayout) {
+            ControlCenterMaterials.bindSpec(child, half == 1 ? placement.secondSpec : placement.firstSpec);
             // Native circles/cards/components already paint their stateful surface.
             // A full-slot backing plate behind a padded native circle creates a halo.
             Slot backingSlot = null;

@@ -24,4 +24,9 @@
     <string name="cc_refraction_strength_summary" formatted="false">Saved separately for each glass style. Setting this to 0% turns off only refraction.</string>
     <string name="cc_hide_edit_button">Hide the Edit button</string>
     <string name="cc_hide_edit_button_summary">Hide the system Edit button at the bottom of Control center. You can still adjust the layout in the module.</string>
+    <string name="cc_unified_glass">Unify highlighted glass</string>
+    <string name="cc_unified_glass_summary">Give Control center cards, tiles and sliders the same glass finish as the outer layer of grouped cards.</string>
+    <string name="cc_glass_base">Base tint strength</string>
+    <string name="cc_glass_tint">Active tint strength</string>
+    <string name="cc_glass_edge">Edge highlight strength</string>
 </resources>
